@@ -1,5 +1,27 @@
 # Báo Cáo Thực Nghiệm Mở Rộng: Đánh Giá Khả Năng Tổng Quát Hóa Xuyên Giải Đấu (Cross-League Zero-Shot Evaluation)
 
+> **⚠️ CẢNH BÁO RÀ SOÁT (25/11/2026) — số liệu RQ1 trong tài liệu này KHÔNG tái lập được.**
+>
+> Bảng RQ1 bên dưới (GCN −26%, GATv2 −36%, GraphSAGE −25% AUC-PR trên La Liga) và mọi kết luận dựa
+> trên nó ("các backbone không dùng đặc trưng cạnh sụp đổ, chỉ MPNN bền vững") **chưa được sửa** và
+> không nên trích dẫn. Khi chạy lại với 20 checkpoint chính thức (đã đối chiếu SHA-256 và tái lập
+> đúng kết quả test EPL 20/20), không mô hình nào suy giảm có ý nghĩa thống kê:
+>
+> | Mô hình | AUC-PR test EPL | AUC-PR La Liga (TB 5 seed) [KTC 95%] | Hiệu số [KTC 95%] |
+> | :--- | :---: | :---: | :---: |
+> | MPNN | 0.5996 | 0.5913 [0.5793, 0.6038] | −0.0082 [−0.0427, +0.0281] |
+> | GraphSAGE | 0.5159 | 0.5230 [0.5098, 0.5376] | +0.0071 [−0.0295, +0.0465] |
+> | GATv2 | 0.4620 | 0.4800 [0.4673, 0.4933] | +0.0179 [−0.0196, +0.0578] |
+> | GCN | 0.4526 | 0.4625 [0.4491, 0.4767] | +0.0099 [−0.0285, +0.0500] |
+>
+> Chính `scripts/14_evaluate_cross_league_laliga.py`, khi chạy với `models/official/` đã kiểm chứng,
+> cũng cho GCN 0.461, GATv2 0.483, GraphSAGE 0.524. Manifest của lần chạy cũ không ghi SHA checkpoint
+> nên chưa xác định được nó đã dùng tệp trọng số nào. RQ2 chạy lại với 150 đồ thị: cả GNNExplainer
+> lẫn Last-edge đều PASS Gate D17. RQ3 (Hybrid Centrality) không đổi vì không phụ thuộc checkpoint.
+>
+> Kết quả đúng và cách kiểm chứng: `results/cross_league/official_5seed/README.md`
+> (sinh bởi `scripts/16_evaluate_cross_league_all_seeds.py`).
+
 **Domain Huấn luyện (Source Domain):** Premier League 2015/2016 (`competition_id: 2`, `season_id: 27`) — 380 trận đấu  
 **Domain Đánh giá Ngoại suy (Target Domain):** La Liga 2015/2016 (`competition_id: 11`, `season_id: 27`) — 380 trận đấu  
 **Giao thức Thực nghiệm (Protocol):** **Strict Zero-shot External Domain Transfer** (Khóa toàn bộ trọng số mô hình GNN, siêu tham số giải thích XAI và tham số co rút $\alpha^* = 0.70, m = 20$; giải La Liga được giữ kín hoàn toàn khỏi quá trình huấn luyện và tinh chỉnh).

@@ -1,0 +1,252 @@
+{
+  "title": "Cross-League Zero-Shot Evaluation (Premier League 2015/16 -> La Liga 2015/16)",
+  "source_domain": {
+    "competition": "Premier League",
+    "season": "2015/2016",
+    "competition_id": 2,
+    "season_id": 27,
+    "matches": 380,
+    "trained_models_dir": "models\\official"
+  },
+  "target_domain": {
+    "competition": "La Liga",
+    "season": "2015/2016",
+    "competition_id": 11,
+    "season_id": 27,
+    "matches": 380,
+    "total_graphs": 46480,
+    "processed_dir": "data/processed/cross_league_laliga",
+    "events_path": "data/interim/cross_league_laliga/events.parquet"
+  },
+  "rq1_model_transfer": {
+    "models_evaluated": [
+      "MPNN",
+      "GCN",
+      "GATV2",
+      "GRAPHSAGE"
+    ],
+    "best_model": "MPNN",
+    "summary": [
+      {
+        "model": "MPNN",
+        "epl_test_auc_pr": 0.5996,
+        "laliga_zero_shot_auc_pr": 0.586,
+        "auc_pr_ci_95": "[0.5726, 0.6001]",
+        "delta_auc_pr": -0.0136,
+        "degradation_pct": -2.28,
+        "epl_test_auc_roc": 0.8757,
+        "laliga_zero_shot_auc_roc": 0.8797,
+        "auc_roc_ci_95": "[0.8751, 0.8846]",
+        "delta_auc_roc": 0.004,
+        "epl_test_brier": 0.1302,
+        "laliga_zero_shot_brier": 0.1317,
+        "brier_ci_95": "[0.1287, 0.1347]",
+        "threshold_applied": 0.7446,
+        "accuracy": 0.8701,
+        "precision": 0.4774,
+        "recall": 0.6832,
+        "f1": 0.5621
+      },
+      {
+        "model": "GCN",
+        "epl_test_auc_pr": 0.4526,
+        "laliga_zero_shot_auc_pr": 0.4613,
+        "auc_pr_ci_95": "[0.4480, 0.4761]",
+        "delta_auc_pr": 0.0087,
+        "degradation_pct": 1.93,
+        "epl_test_auc_roc": 0.831,
+        "laliga_zero_shot_auc_roc": 0.8485,
+        "auc_roc_ci_95": "[0.8437, 0.8535]",
+        "delta_auc_roc": 0.0175,
+        "epl_test_brier": 0.1688,
+        "laliga_zero_shot_brier": 0.1649,
+        "brier_ci_95": "[0.1625, 0.1678]",
+        "threshold_applied": 0.6354,
+        "accuracy": 0.8177,
+        "precision": 0.365,
+        "recall": 0.6688,
+        "f1": 0.4723
+      },
+      {
+        "model": "GATV2",
+        "epl_test_auc_pr": 0.462,
+        "laliga_zero_shot_auc_pr": 0.4825,
+        "auc_pr_ci_95": "[0.4692, 0.4962]",
+        "delta_auc_pr": 0.0205,
+        "degradation_pct": 4.44,
+        "epl_test_auc_roc": 0.8407,
+        "laliga_zero_shot_auc_roc": 0.8575,
+        "auc_roc_ci_95": "[0.8522, 0.8627]",
+        "delta_auc_roc": 0.0168,
+        "epl_test_brier": 0.1534,
+        "laliga_zero_shot_brier": 0.1492,
+        "brier_ci_95": "[0.1470, 0.1514]",
+        "threshold_applied": 0.6173,
+        "accuracy": 0.8458,
+        "precision": 0.4146,
+        "recall": 0.6422,
+        "f1": 0.5039
+      },
+      {
+        "model": "GRAPHSAGE",
+        "epl_test_auc_pr": 0.5159,
+        "laliga_zero_shot_auc_pr": 0.5236,
+        "auc_pr_ci_95": "[0.5103, 0.5388]",
+        "delta_auc_pr": 0.0077,
+        "degradation_pct": 1.48,
+        "epl_test_auc_roc": 0.8504,
+        "laliga_zero_shot_auc_roc": 0.8657,
+        "auc_roc_ci_95": "[0.8605, 0.8710]",
+        "delta_auc_roc": 0.0153,
+        "epl_test_brier": 0.146,
+        "laliga_zero_shot_brier": 0.1406,
+        "brier_ci_95": "[0.1381, 0.1432]",
+        "threshold_applied": 0.6536,
+        "accuracy": 0.8555,
+        "precision": 0.4362,
+        "recall": 0.6314,
+        "f1": 0.5159
+      }
+    ]
+  },
+  "rq2_xai_transfer": {
+    "explainers_evaluated": [
+      "gnn_explainer",
+      "last_edge",
+      "random"
+    ],
+    "gate_d17_compliance": {
+      "gnn_explainer": "PASS",
+      "last_edge": "PASS",
+      "random": "REF"
+    },
+    "summary": [
+      {
+        "explainer": "gnn_explainer",
+        "n_graphs": 150,
+        "fidelity_plus_mean": 0.085,
+        "fidelity_plus_std": 0.2314,
+        "fidelity_minus_mean": -0.1206,
+        "fidelity_minus_std": 0.3442,
+        "sparsity_mean": 0.6858,
+        "gate_d17_delta_fid_diff": 0.1773,
+        "gate_d17_ci_95": "[0.0990, 0.2526]",
+        "gate_d17_status": "PASS"
+      },
+      {
+        "explainer": "last_edge",
+        "n_graphs": 150,
+        "fidelity_plus_mean": 0.1647,
+        "fidelity_plus_std": 0.3706,
+        "fidelity_minus_mean": -0.0549,
+        "fidelity_minus_std": 0.1621,
+        "sparsity_mean": 0.6858,
+        "gate_d17_delta_fid_diff": 0.1913,
+        "gate_d17_ci_95": "[0.0961, 0.2872]",
+        "gate_d17_status": "PASS"
+      },
+      {
+        "explainer": "random",
+        "n_graphs": 150,
+        "fidelity_plus_mean": -0.0012,
+        "fidelity_plus_std": 0.227,
+        "fidelity_minus_mean": -0.0295,
+        "fidelity_minus_std": 0.322,
+        "sparsity_mean": 0.6858,
+        "gate_d17_delta_fid_diff": "REF",
+        "gate_d17_ci_95": "N/A",
+        "gate_d17_status": "REF"
+      }
+    ]
+  },
+  "rq3_hybrid_centrality": {
+    "frozen_alpha": 0.7,
+    "shrinkage_m": 20.0,
+    "min_possessions": 30,
+    "players_evaluated": 445,
+    "correlations": [
+      {
+        "metric": "xt_per_90",
+        "hybrid_centrality_spearman": 0.5602,
+        "hybrid_p_value": 0.0,
+        "pure_centrality_spearman": 0.5064,
+        "centrality_p_value": 0.0,
+        "pure_xai_spearman": -0.0598,
+        "xai_p_value": 0.2082,
+        "gain_over_centrality": "+0.0537",
+        "ols_delta_r2": 0.0477,
+        "ols_delta_r2_ci_95": "[0.0210, 0.0896]"
+      },
+      {
+        "metric": "xA_per_90",
+        "hybrid_centrality_spearman": 0.1287,
+        "hybrid_p_value": 0.0066,
+        "pure_centrality_spearman": -0.1429,
+        "centrality_p_value": 0.0025,
+        "pure_xai_spearman": 0.6107,
+        "xai_p_value": 0.0,
+        "gain_over_centrality": "+0.2716",
+        "ols_delta_r2": 0.3067,
+        "ols_delta_r2_ci_95": "[0.2475, 0.3729]"
+      },
+      {
+        "metric": "key_passes_per_90",
+        "hybrid_centrality_spearman": 0.1465,
+        "hybrid_p_value": 0.002,
+        "pure_centrality_spearman": -0.127,
+        "centrality_p_value": 0.0073,
+        "pure_xai_spearman": 0.6122,
+        "xai_p_value": 0.0,
+        "gain_over_centrality": "+0.2734",
+        "ols_delta_r2": 0.3272,
+        "ols_delta_r2_ci_95": "[0.2619, 0.3977]"
+      },
+      {
+        "metric": "assists_per_90",
+        "hybrid_centrality_spearman": 0.1465,
+        "hybrid_p_value": 0.0019,
+        "pure_centrality_spearman": -0.0175,
+        "centrality_p_value": 0.7128,
+        "pure_xai_spearman": 0.3388,
+        "xai_p_value": 0.0,
+        "gain_over_centrality": "+0.1640",
+        "ols_delta_r2": 0.1137,
+        "ols_delta_r2_ci_95": "[0.0663, 0.1683]"
+      }
+    ],
+    "top_5_players": [
+      {
+        "player_name": "Éver Maximiliano David Banega",
+        "team_name": "Sevilla",
+        "hybrid_centrality": 0.8738738738738738
+      },
+      {
+        "player_name": "Francisco Portillo Soler",
+        "team_name": "Real Betis",
+        "hybrid_centrality": 0.8637387387387387
+      },
+      {
+        "player_name": "Jorge Resurrección Merodio",
+        "team_name": "Atlético Madrid",
+        "hybrid_centrality": 0.8531531531531532
+      },
+      {
+        "player_name": "Pablo Fornals Malla",
+        "team_name": "Málaga",
+        "hybrid_centrality": 0.8394144144144143
+      },
+      {
+        "player_name": "Daniel Ceballos Fernández",
+        "team_name": "Real Betis",
+        "hybrid_centrality": 0.8355855855855856
+      }
+    ]
+  },
+  "git": {
+    "branch": "feature/cross-league-web",
+    "commit_sha": "67885655d16b65171b0e2af71296bbe9843ea6cf",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "timestamp": "2026-11-25T15:50:06.029931+00:00"
+}

@@ -4,7 +4,7 @@ Mỗi script là một **bước trong pipeline nghiên cứu**, chạy được
 
 Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví dụ `md2docx.py`) được tổ chức riêng tại `tools/`.
 
-## 1. Danh mục các script trong pipeline (Bước 0 đến 10)
+## 1. Danh mục các script trong pipeline (Bước 0 đến 12)
 
 Đánh số theo đúng thứ tự các bước trong quy trình nghiên cứu:
 
@@ -29,6 +29,11 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `10_crossfit_explain.py` | 9 | Trích xuất giải thích out-of-fold cho toàn bộ possessions bằng PGExplainer | Checkpoints crossfit | `results/xai/crossfit/player_importance_oof.parquet` |
 | `11_run_hybrid_experiment.py` | 9/10 | Thực nghiệm chính thức Hybrid Centrality A/B, OLS ngoại mẫu và phân tích độ nhạy | Set A/B parquets, events, lineups | `results/tables/official/hybrid_centrality_*.csv` |
 | `12_generate_all_figures.py` | 10 | Tự động sinh 7 bộ biểu đồ chính thức (PNG 300 DPI + SVG vector) | Các bảng kết quả official | `results/figures/official/*.png`, `*.svg` |
+| `13_download_cross_league_laliga.py` | 11 | Tải sự kiện và đội hình 380 trận La Liga 2015/16 | StatsBomb Open Data | `data/raw/11/27/*.json` |
+| `14_evaluate_cross_league_laliga.py` | 11 | RQ1 (1 checkpoint/mô hình), RQ2 (XAI, Gate D17), RQ3 (Hybrid Centrality) trên La Liga. Chỉ định `--output-dir` mới để không nạp lại kết quả cũ | `models/official/`, đồ thị La Liga | `<output-dir>/*_metrics.csv`, `hybrid_centrality_top_players.csv` |
+| `15_plot_cross_league.py` | 11 | Vẽ hình kết quả xuyên giải đấu | `results/cross_league/*.csv` | `results/figures/12_*.png`, `13_*.png` |
+| `16_evaluate_cross_league_all_seeds.py` | 11 | Kiểm thử ngoài chính thức: 4 GNN × 5 seed, tự kiểm chứng 20 checkpoint trên test EPL, ngưỡng từ validation EPL, KTC bootstrap theo trận | `experiments/official/`, đồ thị EPL + La Liga | `results/cross_league/official_5seed/` |
+| `../backend/build_app_data.py` | 12 | Sinh dữ liệu cho ứng dụng web và tự kiểm tính nhất quán | Kết quả script 16, events, lineups | `data/processed/cross_league_laliga/app/` |
 | `run_pipeline_0_6.py` | Runner | Thực thi chuỗi tự động từ Bước 0 đến Bước 6 | Toàn bộ pipeline | Các artifacts bước 0–6 |
 | `audit_steps_0_6.py` | Audit | Kiểm toán độc lập tính toán lại từ đầu cho Bước 0–6 | Toàn bộ artifacts | Báo cáo kiểm toán JSON/Markdown |
 | `generate_evidence_manifest.py` | Audit | Tổng hợp Evidence Bundles cho các bước thực nghiệm | Thư mục outputs/ | Manifest tổng hợp |

@@ -171,7 +171,7 @@ def plot_laliga_top_players() -> None:
         ax.text(
             val + 0.015,
             bar.get_y() + bar.get_height() / 2,
-            f"{val:.3f} (xT: {r.get('xt_value', 0):.2f})",
+            f"{val:.3f} (xT: {r.get('xt_per_90', 0):.2f})",
             va="center",
             ha="left",
             fontsize=8.5,

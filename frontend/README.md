@@ -1,23 +1,21 @@
-# frontend/ — Giao diện demo (Giai đoạn 2)
+# frontend/ — Giao diện trình diễn (React + Vite + TypeScript)
 
-> **Trạng thái:** chưa triển khai. Xem [`../backend/README.md`](../backend/README.md)
-> để biết bối cảnh.
+Giao diện tiếng Việt cho ứng dụng "mô hình học từ Ngoại hạng Anh, dự đoán trên La Liga".
 
-## Vai trò
+| Trang | Nội dung |
+|---|---|
+| Tổng quan | Câu hỏi nghiên cứu, quy trình 3 bước, so sánh Ngoại hạng Anh (test) với La Liga |
+| Mô hình | 4 kiến trúc x 5 seed, đường PR/ROC, hiệu chỉnh, kết quả theo từng đội |
+| Trận đấu | 380 trận; dòng thời gian xác suất của từng pha kiểm soát bóng |
+| Pha bóng | Sân bóng với chuỗi chuyền, dự đoán của 20 mô hình, giải thích từng đường chuyền |
+| Cầu thủ | Ảnh hưởng của cầu thủ lên dự đoán; Hybrid Centrality |
+| Mạng chuyền bóng | Mạng chuyền của một đội trong một trận |
+| Phương pháp & kiểm chứng | Giao thức, các phép kiểm tra, giới hạn, SHA-256 của mô hình |
 
-Giao diện trực quan hóa kết quả cho các nhóm người dùng đã nêu ở mục 12
-`docs/XAI-Football_Project_Content.md` (huấn luyện viên, phân tích đối thủ,
-tuyển trạch, báo chí thể thao).
+```bash
+npm install
+npm run dev      # phát triển, cần backend ở cổng 8000
+npm run build    # sinh frontend/dist, được backend phục vụ tại "/"
+```
 
-## Màn hình dự kiến
-
-- Chọn trận đấu và possession
-- Vẽ possession trên sân, **tô đậm subgraph quan trọng do XAI xác định**
-- Bảng xếp hạng cầu thủ theo Hybrid Centrality
-- So sánh mạng chuyền giữa hai đội / hai trận
-
-## Cân nhắc trước khi làm
-
-Nếu chỉ cần minh họa cho khóa luận, một **dashboard Plotly** hoặc notebook có
-widget là đủ và tốn ít thời gian hơn nhiều so với dựng ứng dụng web riêng.
-Chỉ dựng frontend đầy đủ nếu hội đồng yêu cầu sản phẩm chạy được.
+Biểu đồ và sân bóng vẽ bằng SVG thuần, không dùng thư viện biểu đồ. Có giao diện sáng và tối.

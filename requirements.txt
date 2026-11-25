@@ -58,6 +58,11 @@ tqdm
 jupyterlab
 ipykernel
 
+# --- Ứng dụng web trình diễn (backend/) ---
+fastapi
+uvicorn
+httpx
+
 # --- Chất lượng mã nguồn ---
 pytest
 ruff
