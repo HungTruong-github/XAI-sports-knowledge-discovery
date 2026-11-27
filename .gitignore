@@ -129,12 +129,6 @@ results/**/*.avi
 secrets.yaml
 configs/local.yaml
 
-# --- Node (frontend demo, nếu triển khai) ---
-node_modules/
-frontend/dist/
-frontend/build/
-npm-debug.log*
-
 # --- Test / lint cache ---
 .pytest_cache/
 .ruff_cache/
