@@ -146,7 +146,8 @@ def main() -> int:
     parser.add_argument("--xai-set-b-path", default="results/xai/hybrid/player_importance_set_b.parquet", help="Tệp XAI độc lập cho Set B")
     parser.add_argument("--xai-results-path", default=None, help="Tệp XAI tổng hợp (fallback nếu không có set A/B)")
     parser.add_argument("--output-dir", default=None)
-    parser.add_argument("--sync-official", action="store_true", default=True, help="Đồng bộ kết quả sang results/tables/official/")
+    parser.add_argument("--sync-official", dest="sync_official", action="store_true", default=True, help="Đồng bộ kết quả sang results/tables/official/")
+    parser.add_argument("--no-sync-official", dest="sync_official", action="store_false", help="Không ghi đè results/tables/official/")
     args = parser.parse_args()
 
     cfg = load_yaml(args.config)
@@ -287,11 +288,21 @@ def main() -> int:
         }
 
     # Áp dụng Global Shrinkage m=20 và lọc n_possessions >= 30 trên từng tập độc lập
+    # QUAN TRỌNG: Đóng băng mu_global từ Set A để truyền sang Set B (chống rò rỉ thống kê Set B)
     logger.info("[SET A] Áp dụng shrinkage m=%.1f và lọc n >= %d...", shrinkage_m, min_possessions)
     xai_a = apply_xai_shrinkage(xai_raw_a, shrinkage_m=shrinkage_m, min_possessions=min_possessions)
+    mu_a_global = xai_a.attrs.get("mu_global")
+    mu_a_no_last = xai_a.attrs.get("mu_no_last")
 
-    logger.info("[SET B] Áp dụng shrinkage m=%.1f và lọc n >= %d...", shrinkage_m, min_possessions)
-    xai_b = apply_xai_shrinkage(xai_raw_b, shrinkage_m=shrinkage_m, min_possessions=min_possessions)
+    logger.info("[SET B] Áp dụng shrinkage m=%.1f (mu_global đóng băng từ Set A = %s) và lọc n >= %d...",
+                shrinkage_m, f"{mu_a_global:.4f}" if mu_a_global is not None else "None", min_possessions)
+    xai_b = apply_xai_shrinkage(
+        xai_raw_b,
+        shrinkage_m=shrinkage_m,
+        min_possessions=min_possessions,
+        global_mean_override=mu_a_global,
+        global_mean_no_last_override=mu_a_no_last,
+    )
 
     xai_h1 = apply_xai_shrinkage(xai_raw_h1, shrinkage_m=shrinkage_m, min_possessions=max(10, min_possessions // 2))
     xai_h2 = apply_xai_shrinkage(xai_raw_h2, shrinkage_m=shrinkage_m, min_possessions=max(10, min_possessions // 2))
@@ -398,19 +409,27 @@ def main() -> int:
     eval_no_last = pd.merge(hc_b_no_last, ref_b_clean, on="player_id", how="inner").drop_duplicates(subset=["player_id"]).reset_index(drop=True)
 
     # Lập bảng đối sánh đa biến thể kiểm chứng (Baselines & Ablations Comparison)
+    eval_no_last_aligned = pd.merge(
+        eval_merged[["player_id"] + [m for m in metrics if m in eval_merged.columns]],
+        eval_no_last[["player_id", "rank_xai", "hybrid_centrality"]].rename(
+            columns={"rank_xai": "rank_xai_no_last", "hybrid_centrality": "hc_no_last"}
+        ),
+        on="player_id",
+        how="inner",
+    )
     baseline_variants = [
-        ("Pure Centrality (Betweenness, alpha=1.0)", eval_merged["rank_centrality"]),
-        ("Pure XAI (PGExplainer Full, alpha=0.0)", eval_merged["rank_xai"]),
-        ("Pure XAI Control (No Last Edge, alpha=0.0)", eval_no_last["rank_xai"]),
-        (f"Hybrid Centrality (Full, alpha={best_alpha:.2f})", eval_merged["hybrid_centrality"]),
-        (f"Hybrid Control (No Last Edge, alpha={best_alpha:.2f})", eval_no_last["hybrid_centrality"]),
+        ("Pure Centrality (Betweenness, alpha=1.0)", eval_merged, "rank_centrality"),
+        ("Pure XAI (Full, alpha=0.0)", eval_merged, "rank_xai"),
+        ("Pure XAI Control (No Last Edge, alpha=0.0)", eval_no_last_aligned, "rank_xai_no_last"),
+        (f"Hybrid Centrality (Full, alpha={best_alpha:.2f})", eval_merged, "hybrid_centrality"),
+        (f"Hybrid Control (No Last Edge, alpha={best_alpha:.2f})", eval_no_last_aligned, "hc_no_last"),
     ]
     base_comp_rows = []
-    for var_name, series_val in baseline_variants:
+    for var_name, df_src, col_val in baseline_variants:
         row_dict = {"variant": var_name}
         for m in metrics:
-            if m in eval_merged.columns:
-                corr_v, _ = spearmanr(series_val, eval_merged[m])
+            if m in df_src.columns:
+                corr_v, _ = spearmanr(df_src[col_val], df_src[m])
                 row_dict[m] = round(float(corr_v), 4)
         base_comp_rows.append(row_dict)
     base_comp_df = pd.DataFrame(base_comp_rows)
@@ -529,9 +548,12 @@ def main() -> int:
     sens_df.to_csv(out_dir / "ranking_sensitivity_by_minutes.csv", index=False, encoding="utf-8-sig")
 
     # 13. Manifest lưu trữ cấu hình, kết quả và nguồn gốc dữ liệu (Provenance)
+    pids_a_qualified = set(train_a_merged["player_id"].tolist())
+    pids_b_qualified = set(eval_merged["player_id"].tolist())
+    pids_overlap = pids_a_qualified.intersection(pids_b_qualified)
     git_info = get_git_info()
     manifest = {
-        "step": "Phase 4: Hybrid Centrality Official Evaluation (Leak-free Out-of-Sample Protocol)",
+        "step": "Phase 0/4: Hybrid Centrality Official Evaluation (Match-Disjoint Out-of-Sample Protocol)",
         "run_id": run_id,
         "clean_working_tree": bool(git_info.get("clean_working_tree", False)),
         "d17_note": (
@@ -549,6 +571,17 @@ def main() -> int:
             "D17": "Gate D17 exploratory validation of PGExplainer in downstream metric formulation",
         },
         "optimal_alpha": best_alpha,
+        "shrinkage_frozen_from_set_a": {
+            "mu_global": round(float(mu_a_global), 6) if mu_a_global is not None else None,
+            "mu_no_last": round(float(mu_a_no_last), 6) if mu_a_no_last is not None else None,
+            "set_b_global_mean_overridden": bool(xai_b.attrs.get("global_mean_overridden", False)),
+        },
+        "player_overlap_stats": {
+            "n_players_set_a": len(pids_a_qualified),
+            "n_players_set_b": len(pids_b_qualified),
+            "n_players_overlap": len(pids_overlap),
+            "overlap_ratio_of_set_b": round(len(pids_overlap) / max(1, len(pids_b_qualified)), 4),
+        },
         "set_a_matches": len(set_a_mids),
         "set_b_matches": len(set_b_mids),
         "n_players_evaluated_set_b": len(eval_merged),

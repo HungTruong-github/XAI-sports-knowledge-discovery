@@ -1,0 +1,158 @@
+{
+  "step": "Phase 0/4: Hybrid Centrality Official Evaluation (Match-Disjoint Out-of-Sample Protocol)",
+  "run_id": "20261127_032643",
+  "clean_working_tree": false,
+  "d17_note": "Gate D17 Note: PGExplainer achieved high cross-run stability (0.9872) for large-scale inference, but its Delta Fidelity (+0.0368) was lower than the Random baseline (+0.0496), failing strict Gate D17 criteria. Consequently, this player-level Hybrid Centrality evaluation serves as an exploratory methodological proof-of-concept demonstrating how GNN-XAI can be integrated with network centrality once a Gate D17-compliant explainer is available.",
+  "decisions": {
+    "D12": "unbiased player importance (mean per participation, global shrinkage m=20, min_possessions=30)",
+    "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure",
+    "D14": "percentile rank normalization across qualified players (filtered min_minutes and goalkeepers pre-ranking)",
+    "D15": "A/B match split (190 Set A, 190 Set B, disjoint halves), per-90 rates standardized by split minutes",
+    "D16": "Grid search alpha on Set A with split-half reliability constraint, evaluate Out-of-Sample on Set B",
+    "D17": "Gate D17 exploratory validation of PGExplainer in downstream metric formulation"
+  },
+  "optimal_alpha": 0.65,
+  "shrinkage_frozen_from_set_a": {
+    "mu_global": 0.492087,
+    "mu_no_last": 0.427101,
+    "set_b_global_mean_overridden": true
+  },
+  "player_overlap_stats": {
+    "n_players_set_a": 318,
+    "n_players_set_b": 314,
+    "n_players_overlap": 285,
+    "overlap_ratio_of_set_b": 0.9076
+  },
+  "set_a_matches": 190,
+  "set_b_matches": 190,
+  "n_players_evaluated_set_b": 314,
+  "spearman_correlations_set_b": {
+    "xt_per_90": {
+      "hybrid_centrality": {
+        "spearman": 0.5809,
+        "p_value": 0.0
+      },
+      "pure_centrality": {
+        "spearman": 0.5288,
+        "p_value": 0.0
+      },
+      "pure_xai": {
+        "spearman": 0.0203,
+        "p_value": 0.7198
+      },
+      "gain_over_centrality": 0.052
+    },
+    "xA_per_90": {
+      "hybrid_centrality": {
+        "spearman": 0.2302,
+        "p_value": 0.0
+      },
+      "pure_centrality": {
+        "spearman": -0.0537,
+        "p_value": 0.3429
+      },
+      "pure_xai": {
+        "spearman": 0.5558,
+        "p_value": 0.0
+      },
+      "gain_over_centrality": 0.2839
+    },
+    "key_passes_per_90": {
+      "hybrid_centrality": {
+        "spearman": 0.3134,
+        "p_value": 0.0
+      },
+      "pure_centrality": {
+        "spearman": 0.038,
+        "p_value": 0.5028
+      },
+      "pure_xai": {
+        "spearman": 0.5155,
+        "p_value": 0.0
+      },
+      "gain_over_centrality": 0.2755
+    },
+    "assists_per_90": {
+      "hybrid_centrality": {
+        "spearman": 0.2289,
+        "p_value": 0.0
+      },
+      "pure_centrality": {
+        "spearman": 0.0307,
+        "p_value": 0.5882
+      },
+      "pure_xai": {
+        "spearman": 0.3731,
+        "p_value": 0.0
+      },
+      "gain_over_centrality": 0.1982
+    }
+  },
+  "out_of_sample_ols_regression_xt": {
+    "r2_pure_centrality": 0.2455,
+    "r2_full_model": 0.3278,
+    "delta_r2": 0.0822,
+    "ci_95_bootstrap": [
+      0.0383,
+      0.1255
+    ],
+    "statistically_significant": true
+  },
+  "sensitivity_analysis": {
+    "threshold_90m": {
+      "n_players": 314,
+      "spearman_xt90": 0.5809,
+      "gain_xt90": 0.052,
+      "top_5_players": [
+        "Francesc Fàbregas i Soler",
+        "Mesut Özil",
+        "Kyle Naughton",
+        "Àngel Rangel Zaragoza",
+        "Troy Deeney"
+      ]
+    },
+    "threshold_450m": {
+      "n_players": 289,
+      "spearman_xt90": 0.5807,
+      "gain_xt90": 0.0447,
+      "top_5_players": [
+        "Francesc Fàbregas i Soler",
+        "Mesut Özil",
+        "Kyle Naughton",
+        "Àngel Rangel Zaragoza",
+        "Troy Deeney"
+      ]
+    },
+    "threshold_900m": {
+      "n_players": 167,
+      "spearman_xt90": 0.6372,
+      "gain_xt90": 0.058,
+      "top_5_players": [
+        "Francesc Fàbregas i Soler",
+        "Mesut Özil",
+        "Kyle Naughton",
+        "Danny Drinkwater",
+        "Charlie Daniels"
+      ]
+    }
+  },
+  "xai_provenance": {
+    "set_a_file": "results\\xai\\paper_clean\\progressive_pass\\set_a\\player_importance_set_a.parquet",
+    "set_a_sha256": "e0d07fc175ccd5aaf0a4fb77fa11fe675c47e0735457b90926c8ba52bfcdece3",
+    "set_b_file": "results\\xai\\paper_clean\\progressive_pass\\set_b\\player_importance_set_b.parquet",
+    "set_b_sha256": "6fb91662346ae6364a6ff0d9eb29db42c12cb2384c1a6be09819881f2ca31576"
+  },
+  "git": {
+    "branch": "paper",
+    "commit_sha": "808f86923fdd076ceac037d1ef49ef8f82457cca",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "tables": {
+    "comparison": "results/tables/official/hybrid_centrality_comparison.csv",
+    "baselines_comparison": "results/tables/official/hybrid_centrality_baselines_comparison.csv",
+    "top_players": "results/tables/official/hybrid_centrality_top_players.csv",
+    "sensitivity": "results/tables/official/ranking_sensitivity_by_minutes.csv",
+    "creative_contribution": "results/tables/official/creative_contribution_top_players.csv"
+  }
+}

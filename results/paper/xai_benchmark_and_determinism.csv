@@ -1,0 +1,19 @@
+﻿section,explainer,scope,n_graphs,train_time_sec,inf_total_sec,mean_ms_per_graph,median_ms_per_graph,p95_ms_per_graph,throughput_gps,peak_tracemalloc_mb,rss_delta_mb,extrap_11400_sec,cosine_sim_mean,jaccard_topk_mean,spearman_mean,collapse_fraction,notes
+benchmark,pg_explainer_train_100,train,100,77.647,0.0,776.471,776.471,776.471,1.29,0.109,2.43,0.0,,,,,PGExplainer 30 epochs on 100 graphs
+benchmark,pg_explainer_train_500,train,500,502.413,0.0,1004.826,1004.826,1004.826,1.0,0.119,0.219,0.0,,,,,PGExplainer 30 epochs on 500 graphs (D8)
+benchmark,pg_explainer,inference,500,0.0,9.675,19.29,17.964,26.965,51.68,0.084,0.012,219.9,,,,0.696,extrap_total_with_train500=722.3s
+benchmark,gnn_explainer,inference,500,0.0,377.828,755.582,750.526,858.902,1.32,0.166,0.0,8613.6,,,,0.0,pure explain_graph inference (1 CPU thread)
+benchmark,edge_gradient,inference,500,0.0,5.469,10.869,10.475,15.163,91.42,0.07,0.34,123.9,,,,0.0,pure explain_graph inference (1 CPU thread)
+benchmark,progressive_pass,inference,500,0.0,3.228,6.403,6.319,9.062,154.91,0.055,0.0,73.0,,,,0.0,pure explain_graph inference (1 CPU thread)
+benchmark,last_edge,inference,500,0.0,2.726,5.392,5.129,7.972,183.44,0.054,0.0,61.5,,,,0.0,pure explain_graph inference (1 CPU thread)
+benchmark,random,inference,500,0.0,18.093,36.125,36.365,44.767,27.63,0.063,0.016,411.8,,,,0.0,pure explain_graph inference (1 CPU thread)
+tier1_determinism,pg_explainer,same_trained_mlp_5repeats,100,,,,,,,,,,1.0,1.0,1.0,0.6,Deterministic forward() on trained MLP
+tier1_determinism,gnn_explainer_unseeded,5_repeats_stochastic_init,100,,,,,,,,,,0.6749,0.3129,0.1402,0.0,Re-optimizing without identical per-graph seed
+tier1_determinism,gnn_explainer_fixed_seed,2_repeats_same_per_graph_seed,100,,,,,,,,,,1.0,1.0,1.0,0.0,Per-graph fixed seed reproducibility
+tier1_determinism,edge_gradient,2_repeats_exact,100,,,,,,,,,,1.0,1.0,1.0,0.0,Analytic / heuristic baseline
+tier1_determinism,progressive_pass,2_repeats_exact,100,,,,,,,,,,1.0,1.0,1.0,0.0,Analytic / heuristic baseline
+tier1_determinism,last_edge,2_repeats_exact,100,,,,,,,,,,1.0,1.0,1.0,0.0,Analytic / heuristic baseline
+tier2_train_seed,pg_explainer,5_training_seeds_same_mpnn,100,,,,,,,,,,0.869,0.9087,0.8568,0.594,"zero_frac=[s42:0.60, s123:0.49, s456:0.71, s789:0.60, s1024:0.57]"
+tier3_cross_gnn,gnn_explainer,5_mpnn_checkpoints,100,,,,,,,,,,0.8707,0.6612,0.7181,0.0,Sensitivity to MPNN training seed (266/57/57)
+tier3_cross_gnn,pg_explainer,5_mpnn_checkpoints,100,,,,,,,,,,0.8319,0.93,0.8243,0.578,zero_frac_avg=0.58
+tier3_cross_gnn,edge_gradient,5_mpnn_checkpoints,100,,,,,,,,,,0.8795,0.6826,0.6498,0.0,Sensitivity of L2 gradient saliency to MPNN seed

@@ -153,3 +153,29 @@ def test_compute_match_traditional_centrality_multi_team():
     # Mẫu số chuẩn hóa của mạng 3 người: normalized betweenness của cầu thủ trung tâm là 1.0
     assert np.isclose(p20["betweenness"], 1.0)
     assert np.isclose(p50["betweenness"], 1.0)
+
+
+def test_apply_xai_shrinkage_frozen_global_mean():
+    """Kiểm tra đóng băng mu_global từ Set A truyền sang Set B."""
+    rows_a = [{"player_id": 1, "mean_importance": 0.8, "mean_importance_no_last": 0.7}] * 40
+    rows_b = [{"player_id": 2, "mean_importance": 0.2, "mean_importance_no_last": 0.1}] * 40
+    df_a = pd.DataFrame(rows_a)
+    df_b = pd.DataFrame(rows_b)
+
+    res_a = apply_xai_shrinkage(df_a, shrinkage_m=20.0, min_possessions=30)
+    assert np.isclose(res_a.attrs["mu_global"], 0.8)
+    assert np.isclose(res_a.attrs["mu_no_last"], 0.7)
+    assert res_a.attrs["global_mean_overridden"] is False
+
+    res_b = apply_xai_shrinkage(
+        df_b,
+        shrinkage_m=20.0,
+        min_possessions=30,
+        global_mean_override=res_a.attrs["mu_global"],
+        global_mean_no_last_override=res_a.attrs["mu_no_last"],
+    )
+    expected_shrunk = (40 * 0.2 + 20 * 0.8) / (40 + 20)
+    expected_no_last = (40 * 0.1 + 20 * 0.7) / (40 + 20)
+    assert np.isclose(res_b.iloc[0]["shrunk_importance"], expected_shrunk)
+    assert np.isclose(res_b.iloc[0]["shrunk_importance_no_last"], expected_no_last)
+    assert res_b.attrs["global_mean_overridden"] is True

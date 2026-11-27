@@ -218,6 +218,8 @@ def apply_xai_shrinkage(
     min_possessions: int = 30,
     importance_col: str = "mean_importance",
     count_col: str | None = None,
+    global_mean_override: float | None = None,
+    global_mean_no_last_override: float | None = None,
 ) -> pd.DataFrame:
     """Áp dụng co rút toàn cục (Global Shrinkage) và lọc tối thiểu số lần tham gia (D12).
 
@@ -226,7 +228,7 @@ def apply_xai_shrinkage(
     Trong đó:
         - n_i: Số lần tham gia possession (n_i >= min_possessions).
         - bar_I_i: Điểm quan trọng trung bình gốc.
-        - mu_global: Giá trị trung bình toàn cục của các cầu thủ.
+        - mu_global: Giá trị trung bình toàn cục của các cầu thủ (hoặc đóng băng từ Set A).
         - m: Tham số co rút (shrinkage_m = 20).
     """
     df = player_xai_df.copy()
@@ -273,8 +275,12 @@ def apply_xai_shrinkage(
         logger.warning("Không có cầu thủ nào thỏa mãn n_possessions >= %d", min_possessions)
         return df
 
-    # Tính mu_global
-    mu_global = float(filtered["raw_mean_importance"].mean())
+    # Tính mu_global (ưu tiên dùng giá trị đóng băng từ Set A nếu được truyền)
+    mu_global = (
+        float(global_mean_override)
+        if global_mean_override is not None
+        else float(filtered["raw_mean_importance"].mean())
+    )
     n_i = filtered["n_possessions"].values
     bar_i = filtered["raw_mean_importance"].values
 
@@ -282,18 +288,28 @@ def apply_xai_shrinkage(
     filtered["shrunk_importance"] = shrunk
     filtered["mean_importance"] = shrunk
 
+    mu_no_last: float | None = None
     if "raw_mean_no_last" in filtered.columns:
-        mu_no_last = float(filtered["raw_mean_no_last"].mean())
+        mu_no_last = (
+            float(global_mean_no_last_override)
+            if global_mean_no_last_override is not None
+            else float(filtered["raw_mean_no_last"].mean())
+        )
         bar_no_last = filtered["raw_mean_no_last"].values
         shrunk_no_last = (n_i * bar_no_last + shrinkage_m * mu_no_last) / (n_i + shrinkage_m)
         filtered["shrunk_importance_no_last"] = shrunk_no_last
         filtered["mean_importance_no_last"] = shrunk_no_last
 
+    result = filtered.drop_duplicates(subset=["player_id"]).reset_index(drop=True)
+    result.attrs["mu_global"] = mu_global
+    result.attrs["mu_no_last"] = mu_no_last
+    result.attrs["global_mean_overridden"] = global_mean_override is not None
+
     logger.info(
-        "Đã áp dụng shrinkage m=%.1f (mu_global=%.4f) trên %d cầu thủ (lọc từ %d cầu thủ)",
-        shrinkage_m, mu_global, len(filtered), len(df)
+        "Đã áp dụng shrinkage m=%.1f (mu_global=%.4f, override=%s) trên %d cầu thủ (lọc từ %d cầu thủ)",
+        shrinkage_m, mu_global, global_mean_override is not None, len(result), len(df)
     )
-    return filtered.drop_duplicates(subset=["player_id"]).reset_index(drop=True)
+    return result
 
 
 def percentile_rank(series: pd.Series) -> pd.Series:

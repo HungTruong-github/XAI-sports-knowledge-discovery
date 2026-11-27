@@ -39,6 +39,7 @@ from xai_football.utils.io import load_yaml  # noqa: E402
 from xai_football.utils.logging import get_logger  # noqa: E402
 from xai_football.utils.paths import get_processed_dir  # noqa: E402
 from xai_football.utils.provenance import compute_file_sha256, get_git_info  # noqa: E402
+from xai_football.utils.seed import seed_everything  # noqa: E402
 from xai_football.xai.explainers import (  # noqa: E402
     FootballPGExplainer,
     build_explainer,
@@ -121,9 +122,18 @@ def main() -> int:
     parser.add_argument(
         "--explainer",
         default="gnn_explainer",
-        choices=["gnn_explainer", "pg_explainer", "random", "last_edge", "all"],
+        choices=[
+            "gnn_explainer",
+            "pg_explainer",
+            "random",
+            "last_edge",
+            "progressive_pass",
+            "edge_gradient",
+            "all",
+        ],
         help="Thuật toán giải thích",
     )
+    parser.add_argument("--seed", type=int, default=None, help="Ghi đè random seed từ xai.yaml")
     parser.add_argument("--split", default="test", choices=["train", "val", "test"])
     parser.add_argument(
         "--sample-mode",
@@ -194,7 +204,8 @@ def main() -> int:
             sample_mode = "pilot" if run_name == "pilot" else "official"
 
     samp_cfg = xai_cfg.get("sampling", {})
-    seed = samp_cfg.get("seed", 42)
+    seed = int(args.seed if args.seed is not None else samp_cfg.get("seed", 42))
+    seed_everything(seed)
 
     if sample_mode == "pilot":
         p_cfg = samp_cfg.get("pilot", {})
@@ -228,7 +239,14 @@ def main() -> int:
 
     # 3. Khởi tạo Explainers
     if args.explainer == "all":
-        explainers_to_run = ["gnn_explainer", "pg_explainer", "random", "last_edge"]
+        explainers_to_run = [
+            "gnn_explainer",
+            "pg_explainer",
+            "random",
+            "last_edge",
+            "progressive_pass",
+            "edge_gradient",
+        ]
     else:
         explainers_to_run = [args.explainer]
 
@@ -256,17 +274,27 @@ def main() -> int:
     n_stab_samples = stab_cfg.get("n_samples", 100)
     n_stab_repeats = stab_cfg.get("n_repeats", 5)
 
+    pg_train_samples = int(xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500))
     for expl_name in explainers_to_run:
         logger.info("\n========== BẮT ĐẦU GIẢI THÍCH VỚI %s ==========", expl_name.upper())
-        explainer = build_explainer(expl_name, model=model, xai_cfg=xai_cfg, device=device)
+        seed_everything(seed)
+        explainer = build_explainer(expl_name, model=model, xai_cfg=xai_cfg, device=device, seed=seed)
 
-        # Nếu là PGExplainer, huấn luyện trước trên tập mẫu train
+        # Nếu là PGExplainer, huấn luyện phân tầng đúng train_samples theo D8 trên tập train
         if isinstance(explainer, FootballPGExplainer):
             train_mids = set(splits.get("train", []))
-            train_sub_graphs = [
-                g for g in graphs if int(getattr(g, "match_id", 0)) in train_mids and g.edge_index.shape[1] >= args.min_edges
-            ][:100]
-            explainer.train_on_graphs(train_sub_graphs)
+            train_pool = [
+                g for g in graphs
+                if int(getattr(g, "match_id", 0)) in train_mids and g.edge_index is not None and g.edge_index.shape[1] >= args.min_edges
+            ]
+            train_sub_graphs = stratified_sample(
+                train_pool,
+                n_pos=pg_train_samples // 2,
+                n_neg=pg_train_samples - (pg_train_samples // 2),
+                seed=seed,
+                min_edges=args.min_edges,
+            )
+            explainer.train_on_graphs(train_sub_graphs, max_graphs=pg_train_samples)
 
         t_start = time.time()
         for idx, g in enumerate(selected_graphs):

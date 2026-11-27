@@ -1,0 +1,251 @@
+"""Các độ đo kiểm định độ ổn định đa tầng, xếp hạng cầu thủ và thiên lệch không gian (Phase 1 / RQ2).
+
+Bao gồm:
+    - Độ tương đồng cấp đồ thị: Top-k Jaccard, Cosine similarity, Spearman rank correlation.
+    - Độ tương đồng bảng xếp hạng cầu thủ: Spearman rho, Kendall tau, Top-K Overlap,
+      Rank-Biased Overlap (RBO, Webber et al. 2010), và Intraclass Correlation Coefficient ICC(2,1).
+    - Kiểm chứng giả thuyết triệt tiêu nhiễu vi mô -> vĩ mô (n_poss stratification, split-half reliability).
+    - Kiểm toán thiên lệch không gian sân bóng (Spatial Bias residualization).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from itertools import combinations
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from scipy.stats import kendalltau, pearsonr, spearmanr
+
+from xai_football.xai.metrics import resolve_top_k
+from xai_football.xai.subgraph import select_important_edges
+
+
+def compute_mask_pair_similarity(
+    mask_a: np.ndarray,
+    mask_b: np.ndarray,
+    top_k: int | None = None,
+) -> dict[str, float]:
+    """Đo độ tương đồng giữa 2 edge_mask trên cùng một đồ thị."""
+    a = np.asarray(mask_a, dtype=float)
+    b = np.asarray(mask_b, dtype=float)
+    n = len(a)
+    if n == 0 or len(b) != n:
+        return {"cosine": 1.0, "jaccard": 1.0, "spearman": 1.0}
+
+    norm_a = float(np.linalg.norm(a))
+    norm_b = float(np.linalg.norm(b))
+    if norm_a < 1e-12 and norm_b < 1e-12:
+        cosine = 1.0
+    elif norm_a < 1e-12 or norm_b < 1e-12:
+        cosine = 0.0
+    else:
+        cosine = float(np.dot(a, b) / (norm_a * norm_b))
+
+    k = resolve_top_k(n, top_k=top_k)
+    set_a = set(np.where(select_important_edges(a, top_k=k))[0].tolist())
+    set_b = set(np.where(select_important_edges(b, top_k=k))[0].tolist())
+    union = len(set_a | set_b)
+    jaccard = float(len(set_a & set_b) / union) if union > 0 else 1.0
+
+    if n < 2 or np.ptp(a) < 1e-12 or np.ptp(b) < 1e-12:
+        sp = 1.0 if np.allclose(a, b, atol=1e-10) else 0.0
+    else:
+        val, _ = spearmanr(a, b)
+        sp = float(val) if not np.isnan(val) else 0.0
+
+    return {"cosine": cosine, "jaccard": jaccard, "spearman": sp}
+
+
+def compute_rbo(list_a: Sequence[Any], list_b: Sequence[Any], p: float = 0.9) -> float:
+    """Tính Rank-Biased Overlap ngoại suy (Webber, Moffat & Zobel 2010) trên miền [0, 1]."""
+    if not (0.0 < p < 1.0):
+        raise ValueError(f"p của RBO phải nằm trong (0, 1), nhận được {p}")
+    n = min(len(list_a), len(list_b))
+    if n == 0:
+        return 0.0
+
+    seen_a: set[Any] = set()
+    seen_b: set[Any] = set()
+    overlap = 0
+    rbo_sum = 0.0
+
+    for d in range(1, n + 1):
+        elem_a = list_a[d - 1]
+        elem_b = list_b[d - 1]
+        if elem_a == elem_b:
+            overlap += 1
+        else:
+            if elem_a in seen_b:
+                overlap += 1
+            if elem_b in seen_a:
+                overlap += 1
+        seen_a.add(elem_a)
+        seen_b.add(elem_b)
+        agreement_d = overlap / float(d)
+        rbo_sum += agreement_d * (p ** (d - 1))
+
+    # Phần đuôi ngoại suy theo Webber et al. (2010) Eq. 32
+    x_k = float(overlap)
+    return float((1.0 - p) * rbo_sum + (p**n) * (x_k / float(n)))
+
+
+def compute_icc_2_1(score_matrix: np.ndarray) -> float:
+    """Tính Intraclass Correlation Coefficient ICC(2,1) (two-way random, single rater, agreement).
+
+    Args:
+        score_matrix: Ma trận kích thước [n_targets, k_raters] (cầu thủ x seeds).
+    """
+    Y = np.asarray(score_matrix, dtype=float)
+    if Y.ndim != 2:
+        raise ValueError("score_matrix phải có đúng 2 chiều [n_targets, k_raters]")
+    n, k = Y.shape
+    if n < 2 or k < 2:
+        return float("nan")
+
+    grand_mean = float(np.mean(Y))
+    row_means = np.mean(Y, axis=1, keepdims=True)
+    col_means = np.mean(Y, axis=0, keepdims=True)
+
+    ss_total = float(np.sum((Y - grand_mean) ** 2))
+    if ss_total < 1e-18:
+        return 1.0
+
+    ss_rows = float(k * np.sum((row_means - grand_mean) ** 2))
+    ss_cols = float(n * np.sum((col_means - grand_mean) ** 2))
+    ss_err = max(0.0, ss_total - ss_rows - ss_cols)
+
+    ms_rows = ss_rows / float(n - 1)
+    ms_cols = ss_cols / float(k - 1)
+    ms_err = ss_err / float((n - 1) * (k - 1))
+
+    denom = ms_rows + (k - 1) * ms_err + (k * (ms_cols - ms_err) / float(n))
+    if denom <= 1e-18:
+        return 1.0
+    return float((ms_rows - ms_err) / denom)
+
+
+def compute_player_ranking_stability(
+    seed_scores_df: pd.DataFrame,
+    seed_cols: Sequence[str],
+    top_ks: Sequence[int] = (10, 20, 50),
+    rbo_p: float = 0.9,
+) -> dict[str, Any]:
+    """Đánh giá độ ổn định bảng xếp hạng cầu thủ qua nhiều random seed.
+
+    Args:
+        seed_scores_df: DataFrame chứa cột `player_id` và các cột điểm ở từng seed.
+        seed_cols: Tên các cột điểm (ít nhất 2 cột).
+    """
+    cols = list(seed_cols)
+    df = seed_scores_df[["player_id"] + cols].dropna().copy()
+    if len(df) < 5 or len(cols) < 2:
+        raise ValueError("Cần tối thiểu 5 cầu thủ và 2 seed để tính độ ổn định xếp hạng.")
+
+    ranked_lists: dict[str, list[Any]] = {}
+    for c in cols:
+        ordered = df.sort_values(by=[c, "player_id"], ascending=[False, True])
+        ranked_lists[c] = ordered["player_id"].tolist()
+
+    pair_rows: list[dict[str, Any]] = []
+    for c1, c2 in combinations(cols, 2):
+        v1 = df[c1].to_numpy(dtype=float)
+        v2 = df[c2].to_numpy(dtype=float)
+        rho_val = 1.0 if np.allclose(v1, v2, atol=1e-12) else float(spearmanr(v1, v2)[0])
+        tau_val = 1.0 if np.allclose(v1, v2, atol=1e-12) else float(kendalltau(v1, v2)[0])
+        if np.isnan(rho_val):
+            rho_val = 0.0
+        if np.isnan(tau_val):
+            tau_val = 0.0
+
+        row: dict[str, Any] = {
+            "seed_a": c1,
+            "seed_b": c2,
+            "spearman_rho": rho_val,
+            "kendall_tau": tau_val,
+            f"rbo_p{rbo_p}": compute_rbo(ranked_lists[c1], ranked_lists[c2], p=rbo_p),
+        }
+        for k in top_ks:
+            k_eff = min(k, len(df))
+            s1 = set(ranked_lists[c1][:k_eff])
+            s2 = set(ranked_lists[c2][:k_eff])
+            row[f"top_{k}_overlap"] = float(len(s1 & s2) / float(k_eff))
+        pair_rows.append(row)
+
+    pairs_df = pd.DataFrame(pair_rows)
+    icc = compute_icc_2_1(df[cols].to_numpy(dtype=float))
+
+    summary: dict[str, Any] = {
+        "n_players": int(len(df)),
+        "n_seeds": int(len(cols)),
+        "n_pairs": int(len(pairs_df)),
+        "icc_2_1": round(float(icc), 4),
+    }
+    for metric_col in pairs_df.columns:
+        if metric_col in ("seed_a", "seed_b"):
+            continue
+        summary[f"{metric_col}_mean"] = round(float(pairs_df[metric_col].mean()), 4)
+        summary[f"{metric_col}_std"] = round(float(pairs_df[metric_col].std(ddof=1)), 4) if len(pairs_df) > 1 else 0.0
+        summary[f"{metric_col}_min"] = round(float(pairs_df[metric_col].min()), 4)
+
+    return {"summary": summary, "pairs_df": pairs_df}
+
+
+def compute_spatial_bias_audit(
+    player_df: pd.DataFrame,
+    xai_col: str,
+    spatial_col: str = "player_mean_x",
+    targets: Sequence[str] = ("xA_per_90", "key_passes_per_90", "xt_per_90"),
+) -> dict[str, Any]:
+    """Kiểm tra thiên lệch vị trí sân bóng và giá trị thông tin phần dư của XAI."""
+    cols = [xai_col, spatial_col] + [t for t in targets if t in player_df.columns]
+    sub = player_df[cols].dropna().copy()
+    if len(sub) < 15:
+        return {"n_players": int(len(sub))}
+
+    xai = sub[xai_col].to_numpy(dtype=float)
+    spat = sub[spatial_col].to_numpy(dtype=float)
+
+    if np.ptp(xai) < 1e-12 or np.ptp(spat) < 1e-12:
+        sp_spat, p_sp_spat = 0.0, 1.0
+        pr_spat, p_pr_spat = 0.0, 1.0
+        residuals = xai - np.mean(xai)
+        r2_spatial = 0.0
+    else:
+        sp_spat, p_sp_spat = spearmanr(xai, spat)
+        pr_spat, p_pr_spat = pearsonr(xai, spat)
+        slope, intercept = np.polyfit(spat, xai, deg=1)
+        xai_hat = slope * spat + intercept
+        residuals = xai - xai_hat
+        ss_tot = float(np.sum((xai - np.mean(xai)) ** 2))
+        ss_res = float(np.sum(residuals**2))
+        r2_spatial = float(max(0.0, 1.0 - ss_res / ss_tot)) if ss_tot > 0 else 0.0
+
+    out: dict[str, Any] = {
+        "n_players": int(len(sub)),
+        "spearman_xai_vs_spatial": round(float(sp_spat), 4),
+        "spearman_spatial_p": round(float(p_sp_spat), 6),
+        "pearson_xai_vs_spatial": round(float(pr_spat), 4),
+        "pearson_spatial_p": round(float(p_pr_spat), 6),
+        "r2_explained_by_spatial": round(r2_spatial, 4),
+    }
+
+    for tgt in targets:
+        if tgt not in sub.columns:
+            continue
+        y = sub[tgt].to_numpy(dtype=float)
+        if np.ptp(xai) < 1e-12:
+            raw_sp, raw_p = 0.0, 1.0
+        else:
+            raw_sp, raw_p = spearmanr(xai, y)
+        if np.ptp(residuals) < 1e-12:
+            res_sp, res_p = 0.0, 1.0
+        else:
+            res_sp, res_p = spearmanr(residuals, y)
+        out[f"raw_spearman_{tgt}"] = round(float(raw_sp), 4)
+        out[f"raw_p_{tgt}"] = round(float(raw_p), 6)
+        out[f"residual_spearman_{tgt}"] = round(float(res_sp), 4)
+        out[f"residual_p_{tgt}"] = round(float(res_p), 6)
+
+    return out

@@ -1,0 +1,6 @@
+﻿variant,explainer,optimal_alpha,n_players_set_b,player_overlap_ratio,mu_global_set_a,set_b_mu_overridden,hc_spearman_xt90,hc_spearman_xa90,hc_spearman_kp90,hc_spearman_assists90,xai_spearman_xt90,xai_spearman_kp90,oos_r2_base,oos_r2_full,oos_delta_r2,oos_delta_r2_ci95
+Clean_pg_explainer,pg_explainer,0.7,314,0.9076,0.020701,True,0.4145,-0.1293,-0.0286,-0.047,-0.3512,-0.139,0.2455,0.1228,-0.1227,"[-0.1732, -0.079]"
+Clean_gnn_explainer,gnn_explainer,0.75,314,0.9076,0.450609,True,0.5166,0.0389,0.1504,0.091,-0.0569,0.3728,0.2455,0.2538,0.0083,"[-0.0417, 0.0438]"
+Clean_last_edge,last_edge,0.7,314,0.9076,0.175032,True,0.5707,0.1851,0.282,0.1848,-0.061,0.5396,0.2455,0.2942,0.0487,"[0.0088, 0.089]"
+Clean_random,random,1.0,314,0.9076,0.49674,True,0.5288,-0.0537,0.038,0.0307,0.0127,-0.0258,0.2455,0.2453,-0.0002,"[-0.0006, 0.0003]"
+Legacy_380OOF_pg_explainer,pg_explainer (legacy_380_oof),0.7,314,,,False,0.5804,0.1816,0.2885,0.1753,0.0364,0.5889,0.2455,0.3241,0.0786,"[0.0144, 0.1268]"

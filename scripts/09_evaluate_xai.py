@@ -250,6 +250,22 @@ def main() -> int:
         except Exception as exc:
             logger.warning("Không thể chạy paired cluster bootstrap: %s", exc)
 
+    if gate_d17_info and "explainer" in summary_df.columns:
+        summary_df["gate_d17_delta_fid_diff"] = summary_df["explainer"].map(
+            lambda e: gate_d17_info[e]["mean_paired_diff"] if e in gate_d17_info else None
+        )
+        summary_df["gate_d17_ci_lo"] = summary_df["explainer"].map(
+            lambda e: gate_d17_info[e]["ci_lower"] if e in gate_d17_info else None
+        )
+        summary_df["gate_d17_ci_hi"] = summary_df["explainer"].map(
+            lambda e: gate_d17_info[e]["ci_upper"] if e in gate_d17_info else None
+        )
+        summary_df["gate_d17_status"] = summary_df["explainer"].map(
+            lambda e: ("PASS" if gate_d17_info[e]["gate_d17_pass"] else "FAIL")
+            if e in gate_d17_info
+            else ("REF" if e == "random" else None)
+        )
+
     # Phân loại rõ ràng trạng thái run và bảo vệ bảng canonical
     sample_mode = manifest.get("sample_mode", "pilot" if "pilot" in str(target_dir).lower() else "official")
     n_graphs_explained = int(manifest.get("n_graphs_explained", len(summary_df)))

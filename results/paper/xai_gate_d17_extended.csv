@@ -1,0 +1,7 @@
+﻿explainer,n_graphs,fidelity_plus_mean,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_std,delta_fidelity_mean,sparsity_mean,deletion_auc_mean,insertion_auc_mean,stability_mean,zero_mask_fraction,gate_d17_delta_fid_diff,gate_d17_ci_lo,gate_d17_ci_hi,gate_d17_status,adebayo_mask_cosine,adebayo_mask_spearman,adebayo_delta_fid_drop
+gnn_explainer,1222,0.0431,0.1495,-0.0996,0.2385,0.1427,0.6939,0.4078,0.4853,0.262,0.0,0.0931,0.076,0.1101,PASS,0.8227,0.7929,0.1133
+pg_explainer,1222,0.117,0.2295,-0.1456,0.1429,0.2626,0.6939,0.4225,0.4619,1.0,0.7103,0.213,0.1934,0.2332,PASS,0.655,0.655,0.2605
+edge_gradient,1222,0.0966,0.236,-0.1551,0.1303,0.2517,0.6939,0.3968,0.5023,1.0,0.0,0.2021,0.1851,0.2207,PASS,0.5242,0.1031,0.2537
+progressive_pass,1222,0.0065,0.1447,-0.0772,0.2292,0.0836,0.6939,0.435,0.4656,,0.0,0.034,0.0182,0.0489,PASS,1.0,1.0,0.0813
+last_edge,1222,0.1237,0.2329,-0.1542,0.1407,0.2779,0.6939,0.4054,0.48,,0.0,0.2282,0.2072,0.2482,PASS,1.0,1.0,0.2703
+random,1222,0.0,0.1518,-0.0496,0.2219,0.0496,0.6939,0.4451,0.4447,,0.0,0.0,,,REF,,,
