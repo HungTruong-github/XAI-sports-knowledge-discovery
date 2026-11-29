@@ -690,7 +690,8 @@ establishes is that the result did not replicate under a protocol in which it sh
 
 \paragraph{Learned explanations add nothing; model-free heuristics add a little.}
 With clean explanations (Table~\ref{tab:hybrid}, Figure~\ref{fig:rq3}a), betweenness alone
-explains 24.5\% of the out-of-sample variance of xT per 90. Adding the GNNExplainer score
+explains about a quarter of the out-of-sample variance of xT per 90 ($R^{2} = 0.2455$). Adding
+the GNNExplainer score
 changes this by $+0.008$, $[-0.042, 0.044]$, and adding the Edge-gradient score by $+0.002$,
 $[-0.039, 0.037]$. The random control gives $-0.0002$, as it should. The only sources with
 intervals above zero are the two heuristics that do not use the model: Progressive-pass
