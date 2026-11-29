@@ -1,0 +1,10 @@
+\begin{tabular}{lcccc}
+\toprule
+Feature set & \# features & Random Forest & ANN (MLP) & Logistic regression \\
+\midrule
+All ten features & 10 & $0.620 \pm 0.002$ & $0.612 \pm 0.010$ & $0.338 \pm 0.000$ \\
+End location only (\texttt{final\_x}, \texttt{final\_y}) & 2 & $0.534 \pm 0.001$ & $0.623 \pm 0.007$ & $0.332 \pm 0.000$ \\
+Without end location & 8 & $0.268 \pm 0.001$ & $0.271 \pm 0.026$ & $0.190 \pm 0.000$ \\
+Without start and end location & 6 & $0.168 \pm 0.001$ & $0.185 \pm 0.004$ & $0.166 \pm 0.000$ \\
+\bottomrule
+\end{tabular}
