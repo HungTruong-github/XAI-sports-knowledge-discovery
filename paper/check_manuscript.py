@@ -28,6 +28,7 @@ BIB = (PAPER / "references.bib").read_text(encoding="utf-8")
 SOURCES = [
     "results/paper",
     "results/tables/official",
+    "results/metadata/official",
     "results/tables/cross_league_laliga",
     "results/cross_league/official_5seed",
 ]

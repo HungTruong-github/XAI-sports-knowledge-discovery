@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from sklearn.model_selection import train_test_split
@@ -381,3 +382,110 @@ def validate_splits(
         )
 
     return checks
+
+
+def compute_protocol_overlap(
+    splits: dict[str, list[int]],
+    ab_split: dict[str, Any],
+    set_a_crossfit: dict[str, Any] | None = None,
+    events_df: pd.DataFrame | None = None,
+) -> tuple[pd.DataFrame, list[CheckResult]]:
+    """Đối chiếu và kiểm toán hai giao thức chia trận (Train/Val/Test vs Set A/B)."""
+    tr = {int(m) for m in splits.get("train", [])}
+    va = {int(m) for m in splits.get("val", [])}
+    te = {int(m) for m in splits.get("test", [])}
+    set_a = {int(m) for m in ab_split["set_a"]["matches"]}
+    set_b = {int(m) for m in ab_split["set_b"]["matches"]}
+
+    checks: list[CheckResult] = []
+    ab_overlap = len(set_a & set_b)
+    checks.append(
+        CheckResult(
+            "set_a_set_b_disjoint",
+            ab_overlap,
+            "PASS" if ab_overlap == 0 else "FAIL",
+            note="Set A và Set B tách biệt tuyệt đối theo trận đấu",
+        )
+    )
+    all_tvt = tr | va | te
+    missing_ab = len(all_tvt - (set_a | set_b))
+    checks.append(
+        CheckResult(
+            "set_a_set_b_cover_all_matches",
+            missing_ab,
+            "PASS" if missing_ab == 0 and len(set_a | set_b) == len(all_tvt) else "FAIL",
+        )
+    )
+
+    if set_a_crossfit is not None:
+        leak_folds = 0
+        for fold in (set_a_crossfit.get("folds") or {}).values():
+            f_tr = {int(m) for m in fold.get("train_matches", [])}
+            f_te = {int(m) for m in fold.get("test_matches", [])}
+            if (f_tr & set_b) or (f_te & set_b) or (f_tr & f_te) or ((f_tr | f_te) != set_a):
+                leak_folds += 1
+        checks.append(
+            CheckResult(
+                "set_a_crossfit_disjoint_from_set_b",
+                leak_folds,
+                "PASS" if leak_folds == 0 else "FAIL",
+                note="5-fold Cross-fitting nằm hoàn toàn trong Set A, không dính Set B",
+            )
+        )
+
+    team_matches: dict[int, set[int]] = {}
+    if events_df is not None and {"match_id", "team_id"}.issubset(events_df.columns):
+        for tid, grp in events_df[["match_id", "team_id"]].dropna().groupby("team_id"):
+            team_matches[int(tid)] = {int(m) for m in grp["match_id"].unique()}
+        clubs_a = [len(mids & set_a) for mids in team_matches.values()]
+        clubs_b = [len(mids & set_b) for mids in team_matches.values()]
+        all_clubs_present = bool(clubs_a and clubs_b and min(clubs_a) > 0 and min(clubs_b) > 0)
+        checks.append(
+            CheckResult(
+                "set_a_set_b_all_clubs_represented",
+                int(not all_clubs_present),
+                "PASS" if all_clubs_present else "FAIL",
+                note=(
+                    f"Set A: {len([c for c in clubs_a if c > 0])}/{len(team_matches)} CLB "
+                    f"[{min(clubs_a)}..{max(clubs_a)} trận]; "
+                    f"Set B: {len([c for c in clubs_b if c > 0])}/{len(team_matches)} CLB "
+                    f"[{min(clubs_b)}..{max(clubs_b)} trận]"
+                )
+                if clubs_a and clubs_b
+                else "",
+            )
+        )
+
+    def _club_range(mset: set[int]) -> tuple[int, int | None, int | None]:
+        if not team_matches:
+            return 0, None, None
+        cnts = [len(mids & mset) for mids in team_matches.values()]
+        return len([c for c in cnts if c > 0]), min(cnts), max(cnts)
+
+    groups = [
+        ("Protocol 1 (RQ1/RQ2)", "train", tr),
+        ("Protocol 1 (RQ1/RQ2)", "val", va),
+        ("Protocol 1 (RQ1/RQ2)", "test", te),
+        ("Protocol 2 (RQ3)", "set_a", set_a),
+        ("Protocol 2 (RQ3)", "set_b", set_b),
+    ]
+    rows = []
+    for proto, name, mset in groups:
+        n_clubs, min_c, max_c = _club_range(mset)
+        rows.append(
+            {
+                "protocol": proto,
+                "partition": name,
+                "n_matches": len(mset),
+                "overlap_train": len(mset & tr),
+                "overlap_val": len(mset & va),
+                "overlap_test": len(mset & te),
+                "overlap_set_a": len(mset & set_a),
+                "overlap_set_b": len(mset & set_b),
+                "n_clubs": n_clubs,
+                "min_matches_per_club": min_c,
+                "max_matches_per_club": max_c,
+            }
+        )
+
+    return pd.DataFrame(rows), checks

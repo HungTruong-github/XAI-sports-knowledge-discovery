@@ -1,0 +1,12 @@
+\begin{tabular}{lcccccc}
+\toprule
+Variant & AUC-PR & AUC-ROC & Brier & $\Delta$ vs.\ full & 95\% CI & Holm $p$ \\
+\midrule
+Full MPNN (12 edge features, reference) & $0.599 \pm 0.007$ & $0.879 \pm 0.001$ & $0.124 \pm 0.005$ & reference & --- & --- \\
+Coalesced parallel edges (13 features) & $0.597 \pm 0.007$ & $0.879 \pm 0.001$ & $0.127 \pm 0.009$ & $-0.002$ & $[-0.011,\,0.006]$ & $0.563$ \\
+Shuffled edge connectivity & $0.563 \pm 0.003$ & $0.869 \pm 0.002$ & $0.123 \pm 0.008$ & $-0.036$ & $[-0.057,\,-0.015]$ & $0.004$ \\
+Zeroed edge attributes & $0.531 \pm 0.005$ & $0.858 \pm 0.002$ & $0.146 \pm 0.009$ & $-0.068$ & $[-0.088,\,-0.048]$ & $0.004$ \\
+No message passing (node MLP) & $0.524 \pm 0.004$ & $0.855 \pm 0.001$ & $0.139 \pm 0.009$ & $-0.075$ & $[-0.096,\,-0.055]$ & $0.004$ \\
+GATv2 with 12 edge features & $0.396 \pm 0.009$ & $0.818 \pm 0.002$ & $0.165 \pm 0.013$ & $-0.204$ & $[-0.231,\,-0.175]$ & $0.004$ \\
+\bottomrule
+\end{tabular}

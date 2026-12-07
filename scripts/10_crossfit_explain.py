@@ -130,20 +130,20 @@ def main() -> int:
     parser.add_argument("--config", default="configs/data.yaml")
     parser.add_argument("--model-config", default=None)
     parser.add_argument("--xai-config", default="configs/xai.yaml")
-    parser.add_argument("--split-file", default="data/splits/crossfit_5fold.json")
+    parser.add_argument("--split-file", default="data/splits/set_a_crossfit_5fold.json")
     parser.add_argument(
         "--explainer",
         default="pg_explainer",
-        help="Explainer sử dụng (pg_explainer, gnn_explainer, last_edge, random)",
+        help="Explainer sử dụng (pg_explainer, gnn_explainer, edge_gradient, progressive_pass, last_edge, random)",
     )
     parser.add_argument("--max-graphs-per-match", type=int, default=30)
     parser.add_argument("--min-edges", type=int, default=4)
-    parser.add_argument("--model-dir", default="models/crossfit", help="Thư mục chứa checkpoints của các fold")
+    parser.add_argument("--model-dir", default="models/crossfit_set_a", help="Thư mục chứa checkpoints của các fold")
     parser.add_argument("--fold-name", default=None, help="Tên checkpoint đơn (vd: full_set_a) khi chạy chế độ Set A -> Set B")
     parser.add_argument("--full-train-key", default="set_a", help="Key chứa tập trận train trong --split-file khi dùng --fold-name")
     parser.add_argument("--target-matches-file", default=None, help="Tệp split JSON chứa các trận đấu đích cần giải thích (vd: Set B)")
     parser.add_argument("--target-split-key", default=None, help="Key trong tệp split JSON chứa danh sách trận (vd: set_b)")
-    parser.add_argument("--output-dir", default="results/xai/crossfit")
+    parser.add_argument("--output-dir", default="results/xai/paper_clean/default")
     parser.add_argument("--output-player-file", default="player_importance_oof.parquet", help="Tên tệp parquet điểm cầu thủ đầu ra")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--workers", type=int, default=1, help="Số tiến trình song song CPU cho GNNExplainer/Baselines")
@@ -214,6 +214,13 @@ def main() -> int:
             tr_mids = [int(m) for m in f_data["train_matches"]]
             te_mids = sorted(override_test_mids) if override_test_mids is not None else [int(m) for m in f_data["test_matches"]]
             execution_jobs.append((f_name, {"train_matches": tr_mids, "test_matches": te_mids}))
+
+    for job_name, job_mids in execution_jobs:
+        overlap = set(job_mids["train_matches"]) & set(job_mids["test_matches"])
+        if overlap:
+            raise ValueError(
+                f"Phát hiện rò rỉ dữ liệu ở job '{job_name}': {len(overlap)} trận trùng giữa train và target!"
+            )
             if override_test_mids is not None:
                 break
 

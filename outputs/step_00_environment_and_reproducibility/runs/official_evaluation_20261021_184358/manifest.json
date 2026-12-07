@@ -4,13 +4,13 @@
   "step_id": "step_00",
   "step_name": "Environment & Reproducibility Audit",
   "status": "HISTORICAL_OFFICIAL",
-  "started_at": "2026-12-07T04:48:59.286867+00:00",
-  "finished_at": "2026-12-07T04:48:59.286867+00:00",
+  "started_at": "2026-12-07T11:11:36.385589+00:00",
+  "finished_at": "2026-12-07T11:11:36.385589+00:00",
   "command_or_entrypoint": "scripts/00_generate_environment_metadata.py",
   "exit_code": 0,
   "git": {
     "branch": "paper-test",
-    "commit_sha": "df25e266897e196787c3285647311ae393879ddc",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
@@ -33,7 +33,7 @@
       "path": "outputs/step_00_environment_and_reproducibility/runs/official_evaluation_20261021_184358/files/environment.json",
       "source_path": "outputs/step_00_environment_and_reproducibility/runs/official_evaluation_20261021_184358/files/environment.json",
       "size_bytes": 2551,
-      "sha256": "8712cc3e9d8114dc6778005d26193738f6061d0ad13f1ae729ec5abdd0000048",
+      "sha256": "270fe6a31afd89cf0efa172cc972b5038d0dbb13cf0fec3d1c96dfa224ff1211",
       "file_type": "metadata",
       "generator": "collect_environment_metadata",
       "is_by_reference": false
@@ -53,7 +53,7 @@
       "path": "outputs/step_00_environment_and_reproducibility/runs/official_evaluation_20261021_184358/reports/environment_report.md",
       "source_path": "outputs/step_00_environment_and_reproducibility/runs/official_evaluation_20261021_184358/reports/environment_report.md",
       "size_bytes": 799,
-      "sha256": "3a9828bcd04aacd8663b9c0a935ef4f4d0aba5e463d9b3fb5a1163b8417776c2",
+      "sha256": "ae224ff7b8ff0db99687d2816a149508394eeb4b6d3828989035e51f429c587d",
       "file_type": "report",
       "generator": "report",
       "is_by_reference": false
@@ -63,7 +63,7 @@
       "path": "outputs/step_00_environment_and_reproducibility/runs/official_evaluation_20261021_184358/logs/step_00_audit.log",
       "source_path": "outputs/step_00_environment_and_reproducibility/runs/official_evaluation_20261021_184358/logs/step_00_audit.log",
       "size_bytes": 312,
-      "sha256": "f6fdd0764ddac824c9f8ecd3de0572d6efbc199b3d433938de73205d34726e1e",
+      "sha256": "15045c68176fb35cddf196fb5fff3361d31cd3c46e529ab369f547c85f6a6764",
       "file_type": "log",
       "generator": "step_00",
       "is_by_reference": false

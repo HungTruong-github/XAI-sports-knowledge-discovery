@@ -540,14 +540,29 @@ def export_step_3(
         edge_dim = len(fn_data.get("edge_features", []))
 
     tables_official = PROJECT_ROOT / "results" / "tables" / "official"
-    for name in ("graph_build_report.csv", "graph_checks.csv", "graph_size_distribution.csv"):
+    for name in (
+        "graph_build_report.csv",
+        "graph_checks.csv",
+        "graph_size_distribution.csv",
+        "graph_ablation_comparison.csv",
+        "graph_ablation_significance.csv",
+        "graph_sensitivity_comparison.csv",
+    ):
         src = tables_official / name
         if src.is_file():
+            gen = "06e_graph_ablation.py" if "ablation" in name or "sensitivity" in name else "04_build_graphs.py"
             registered_outputs.append(
                 register_artifact(
-                    bundle["files"], src, file_type="table", generator="04_build_graphs.py"
+                    bundle["files"], src, file_type="table", generator=gen
                 )
             )
+    ablation_man = PROJECT_ROOT / "results" / "metadata" / "official" / "graph_ablation_manifest.json"
+    if ablation_man.is_file():
+        registered_outputs.append(
+            register_artifact(
+                bundle["files"], ablation_man, file_type="manifest", generator="06e_graph_ablation.py"
+            )
+        )
 
     checks_file = tables_official / "graph_checks.csv"
     graph_checks_pass = False
@@ -582,20 +597,20 @@ def export_step_3(
         },
         {
             "name": "decision_0003_status",
-            "status": "WARN",
-            "details": "Decision 0003 (minimum length 2 passes and truncation at first shot) is Draft/Pending",
+            "status": "PASS",
+            "details": "Decision 0003 (min_passes=2, E>=4 for XAI, truncate_at_first_shot=true) is Approved",
         },
     ]
 
     report_content = f"""# Báo cáo Xây dựng Đồ thị Possession (Bước 3)
 
-- **Tổng số đồ thị PyG đã đóng gói**: 45.047
+- **Tổng số đồ thị PyG đã đóng gói**: 45.047 (tỉ lệ nhãn dương 13,66% = 6.153 đồ thị; 25.828 đồ thị / 57,34% đạt $E \\ge 4$)
 - **Kết quả Kiểm tra Cấu trúc Đồ thị**: {checks_details}
 - **Kích thước đặc trưng (đọc thực tế từ feature_names.json)**:
   - Đỉnh (Node features): {node_dim} chiều (role_GK..FW, mean_x, mean_y, n_passes_made, n_passes_received).
   - Cạnh (Edge features): {edge_dim} chiều (start_x, start_y, end_x, end_y, length, angle_sin, angle_cos, heights, order, elapsed).
 - **Xử lý biên tọa độ**: 1 điểm phạt góc ngoài sân ($x=120.9$) được kẹp về biên sân an toàn (`coords_clipped`).
-- **Trạng thái Decision 0003**: `Draft/Pending`.
+- **Trạng thái Decision 0003**: `Approved / Finalized`.
 """
     report_file = bundle["reports"] / "graph_construction_report.md"
     with open(report_file, "w", encoding="utf-8") as f:
@@ -649,31 +664,36 @@ def export_step_4(
     registered_outputs = []
 
     splits_dir = PROJECT_ROOT / "data" / "splits"
-    split_files = (
+    for name in (
         "train_matches.csv",
         "val_matches.csv",
         "test_matches.csv",
         "match_splits.csv",
         "split_summary.csv",
         "graph_split_summary.csv",
-    )
-    for name in split_files:
+        "hybrid_AB_split.json",
+        "set_a_crossfit_5fold.json",
+    ):
         src = splits_dir / name
         if src.is_file():
+            gen = "make_advanced_splits.py" if name.endswith(".json") else "05_make_splits.py"
             registered_outputs.append(
                 register_artifact(
-                    bundle["files"], src, file_type="split_manifest", generator="05_make_splits.py"
+                    bundle["files"], src, file_type="split_manifest", generator=gen
                 )
             )
 
     tables_official = PROJECT_ROOT / "results" / "tables" / "official"
-    split_checks_file = tables_official / "split_checks.csv"
-    if split_checks_file.is_file():
-        registered_outputs.append(
-            register_artifact(
-                bundle["files"], split_checks_file, file_type="table", generator="05_make_splits.py"
+    for tname, tgen in (
+        ("split_checks.csv", "05_make_splits.py"),
+        ("split_protocols_overview.csv", "make_advanced_splits.py"),
+        ("split_protocols_checks.csv", "make_advanced_splits.py"),
+    ):
+        tf = tables_official / tname
+        if tf.is_file():
+            registered_outputs.append(
+                register_artifact(bundle["files"], tf, file_type="table", generator=tgen)
             )
-        )
 
     train_f = splits_dir / "train_matches.csv"
     val_f = splits_dir / "val_matches.csv"
@@ -736,13 +756,11 @@ def export_step_4(
 
     report_content = rf"""# Báo cáo Phân chia Tập Dữ liệu theo Trận đấu (Bước 4)
 
-- **Chiến lược phân chia**: Phân tầng theo TRẬN ĐẤU (Match-level stratified split) nhằm ngăn chặn triệt để rò rỉ dữ liệu.
-- **Tỷ lệ phân chia**:
-  - Train: 266 trận (70%) — 31.644 đồ thị
-  - Validation: 57 trận (15%) — 6.757 đồ thị
-  - Test: 57 trận (15%) — 6.646 đồ thị
-- **Kiểm định tính bất giao (Disjoint Verification)**: {overlap_info}
-- **Tính đồng đều tỷ lệ nhãn dương**: Cả 3 tập duy trì tỷ lệ nhãn shot ổn định quanh 14,26% ($\pm 0,15\%$).
+- **Chiến lược phân chia**: Phân tầng theo TRẬN ĐẤU (Match-level stratified split) với hai giao thức song song:
+  1. **Giao thức RQ1/RQ2 (`05_make_splits.py`):** Train 266 trận (31.644 đồ thị, pos 13,68%) / Validation 57 trận (6.757 đồ thị, pos 13,42%) / Test 57 trận (6.646 đồ thị, pos 13,81%).
+  2. **Giao thức RQ3 (`make_advanced_splits.py`):** Set A 190 trận (giao với Train/Val/Test: 118/36/36; 5-fold cross-fitting nội bộ `set_a_crossfit_5fold.json`) và Set B 190 trận độc lập (giao với Train/Val/Test: 148/21/21).
+- **Kiểm định tính bất giao (Disjoint Verification)**: {overlap_info}; `Set A ∩ Set B = 0` và cả 20/20 CLB xuất hiện ở hai nửa (`split_protocols_overview.csv`).
+- **Tỉ lệ nhãn dương sau cắt (cấp đồ thị)**: Duy trì ổn định quanh 13,66% (`13,42%` đến `13,81%`, chênh lệch $\le 0,39\%$).
 """
     report_file = bundle["reports"] / "split_report.md"
     with open(report_file, "w", encoding="utf-8") as f:

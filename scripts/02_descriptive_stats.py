@@ -3,9 +3,9 @@
 Trách nhiệm của script này:
   - Đọc data/interim/<run_name>/possessions.parquet
   - Sinh descriptive_stats.csv
-  - Sinh graph_size_distribution.csv
-  - KHÔNG ghi đè label_comparison.csv, cleaning_report.csv, hay
-    sanity_checks.csv (do preprocess đảm nhận).
+  - KHÔNG ghi đè label_comparison.csv, cleaning_report.csv, sanity_checks.csv
+    (do 03_preprocess.py đảm nhận) hay graph_size_distribution.csv
+    (do 04_build_graphs.py sinh từ đồ thị hậu-cắt).
 
 Cách dùng:
     python scripts/02_descriptive_stats.py --config configs/data.yaml
@@ -102,25 +102,10 @@ def main() -> int:
     overview_path = tables_dir / "descriptive_stats.csv"
     overview_df.to_csv(overview_path, index=False, encoding="utf-8-sig")
 
-    # 2. Phân bố kích thước đồ thị (graph_size_distribution.csv)
-    distribution = (
-        possessions_df.groupby(["n_players", "n_unique_edges"])
-        .size()
-        .reset_index(name="count")
-        .rename(columns={"n_players": "n_nodes", "n_unique_edges": "n_edges"})
-        .sort_values("count", ascending=False)
-    )
-    dist_path = tables_dir / "graph_size_distribution.csv"
-    distribution.to_csv(dist_path, index=False, encoding="utf-8-sig")
-
     print("\n=== THỐNG KÊ MÔ TẢ DATASET ===")
     print(overview_df.to_string(index=False))
 
-    print("\n=== PHÂN BỐ KÍCH THƯỚC ĐỒ THỊ (TOP 10) ===")
-    print(distribution.head(10).to_string(index=False))
-
     print(f"\nĐã ghi: {overview_path}")
-    print(f"Đã ghi: {dist_path}")
     return 0
 
 

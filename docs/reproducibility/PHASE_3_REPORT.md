@@ -3,7 +3,7 @@
 **Dự án:** XAI Football — Graph Neural Networks & Explainable AI on Passing Networks  
 **Nhánh:** `feature/08-xai-completion`  
 **Ngày hoàn thành:** 2026-11-02  
-**Mục tiêu:** Thực thi kiểm toán thực nghiệm giải thích đồ thị trên mô hình MPNN backbone chính thức, đối sánh 4 phương pháp (`gnn_explainer`, `pg_explainer`, `random`, `last_edge`), thẩm định Cổng chất lượng Gate D17 theo Quyết định D17, và thực hiện Cross-Fitting 5-fold để trích xuất 100% out-of-fold player importance sạch rò rỉ trên 380 trận đấu.
+- **Mục tiêu:** Thực thi kiểm toán thực nghiệm giải thích đồ thị trên mô hình MPNN backbone chính thức, đối sánh các phương pháp giải thích và thẩm định Cổng chất lượng Gate D17 theo Quyết định D17, đồng thời thực hiện giao thức Cross-Fitting 5-fold nội bộ Set A + mô hình `full_set_a` để trích xuất điểm quan trọng cầu thủ sạch rò rỉ giữa Set A (190 trận) và Set B (190 trận).
 
 ---
 
@@ -49,25 +49,27 @@ Trạng thái xác thực: **`OFFICIAL_VERIFIED`** (1.222 đồ thị trên 57 t
 
 ---
 
-## 3. Huấn luyện và Giải thích Out-of-Fold bằng Cross-Fitting 5-Fold (D11)
+## 3. Huấn luyện và Giải thích Out-of-Fold bằng Giao thức Set A / Set B Sạch Rò Rỉ (D11, D15)
 
-Để phục vụ bài toán xây dựng chỉ số Hybrid Centrality cho toàn bộ 380 trận mà không vi phạm quy tắc rò rỉ dữ liệu (data leakage), mô hình MPNN được huấn luyện và giải thích theo cơ chế Cross-Fitting 5-fold:
+Để phục vụ bài toán xây dựng chỉ số Hybrid Centrality (RQ3) mà không vi phạm rò rỉ dữ liệu giữa tập chọn $\alpha^*$ (Set A) và tập đánh giá độc lập (Set B), toàn bộ quá trình huấn luyện MPNN phụ trợ và XAI tuân thủ giao thức **Match-Disjoint Set A / Set B**:
+- **Set A (190 trận):** Chia 5-fold cross-fitting nội bộ (`data/splits/set_a_crossfit_5fold.json`); mỗi fold huấn luyện MPNN (kèm val nội bộ 15% theo trận) chỉ trên 129 trận train + 23 trận val của fold đó và giải thích out-of-fold trên 38 trận còn lại trong Set A.
+- **Set B (190 trận):** Huấn luyện mô hình `full_set_a` (162 trận train + 28 trận val nội bộ trong Set A) và PGExplainer chỉ trên đồ thị Set A, sau đó giải thích trên 190 trận Set B.
+- Toàn bộ quy trình được kiểm toán qua SHA-256 trong `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS` cho cả 6/6 explainer: `pg_explainer`, `gnn_explainer`, `edge_gradient`, `progressive_pass`, `last_edge`, `random`).
 
-### Kết quả huấn luyện 5 Folds:
+### Kết quả huấn luyện Checkpoints `models/crossfit_set_a/`:
 
-| Fold | Trận Train | Trận Test OOF | Đồ thị OOF | Val AUC-PR | Test AUC-PR | Test AUC-ROC | Test Brier |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Fold 1 | 304 | 76 | 9,132 | 0.5771 | 0.5781 | 0.8806 | 0.1416 |
-| Fold 2 | 304 | 76 | 8,970 | 0.5975 | 0.5981 | 0.8875 | 0.1450 |
-| Fold 3 | 304 | 76 | 8,888 | 0.5956 | 0.5716 | 0.8710 | 0.1639 |
-| Fold 4 | 304 | 76 | 9,078 | 0.5873 | 0.5812 | 0.8814 | 0.1462 |
-| Fold 5 | 304 | 76 | 8,979 | 0.6219 | 0.5688 | 0.8806 | 0.1352 |
-| **Trung bình** | — | — | — | **0.5959** | **0.5796 ± 0.0116** | **0.8802 ± 0.0059** | **0.1464** |
+| Checkpoint | Trận Train | Trận Val nội bộ | Trận Test OOF | Val AUC-PR | Test AUC-PR | Phạm vi Test |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `fold_1` | 129 | 23 | 38 | 0.6126 | 0.5718 | Nội bộ Set A |
+| `fold_2` | 129 | 23 | 38 | 0.6221 | 0.5809 | Nội bộ Set A |
+| `fold_3` | 129 | 23 | 38 | 0.5537 | 0.5531 | Nội bộ Set A |
+| `fold_4` | 129 | 23 | 38 | 0.5502 | 0.5624 | Nội bộ Set A |
+| `fold_5` | 129 | 23 | 38 | 0.5775 | 0.5766 | Nội bộ Set A |
+| `full_set_a` | 162 | 28 | 190 | 0.5874 | 0.5817 | Đánh giá mù Set B |
 
-### Kết quả giải thích Out-of-Fold:
-- Tổng số đồ thị OOF được giải thích: **11,400 đồ thị** (đảm bảo $\ge 4$ cạnh và tối đa 30 đồ thị/trận trên toàn bộ 380 trận).
-- Tổng số bản ghi điểm quan trọng cầu thủ: **71,126 dòng** (`player_importance_oof.parquet`).
-- Các cột dữ liệu theo Quyết định D12: `player_id`, `mean_importance`, `total_importance`, `mean_importance_no_last`, `total_importance_no_last`.
+### Kết quả giải thích tách biệt Set A / Set B:
+- Số đồ thị được giải thích ở mỗi nửa: **5.700 đồ thị** trong Set A (190 trận × tối đa 30 đồ thị/trận thỏa $E \ge 4$) và **5.700 đồ thị** trong Set B, đồng nhất tuyệt đối trên cả 6 explainer (`identical_graph_set_across_explainers_set_a = true`, `set_b = true`).
+- Các cột điểm cầu thủ theo Quyết định D12: `player_id`, `mean_importance`, `total_importance`, `mean_importance_no_last`, `total_importance_no_last`.
 
 ---
 
@@ -83,29 +85,32 @@ Trạng thái xác thực: **`OFFICIAL_VERIFIED`** (1.222 đồ thị trên 57 t
    - `results/xai/official/mpnn/official_test/xai_metrics_summary.csv`
    - `results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv`
    - `results/xai/official/mpnn/official_test/shap_feature_importance.csv`
-3. **Mô hình Cross-Fitting Checkpoints & Manifest:**
-   - `models/crossfit/crossfit_train_manifest.json`
-   - `models/crossfit/fold_1/best_model.pt` ... `models/crossfit/fold_5/best_model.pt`
-4. **Dữ liệu giải thích Out-of-Fold:**
-   - `results/xai/crossfit/crossfit_explain_manifest.json`
-   - `results/xai/crossfit/explanations_oof.parquet` (11,400 đồ thị)
-   - `results/xai/crossfit/player_importance_oof.parquet` (71,126 bản ghi)
-   - `results/xai/crossfit/top_passes_oof.parquet`
+3. **Mô hình Cross-Fitting Checkpoints Set A (`models/crossfit_set_a/`):**
+   - `models/crossfit_set_a/crossfit_train_manifest.json`
+   - `models/crossfit_set_a/fold_{1..5}/best_model.pt` và `models/crossfit_set_a/full_set_a/best_model.pt`
+4. **Dữ liệu giải thích sạch rò rỉ tách biệt Set A / Set B (cho cả 6 explainers):**
+   - `results/xai/paper_clean/<explainer>/set_a/player_importance_set_a.parquet` (5.700 đồ thị, 190 trận Set A)
+   - `results/xai/paper_clean/<explainer>/set_b/player_importance_set_b.parquet` (5.700 đồ thị, 190 trận Set B)
+   - `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS`)
 
 ---
 
 ## 5. Lệnh tái lập (Reproducibility Commands)
 
 ```bash
-# 1. Chạy thực nghiệm XAI chính thức 1.222 đồ thị (test split) với 4 explainers và SHAP baseline
+# 1. Chạy thực nghiệm XAI chính thức 1.222 đồ thị (test split) với các explainers và SHAP baseline
 python scripts/08_explain.py --config configs/data.yaml --model-name mpnn --explainer all --sample-mode official --output-dir results/xai/official/mpnn/official_test
 
 # 2. Đánh giá Cổng kiểm soát Gate D17 với Paired Clustered Bootstrap và xuất bảng đối sánh chính thức
 python scripts/09_evaluate_xai.py --xai-dir results/xai/official/mpnn/official_test
 
-# 3. Huấn luyện Cross-Fitting 5-fold
-python scripts/06d_crossfit_train.py --fold all --epochs 10
+# 3. Huấn luyện 5-fold nội bộ Set A + mô hình full_set_a
+python scripts/06d_crossfit_train.py --split-file data/splits/set_a_crossfit_5fold.json --full-split-file data/splits/hybrid_AB_split.json --output-dir models/crossfit_set_a --fold all --epochs 40
 
-# 4. Trích xuất Out-of-Fold Explanations trên 380 trận
-python scripts/10_crossfit_explain.py --explainer pg_explainer --max-graphs-per-match 30 --min-edges 4
+# 4. Trích xuất XAI tách biệt Set A (OOF 5-fold) và Set B (từ full_set_a)
+python scripts/10_crossfit_explain.py --split-file data/splits/set_a_crossfit_5fold.json --model-dir models/crossfit_set_a --explainer gnn_explainer --output-dir results/xai/paper_clean/gnn_explainer/set_a --output-player-file player_importance_set_a.parquet
+python scripts/10_crossfit_explain.py --split-file data/splits/hybrid_AB_split.json --model-dir models/crossfit_set_a --fold-name full_set_a --target-matches-file data/splits/hybrid_AB_split.json --target-split-key set_b --explainer gnn_explainer --output-dir results/xai/paper_clean/gnn_explainer/set_b --output-player-file player_importance_set_b.parquet
+
+# 5. Kiểm toán Gate 0 toàn vẹn rò rỉ dữ liệu trên cả 6/6 explainers
+python scripts/audit_phase0_leakage.py
 ```

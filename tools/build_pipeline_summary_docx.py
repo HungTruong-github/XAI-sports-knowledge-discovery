@@ -398,8 +398,8 @@ table(
         ["0", "Môi trường và tái lập", "`00_generate_environment_metadata.py`", "`results/metadata/official/environment.json`, `requirements.lock.txt`"],
         ["1", "Thu thập, kiểm toán và manifest SHA-256", "`00_audit_data.py`, `01_download_data.py`", "`data/raw/{2,11}/27/` (760 JSON/giải), `data_provenance_manifest.json`"],
         ["2", "Tiền xử lý, trích possession, gán nhãn", "`02_descriptive_stats.py`, `03_preprocess.py`", f"`data/interim/official/*.parquet`; {ti(clean['epl']['possessions_output'])} possession; `preprocessing_impact_summary.csv`"],
-        ["3", "Dựng đồ thị possession", "`04_build_graphs.py`", f"`graphs.pt` ({ti(build['epl']['graphs_output'])} đồ thị), `feature_names.json`"],
-        ["4", "Chia tập theo trận", "`05_make_splits.py`, `make_advanced_splits.py`", "`data/splits/`: 266/57/57; Set A/B 190/190; 5 fold trong Set A"],
+        ["3", "Dựng đồ thị & kiểm chứng cấu trúc", "`04_build_graphs.py`, `06e_graph_ablation.py`", f"`graphs.pt` ({ti(build['epl']['graphs_output'])} đồ thị), `graph_size_distribution.csv`, `graph_ablation_*.csv`"],
+        ["4", "Chia tập theo trận (2 giao thức)", "`05_make_splits.py`, `make_advanced_splits.py`", "`data/splits/`: 266/57/57; Set A/B 190/190 + `set_a_crossfit_5fold`; `split_protocols_*.csv`"],
         ["5", "Huấn luyện", "`06_train.py`, `06_train_baselines.py`", "4 GNN và 3 mô hình bảng, mỗi mô hình 5 seed"],
         ["6", "Đánh giá và kiểm định", "`07_evaluate.py`, `06c_baseline_feature_ablation.py`", "`model_comparison.csv`, `significance_tests.csv`, `baseline_feature_ablation.csv`"],
         ["7", "Khảo sát readout của MPNN", "`evaluate_readouts.py`", "`readout_comparison.csv`"],
@@ -459,12 +459,13 @@ h2("4.1. Cấu trúc đồ thị")
 bullets([
     "**Nút** là cầu thủ có chuyền hoặc nhận ít nhất một đường chuyền trong possession. 8 đặc trưng: vai trò "
     "(thủ môn, hậu vệ, tiền vệ, tiền đạo; one-hot), tọa độ trung bình các lần chạm bóng, số đường chuyền đi và nhận.",
-    "**Cạnh** là từng đường chuyền thành công, có hướng, xếp theo thời gian; nhiều đường chuyền giữa cùng một cặp cầu thủ "
-    "là các cạnh song song. 12 đặc trưng: tọa độ đầu và cuối, độ dài, sin và cos của góc chuyền, độ cao (sệt, thấp, bổng; one-hot), "
+    "**Cạnh** là từng đường chuyền thành công, có hướng, xếp theo thời gian; mặc định giữ đa cạnh giữa cùng một cặp cầu thủ "
+    "(tùy chọn `coalesce_weighted` gộp đa cạnh giảm 6,37% số cạnh từ 255.882 xuống 239.594 nhưng không đổi Test AUC-PR). 12 đặc trưng: tọa độ đầu và cuối, độ dài, sin và cos của góc chuyền, độ cao (sệt, thấp, bổng; one-hot), "
     "thứ tự trong possession, số phút tính từ đường chuyền đầu.",
     "**Chuẩn hóa** bằng hằng số kích thước sân (120 × 80), không dùng thống kê của dữ liệu, để không rò rỉ giữa các tập.",
     f"**Chống rò rỉ nhãn.** Mọi đường chuyền sau cú sút đầu tiên bị cắt. Possession còn dưới 2 đường chuyền trước cú sút đầu bị loại: "
-    f"{ti(build['epl']['dropped_too_short_after_truncation'])} possession, tất cả đều là dương. Còn lại {ti(build['epl']['graphs_output'])} đồ thị, "
+    f"{ti(build['epl']['dropped_too_short_after_truncation'])} possession, tất cả đều là dương. Còn lại {ti(build['epl']['graphs_output'])} đồ thị "
+    f"(`graph_size_distribution.csv` xuất từ `graph_index.parquet`, trong đó 25.828/45.047 = 57,34% có từ 4 cạnh trở lên), "
     f"tỉ lệ dương {pc(build['epl']['positive_rate'])}.",
 ])
 h2("4.2. Các phép chia, đều theo trận")
@@ -476,10 +477,10 @@ table(
     caption="**Bảng 3.** Phép chia 70/15/15 theo trận, dùng cho dự đoán (RQ1) và XAI ở cấp đồ thị (RQ2).",
 )
 bullets([
-    "**Set A / Set B.** 380 trận chia thành hai nửa rời nhau, mỗi nửa 190 trận, mỗi câu lạc bộ có mặt ở cả hai nửa. "
-    "Set A dùng để khớp và tinh chỉnh; Set B chỉ để đánh giá điểm cầu thủ (RQ3).",
-    "**5 fold trong Set A** để cross-fitting: mỗi mô hình chỉ giải thích những trận nó không được huấn luyện.",
-    "**Mẫu đánh giá XAI.** Đồ thị tập kiểm tra có từ 4 cạnh trở lên: toàn bộ 611 đồ thị dương và 611 đồ thị âm lấy mẫu phân tầng, "
+    "**Set A / Set B (Giao thức 2 — RQ3).** 380 trận chia thành hai nửa rời nhau theo tỉ lệ sút cấp trận (`hybrid_AB_split.json`), mỗi nửa 190 trận, cả 20/20 câu lạc bộ có mặt ở cả hai nửa (12–25 trận ở Set A; 13–26 trận ở Set B). "
+    "Set A dùng để khớp và tinh chỉnh; Set B chỉ để đánh giá điểm cầu thủ (RQ3). Đối chiếu chéo: Set A gồm 118 train / 36 val / 36 test và Set B gồm 148 train / 21 val / 21 test theo Giao thức 1 (`split_protocols_overview.csv`).",
+    "**5 fold trong Set A** (`set_a_crossfit_5fold.json`, tệp 380 trận cũ `crossfit_5fold.json` đã bị xóa) để cross-fitting: mỗi mô hình chỉ giải thích những trận Set A nó không được huấn luyện.",
+    "**Mẫu đánh giá XAI.** Đồ thị tập kiểm tra có từ 4 cạnh trở lên (3.860 trên tổng 6.646 đồ thị Test): toàn bộ 611 đồ thị dương và 611 đồ thị âm lấy mẫu phân tầng, "
     "tổng 1.222 đồ thị từ 57 trận.",
 ])
 
@@ -526,7 +527,10 @@ note("Điểm cần nhớ.",
      f"Mô hình bảng mạnh là nhờ biết bóng đang ở đâu khi chuỗi chuyền dừng lại: {pc(box.loc[1, 'share_final_in_penalty_box'], 1)} possession có sút "
      f"kết thúc đường chuyền cuối trong vòng cấm, so với {pc(box.loc[0, 'share_final_in_penalty_box'], 1)} ở possession không sút. "
      f"Hoán vị `final_x` làm AUC-PR của Random Forest giảm {vn(perm.loc['final_x', 'auc_pr_drop_mean'])}. "
-     "MPNN vượt xa ba GNN còn lại, nhưng phép so sánh này không tách được tác động của kiến trúc vì chỉ MPNN nhận đặc trưng cạnh. "
+     "Bổ sung thí nghiệm kiểm chứng cấu trúc đồ thị (`06e_graph_ablation.py`, 5 seeds, 10.000 bootstrap trên 57 trận Test): "
+     "`mpnn_full` đạt Test AUC-PR 0,5991 ± 0,0069; bỏ 12 đặc trưng cạnh giảm còn 0,5311 (p Holm = 0,0042), vô hiệu hóa truyền tin còn 0,5240 (p = 0,0042), "
+     "và xáo trộn cặp nối cạnh (giữ nguyên đặc trưng nút và túi cạnh) giảm còn 0,5629 (Δ = -0,0362, p = 0,0042), còn GATv2 có 12 đặc trưng cạnh chỉ đạt 0,3956 (p = 0,0042). "
+     "Kiểm tra độ nhạy cho thấy thay đổi vai trò xuất phát (0,96% nút đổi vai trò, AUC-PR 0,6047, p = 0,2994) hay lọc ≥3 cạnh / ≥4 cạnh / open play đều giữ AUC-PR trong khoảng 0,600–0,606. "
      f"Readout ghép thêm embedding của người nhận cuối chỉ tăng AUC-PR kiểm định {vn(readout.loc['mean_lastedge', 'val_auc_pr'] - readout.loc['mean', 'val_auc_pr'])}, "
      "dưới ngưỡng 0,01 của quy tắc chọn, nên mean pooling được giữ.")
 
@@ -713,9 +717,9 @@ para(
 table(
     ["Tệp", "Vai trò"],
     [
-        ["`paper/main.tex`", "Thân bài: tóm tắt, 8 mục chính, 6 phụ lục."],
+        ["`paper/main.tex`", "Thân bài: tóm tắt, 8 mục chính, 7 phụ lục."],
         ["`paper/references.bib`", "53 tài liệu tham khảo."],
-        ["`paper/make_tables.py`", "Sinh 15 bảng LaTeX từ CSV và JSON trong `results/`."],
+        ["`paper/make_tables.py`", "Sinh 17 bảng LaTeX từ CSV và JSON trong `results/`."],
         ["`paper/make_figures.py`", "Sinh 6 hình (PDF và PNG) từ CSV trong `results/`."],
         ["`paper/check_manuscript.py`", "Kiểm tra cú pháp, tham chiếu, trích dẫn và đối chiếu số trong thân bài với `results/`."],
     ],
@@ -735,7 +739,7 @@ table(
     [
         ["Bộ test (`pytest`)", "219 đạt, 3 lỗi, 3 bỏ qua", "2 lỗi do thiếu dữ liệu La Liga trong bản clone; 1 lỗi do manifest SHA lệch (5 tệp lệch chỉ vì CRLF/LF, 1 tệp sinh lại sau khi lập manifest)."],
         ["Kiểm toán Bước 0 đến 6 (`audit_steps_0_6.py --mode portable`)", "25 kiểm tra: 15 PASS, 4 FAIL, 3 BLOCKED, 2 chưa xác minh, 1 cảnh báo", "4 FAIL và 3 BLOCKED đều do `data/` và `models/` không nằm trong git."],
-        ["Kiểm toán rò rỉ Phase 0", f"`{leak['gate_0_status']}`", "Báo cáo phủ 6 checkpoint và 4 trong 6 phương pháp giải thích."],
+        ["Kiểm toán rò rỉ Phase 0", f"`{leak['gate_0_status']}`", f"Báo cáo phủ 6 checkpoint, 4/4 kiểm tra hai giao thức chia trận và đủ {len(leak['audited_explainers'])}/6 phương pháp giải thích."],
         ["Kiểm chứng nguồn cross-league", "20/20 checkpoint tái lập đúng", "`results/cross_league/official_5seed/source_verification.csv`"],
         ["Kiểm tra bản thảo", "0 lỗi cấu trúc; số trong thân bài khớp `results/`", "`paper/check_manuscript.py`"],
     ],
@@ -751,8 +755,6 @@ note("Cảnh báo.",
 h1("11. Hạn chế và việc còn lại")
 h2("11.1. Thí nghiệm trong kế hoạch chưa chạy")
 bullets([
-    "**Graph structure ablation** trên MPNN (xáo cạnh, bỏ truyền thông điệp, bỏ đặc trưng cạnh) và GATv2 có đặc trưng cạnh. "
-    "Vì vậy chưa kết luận được cấu trúc quan hệ đóng góp bao nhiêu cho dự đoán. `scripts/06e_graph_ablation.py` chưa tồn tại.",
     "**So sánh Hybrid Centrality** với PageRank, Eigenvector, Degree, Closeness và với các hybrid đơn giản (betweenness + progressive passes/90), "
     "partial correlation, VIF, độ nhạy hai chiều theo α và m. `scripts/18_hybrid_independent_validation.py` chưa tồn tại.",
     "**Kiểm chứng chiến thuật độc lập** (chỉ số không dùng để dựng đồ thị, đội hình tiêu biểu PFA, case study 2 × 2, chuyên gia).",
@@ -781,7 +783,7 @@ table(
         ["Đối chứng HC-GNNE với HC-PGE", "Đạt"],
         ["Benchmark thời gian, determinism, độ ổn định xếp hạng", "Đạt"],
         ["Phân tầng số possession, thiên lệch vị trí, ngẫu nhiên hóa tham số", "Đạt"],
-        ["Feature ablation và graph structure ablation", "Một phần: chưa có graph ablation"],
+        ["Feature ablation và graph structure ablation", "Đạt (`06c` + `06e`: 5 seeds, 10k bootstrap)"],
         ["Mọi bootstrap theo cụm trận, đủ KTC, effect size, Holm", "Một phần: chưa báo cáo effect size riêng"],
         ["Bảng và hình sinh tự động từ một script", "Một phần: đã có nhưng nằm trong `paper/`, số bảng nhiều hơn kế hoạch"],
         ["Research gap chứng minh bằng literature matrix", "Chưa"],
@@ -790,7 +792,7 @@ table(
         ["Cross-league đồng nhất cho cả RQ1, RQ2, RQ3", "Chưa: mới có RQ1"],
     ],
     [10.6, 6.0], size=10,
-    caption="**Bảng 14.** 13 mục nghiệm thu trong `docs/research/Ke_hoach_hoan_thien_paper_XAI_Football.md`: 6 đạt, 3 một phần, 4 chưa.",
+    caption="**Bảng 14.** 13 mục nghiệm thu trong `docs/research/Ke_hoach_hoan_thien_paper_XAI_Football.md`: 7 đạt, 2 một phần, 4 chưa.",
 )
 
 # --------------------------------------------------------------------------- #
@@ -806,7 +808,7 @@ table(
         ["3", "`python scripts/04_build_graphs.py --config configs/data.yaml`"],
         ["4", "`python scripts/05_make_splits.py --config configs/data.yaml`"],
         ["5", "`python scripts/06_train.py --model-config configs/model/mpnn.yaml --seeds 42,123,456,789,1024` (lặp lại cho gcn, gatv2, graphsage); `python scripts/06_train_baselines.py --config configs/data.yaml`"],
-        ["6", "`python scripts/07_evaluate.py --config configs/data.yaml`"],
+        ["6", "`python scripts/07_evaluate.py --config configs/data.yaml`; `python scripts/06e_graph_ablation.py --variants all --epochs 50 --patience 15 --lr-patience 7 --n-boot 10000`"],
         ["8", "`python scripts/08_explain.py --model-config configs/model/mpnn.yaml --split test`; `python scripts/09_evaluate_xai.py --run-id <run_id>`"],
         ["9", "`scripts/06d_crossfit_train.py`, `scripts/10_crossfit_explain.py`, `scripts/11_run_hybrid_experiment.py`, `scripts/audit_phase0_leakage.py`"],
         ["10", "`python scripts/17_xai_reliability_and_benchmark.py`"],

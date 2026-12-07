@@ -299,20 +299,28 @@ player's touches in the possession, and the numbers of passes made and received.
 height (ground, low, high), the normalised order of the pass in the possession and the time
 elapsed since the first pass. Locations are scaled by the fixed pitch dimensions
 ($120 \times 80$) rather than by statistics of the data, and player identity is never used as a
-feature (Appendix~\ref{app:features}). The median retained possession involves four players and four passes.
+feature (Appendix~\ref{app:features}). Collapsing repeated passes between the same pair of players
+into a single weighted edge with multiplicity reduces the total edge count from 255{,}882 to 239{,}594
+($-6.37\%$) without altering test AUC-PR (Table~\ref{tab:graph_ablation}). The median retained
+possession involves four players and four passes.
 
 \subsection{Partitions}
 \label{sec:splits}
 
-All partitions are made at the level of the match. For prediction (RQ1, RQ2) matches are split
-70/15/15 into training, validation and test sets, stratified by the match-level positive rate
-(Table~\ref{tab:split}). For the player-level analysis (RQ3) the season is divided into two
-disjoint halves of 190 matches, Set~A and Set~B, such that every club is represented in both.
-Set~A is further divided into five folds for cross-fitting. Graph-level explanation quality is
-measured on test graphs with at least four edges, because fidelity is ill-defined when removing
-one edge disconnects the graph; all 611 such positive test graphs and an equal number of
-negatives, stratified by match and graph size, form the evaluation sample of 1{,}222 graphs from
-57 matches.
+All partitions are made strictly at the level of the match under two distinct protocols stored in
+separate manifests. For possession-level prediction (RQ1) and graph-level explanation quality (RQ2),
+matches are split 70/15/15 into training (266 matches), validation (57) and test sets (57),
+stratified by match-level positive rate (Table~\ref{tab:split}). For the player-level analysis
+(RQ3), the season is partitioned independently into two match-disjoint halves of 190 matches, Set~A
+and Set~B, stratified by match shot rate so that every club appears in both halves (12--25 matches
+in Set~A and 13--26 in Set~B); with respect to the prediction split, Set~A spans 118 training, 36
+validation and 36 test matches, and Set~B spans 148, 21 and 21. Set~A is further split into five
+match-disjoint folds for cross-fitting. All model training, explainer fitting, global shrinkage
+parameters, mixing weights and regressions are confined exclusively to Set~A, with zero Set~B matches
+entering any fold or checkpoint across all six audited explainers. Graph-level explanation quality
+is measured on test graphs with at least four edges, because fidelity is ill-defined when removing
+one edge disconnects the graph; all 611 such positive test graphs and an equal number of negatives,
+stratified by match and graph size, form the evaluation sample of 1{,}222 graphs from 57 matches.
 
 \begin{table}[t]
 \centering
@@ -552,9 +560,24 @@ of the random forest (0.087) and the perceptron (0.079) are clearly lower than t
 graph models, which inflates predicted probabilities; we did not recalibrate.
 
 Within the graph family the MPNN is far ahead of GraphSAGE, GATv2 and GCN (differences of
-0.084 to 0.147 in AUC-PR, all adjusted $p < 0.01$). This comparison does not isolate the effect of
-architecture, because only the MPNN receives the twelve pass attributes; it shows that
-connectivity and node features alone are much less informative than the passes' geometry.
+0.084 to 0.147 in AUC-PR, all adjusted $p < 0.01$). Giving GATv2 access to the same twelve pass
+attributes yields an AUC-PR of 0.396 (Table~\ref{tab:graph_ablation}), 0.204 below the MPNN
+(Holm $p = 0.004$), confirming that the advantage comes from edge-conditioned message passing
+rather than merely exposing edge vectors to graph attention.
+
+\paragraph{Does graph structure carry signal beyond unordered pass statistics?} Table~\ref{tab:graph_ablation}
+directly isolates the contribution of relational connectivity, edge attributes and message passing
+under the matched training protocol (up to 50 epochs with early stopping, five seeds, 10{,}000
+match-cluster bootstrap resamples). Zeroing the twelve edge attributes lowers test AUC-PR from
+0.599 to 0.531 (Holm $p = 0.004$), and disabling message passing altogether lowers it to 0.524
+(Holm $p = 0.004$). Crucially, randomly shuffling the directed pairs in \texttt{edge\_index} inside
+each graph---while preserving identical node features and the identical multiset of pass
+attributes---reduces AUC-PR by 0.036 (from 0.599 to 0.563, 95\% CI $[-0.057,\,-0.015]$, Holm
+$p = 0.004$). Collapsing repeated passes between the same two players into a weighted single edge
+yields 0.597 ($p = 0.563$). Replacing match-dominant roles with starting line-up roles changes
+2{,}110 of 220{,}591 nodes ($0.96\%$) and leaves AUC-PR statistically unchanged (0.605, $p = 0.299$);
+filtering to at least three passes (5{,}007 test graphs), at least four passes (3{,}860) or open
+play only (3{,}090) preserves test AUC-PR between 0.600 and 0.606 (Appendix~\ref{app:graph_sensitivity}).
 
 \paragraph{What the tabular models use.} Figure~\ref{fig:rq1}b and Table~\ref{tab:ablation} answer
 the question directly. A perceptron given only the two end coordinates reaches an AUC-PR of
@@ -578,11 +601,21 @@ A read-out that concatenates the embedding of the last receiver raised validatio
 \input{tables/tab_ablation}
 \end{table}
 
+\begin{table}[t]
+\centering
+\caption{Graph structural ablation and multi-edge comparison on the Premier League test set
+(6{,}646 graphs, five seeds; paired match-cluster bootstrap, 10{,}000 resamples).}
+\label{tab:graph_ablation}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_graph_ablation}}
+\end{table}
+
 \paragraph{Answer to RQ1.} A possession graph with pass attributes supports prediction as well as,
-but not better than, ten path statistics, and it is less well calibrated. We did not run
-ablations that shuffle connectivity or disable message passing, so we make no claim about how
-much of the MPNN's skill comes from relational structure rather than from the bag of pass
-attributes.
+but not better than, ten path statistics, and it is less well calibrated. Controlled structural
+ablations establish that the MPNN extracts genuine relational signal beyond unordered node and edge
+multisets (shuffling edge connectivity drops AUC-PR by 0.036, zeroing edge features by 0.068, and
+disabling message passing by 0.075, all Holm $p = 0.004$), even though knowing where the last pass
+ends suffices for tabular baselines to match its overall discrimination.
 
 \subsection{RQ2: fidelity is easy to pass and says little about reliability}
 \label{sec:rq2}
@@ -912,14 +945,14 @@ architectures and explainer settings we used; a longer GNNExplainer optimisation
 PGExplainer temperature schedule or a different read-out might behave differently, and we did
 not tune the explainers for fidelity.
 
-\paragraph{Analyses planned but not performed.} Three analyses in our plan were not carried out
-and the corresponding claims are not made: (a) structural ablations of the MPNN (shuffled
-connectivity, no message passing, zeroed edge attributes) and an edge-aware GATv2, so the
-contribution of relational structure to prediction is undetermined; (b) comparison of the
+\paragraph{Analyses planned but not performed.} Two analyses in our plan were not carried out
+and the corresponding claims are not made: (a) comparison of the
 hybrid score with other centralities and with simple count-based hybrids, partial correlations,
 a two-dimensional sensitivity analysis over $\alpha$ and $m$, and validation against independent
-tactical indicators or expert judgement; (c) application of the learned explainers and of the
-match-disjoint protocol to La Liga. Retraining-based fidelity
+tactical indicators or expert judgement; (b) application of the learned explainers and of the
+match-disjoint protocol to La Liga. The structural ablations and edge-aware GATv2 comparison
+for RQ1 have been completed and are reported in Section~\ref{sec:rq1} and
+Appendix~\ref{app:graph_sensitivity}. Retraining-based fidelity
 \citep{hooker2019benchmark} was excluded for cost.
 
 \paragraph{Measurement.} Fidelity is computed by deleting edges while leaving node features
@@ -1069,7 +1102,7 @@ $^{\dagger}$Saturated masks on Set~B.}
 \toprule
  & Hypothesis & Outcome \\
 \midrule
-H1 & Edge structure and message passing contribute predictive skill beyond what tabular models obtain from the end location. & Not tested: the structural ablations were not run. Supported only indirectly (tabular models without end location fall below all GNNs). \\
+H1 & Edge structure and message passing contribute predictive skill beyond what tabular models obtain from the end location. & Partly supported: shuffling edge connectivity lowers MPNN AUC-PR by 0.036, zeroing edge attributes by 0.068 and disabling message passing by 0.075 (all Holm $p = 0.004$), showing genuine relational signal, although tabular models match its overall AUC-PR from end coordinates alone. \\
 H2 & GNNExplainer and PGExplainer trade micro-level fidelity against stability and scalability, with measurable consequences for player rankings. & Partly supported in an unexpected form: PGExplainer is cheap and nominally faithful but its masks saturate; GNNExplainer is costly and seed-dominated. Neither yields a usable player ranking. \\
 H3 & Explanation scores add out-of-sample explanatory power for xT per 90 beyond betweenness. & Rejected for the learned explainers; supported for two model-free heuristics. \\
 H4 & The hybrid ranking is stable ($\rho > 0.85$) under reasonable changes of settings. & Met for the global rank correlation across explainer seeds (0.95), but driven by the betweenness component; top-10 and top-20 lists overlap by about one half. Sensitivity to $\alpha$ and $m$ not tested. \\
@@ -1096,6 +1129,21 @@ Edge (12) & start $x$, start $y$, end $x$, end $y$; length; sine and cosine of t
 Tabular (10) & number of passes; number of players involved; total path length; mean pass length; circular mean pass angle; duration; start $x$, start $y$ of the first pass; end $x$, end $y$ of the last pass \\
 \bottomrule
 \end{tabular}
+\end{table}
+
+\section{Sensitivity of graph construction}
+\label{app:graph_sensitivity}
+
+Table~\ref{tab:graph_sensitivity} reports MPNN test performance across the four alternative
+graph-construction choices alongside slice evaluations of the reference model without retraining.
+
+\begin{table}[h]
+\centering
+\caption{MPNN test performance under alternative graph-construction choices (five seeds, up to 50
+epochs with early stopping; lower rows evaluate the reference MPNN without retraining).}
+\label{tab:graph_sensitivity}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_graph_sensitivity}}
 \end{table}
 
 \end{document}

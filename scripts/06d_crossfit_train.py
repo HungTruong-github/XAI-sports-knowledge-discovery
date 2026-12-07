@@ -1,11 +1,12 @@
-"""Huấn luyện mô hình theo giao thức Cross-Fitting 5-fold (Phase 3).
+"""Huấn luyện mô hình theo giao thức Cross-Fitting 5-fold nội bộ Set A (RQ3 / Phase 0).
 
 Tham chiếu:
+- docs/decisions/0002-cong-thuc-hybrid-centrality.md (Quyết định D15)
 - docs/decisions/0006-giao-thuc-xai.md (Quyết định D11)
-- data/splits/crossfit_5fold.json
+- data/splits/set_a_crossfit_5fold.json
+- data/splits/hybrid_AB_split.json
 Cách dùng:
-    python scripts/06d_crossfit_train.py --fold all --epochs 10
-    python scripts/06d_crossfit_train.py --fold 1 --epochs 10
+    python scripts/06d_crossfit_train.py --fold all --full-split-file data/splits/hybrid_AB_split.json --epochs 40
 """
 
 from __future__ import annotations
@@ -161,11 +162,11 @@ def main() -> int:
     parser.add_argument("--config", default="configs/data.yaml")
     parser.add_argument("--model-config", default=None)
     parser.add_argument("--train-config", default="configs/train.yaml")
-    parser.add_argument("--split-file", default="data/splits/crossfit_5fold.json")
-    parser.add_argument("--full-split-file", default=None, help="Tệp split JSON (vd: hybrid_AB_split.json) để huấn luyện thêm mô hình full_set_a")
+    parser.add_argument("--split-file", default="data/splits/set_a_crossfit_5fold.json")
+    parser.add_argument("--full-split-file", default="data/splits/hybrid_AB_split.json", help="Tệp split JSON (vd: hybrid_AB_split.json) để huấn luyện thêm mô hình full_set_a")
     parser.add_argument("--full-train-key", default="set_a")
     parser.add_argument("--full-eval-key", default="set_b")
-    parser.add_argument("--output-dir", default="models/crossfit", help="Thư mục lưu checkpoints và manifest")
+    parser.add_argument("--output-dir", default="models/crossfit_set_a", help="Thư mục lưu checkpoints và manifest")
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--seed", type=int, default=42)

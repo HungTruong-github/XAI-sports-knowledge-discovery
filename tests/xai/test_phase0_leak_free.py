@@ -85,3 +85,34 @@ def test_select_fold_graphs_deterministic():
         (20, 1),
         (20, 2),
     ]
+
+
+def test_phase0_leakage_report_covers_all_six_explainers():
+    """Đảm bảo audit Gate 0 bao phủ đủ 6 explainer sạch và các script mặc định an toàn."""
+    report_path = ROOT / "results" / "paper" / "leakage_audit_report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["gate_0_status"] == "PASS"
+    expected_explainers = [
+        "pg_explainer",
+        "gnn_explainer",
+        "edge_gradient",
+        "progressive_pass",
+        "last_edge",
+        "random",
+    ]
+    assert set(report["xai_extraction_audit"].keys()) == set(expected_explainers)
+    assert all(v["passed"] for v in report["xai_extraction_audit"].values())
+    assert report["identical_graph_set_across_explainers_set_a"] is True
+    assert report["identical_graph_set_across_explainers_set_b"] is True
+    assert all(c["status"] == "PASS" for c in report["split_protocols_audit"]["checks"])
+
+    # Kiểm tra các script crossfit / hybrid không còn default trỏ vào đường dẫn 380-OOF rò rỉ
+    s06d = (ROOT / "scripts" / "06d_crossfit_train.py").read_text(encoding="utf-8")
+    s10 = (ROOT / "scripts" / "10_crossfit_explain.py").read_text(encoding="utf-8")
+    s11 = (ROOT / "scripts" / "11_run_hybrid_experiment.py").read_text(encoding="utf-8")
+    assert 'set_a_crossfit_5fold.json"' in s06d
+    assert 'default="data/splits/crossfit_5fold.json"' not in s06d
+    assert 'default="data/splits/crossfit_5fold.json"' not in s10
+    assert 'default="models/crossfit"' not in s06d
+    assert 'default="models/crossfit"' not in s10
+    assert 'default="results/xai/hybrid/' not in s11

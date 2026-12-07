@@ -2,8 +2,8 @@
 
 **Mục tiêu tài liệu:** Chuyển hóa dự án *XAI-Football* từ mức Khóa luận tốt nghiệp thành **bài báo khoa học đạt chuẩn phản biện đồng cấp (Peer-Reviewed Journal / Conference)**, bảo đảm **mọi nhận định, lập luận và đóng góp khoa học đều có số liệu thực nghiệm định lượng, kiểm định thống kê và mã nguồn tái lập đi kèm**.
 
-**Ngày lập kế hoạch:** 2026-11-27  
-**Nhánh làm việc tham chiếu:** `feature/cross-league-web`  
+**Ngày lập kế hoạch:** 2026-11-27 *(Cập nhật trạng thái thực thi Bước 3 & 4 trên nhánh `paper-test`: 2026-12-07)*  
+**Trạng thái hiện tại:** Đã hoàn tất **Giai đoạn 0** (vá rò rỉ Set A/B, xóa `crossfit_5fold.json`, kiểm toán `PASS` cho cả 6/6 explainers), **Giai đoạn 1**, và **Exp 3.1** (`scripts/06e_graph_ablation.py`, 50 checkpoints, 10.000 bootstrap). Các mục Giai đoạn 2 và Cross-League RQ2/RQ3 (Exp 3.2) giữ nguyên là việc chưa chạy trong `paper/main.tex`.
 **Tiêu đề định hướng cho bài báo:**  
 > *From Possession Graphs to Player Contribution: Evaluating the Faithfulness and Utility of Graph Neural Network Explanations in Football*
 
@@ -34,24 +34,20 @@ Thay vì trình bày 3 thí nghiệm rời rạc hoặc cố tuyên bố *"GNN t
 4. **Kiểm thử Cross-League RQ1 trên toàn bộ 20 checkpoints (`scripts/16_evaluate_cross_league_all_seeds.py`):**
    - `results/cross_league/official_5seed/`: Tự kiểm chứng SHA-256 20/20 checkpoint trên EPL, đánh giá 380 trận La Liga với Clustered Bootstrap 95% CI, phát hiện không có mô hình nào suy giảm có ý nghĩa thống kê.
 
-### 2.2. Các LỖ HỔNG KỸ THUẬT thực tế trong repo cần xử lý ngay
-1. **Lỗ hổng Rò rỉ Set A/B trong dữ liệu Hybrid hiện tại (Nghiêm trọng — Critical):**
-   - Dù đã viết `data/splits/set_a_crossfit_5fold.json` (`scripts/make_advanced_splits.py`) và hỗ trợ `--target-matches-file` (`scripts/10_crossfit_explain.py`), kiểm tra SHA-256 cho thấy `results/xai/hybrid/player_importance_set_a.parquet` và `player_importance_set_b.parquet` **vẫn được cắt từ file `results/xai/crossfit/player_importance_oof.parquet` (380 trận gộp chung)**. Do đó, các mô hình Fold chấm điểm cho Set B đã được huấn luyện trên ~80% số trận chứa cả dữ liệu của Set B.
-   - Ngoài ra, `apply_xai_shrinkage()` trong `src/xai_football/centrality/calculator.py` đang tự tính $\mu_{\text{global}}$ từ chính Set B khi shrink Set B thay vì đóng băng $\mu_{\text{global}}$ từ Set A.
-2. **Thiếu đối chứng giữa `HC-PGE`, `HC-GNNE` và `HC-LastEdge` (Critical):**
-   - Toàn bộ bảng Hybrid Centrality chính thức mới chỉ chạy `pg_explainer` (FAIL Gate D17) mà chưa chạy và đặt cạnh `gnn_explainer` (PASS Gate D17).
-3. **Thiếu bảng so sánh với các Centrality đã tính sẵn & Simple Baseline (Critical):**
-   - Hàm `compute_match_traditional_centrality()` trong `calculator.py` **đã tính sẵn** `degree_in`, `degree_out`, `closeness`, `eigenvector`, nhưng `scripts/11_run_hybrid_experiment.py` bỏ qua không so sánh, cũng chưa có `PageRank` và baseline trộn đơn giản (`Betweenness + Progressive Passes/90`).
-4. **Chưa có bằng chứng thực nghiệm cho cơ chế XAI (Critical/High):**
-   - Chưa đo *Player-level Ranking Stability* của GNNE qua nhiều seed (chỉ mới đo Stability trên 25 đồ thị khi nhiễu node feature).
-   - Chưa đo *Determinism* & *Explainer-seed Stability* của PGExplainer (100 đồ thị cắt đầu `[:100]` trong `scripts/08` và `scripts/10` cũng chưa khớp cấu hình `train_samples: 500` trong `configs/xai.yaml`).
-   - Chưa có bảng benchmark tốc độ/RAM công bằng (tính cả thời gian train PGE).
-   - Chưa kiểm chứng giả thuyết *"nhiễu vi mô tự triệt tiêu ở cấp vĩ mô"* theo bậc $n_{\text{poss}}$ và kiểm tra thiên lệch vị trí sân.
-   - Chưa có *Model Parameter Randomization Sanity Check* và *Stronger Baselines* cho Gate D17.
-5. **Thiếu Graph Structure Ablation trực tiếp trên MPNN (High):**
-   - Chưa tách bạch đóng góp của *12 edge features* vs *Message Passing* vs *Cấu trúc cạnh* (`MPNN Shuffled Edges`, `MPNN No Message Passing`, `MPNN No Edge`).
-6. **Bất nhất Cross-League RQ3 (`scripts/14_evaluate_cross_league_laliga.py`):**
-   - Ở EPL, RQ3 dùng `PGExplainer`; nhưng trong `scripts/14` (hàm `extract_player_xai_scores_fast`), RQ3 trên La Liga lại dùng **heuristic `Last-edge`**, dẫn đến bất nhất phương pháp giữa hai giải. Đồng thời tài liệu `docs/research/CROSS_LEAGUE_EVALUATION.md` vẫn lưu phần văn bản cũ mâu thuẫn với số liệu `official_5seed`.
+### 2.2. Các LỖ HỔNG KỸ THUẬT trong kế hoạch ban đầu & Trạng thái cập nhật
+1. **Lỗ hổng Rò rỉ Set A/B (`[ĐÃ XỬ LÝ HOÀN TẤT]`):**
+   - Đã xóa tệp 380 trận cũ `data/splits/crossfit_5fold.json`, chuẩn hóa song song Protocol 1 (`266/57/57`) và Protocol 2 (`hybrid_AB_split.json` 190/190 + `set_a_crossfit_5fold.json`), kiểm toán bằng `split_protocols_{overview,checks}.csv` (4/4 PASS, 20/20 CLB xuất hiện ở cả hai nửa).
+   - `scripts/06d_crossfit_train.py`, `10_crossfit_explain.py`, `11_run_hybrid_experiment.py` và `apply_xai_shrinkage()` đã khóa hoàn toàn trên Set A (đóng băng $\mu_{\text{global}}$, $\alpha^*$, OLS sang Set B); `scripts/audit_phase0_leakage.py` đạt `GATE 0 STATUS: PASS` cho **cả 6/6 explainers** (`pg_explainer`, `gnn_explainer`, `edge_gradient`, `progressive_pass`, `last_edge`, `random`) trong `results/paper/leakage_audit_report.json`.
+2. **Thiếu đối chứng giữa `HC-PGE`, `HC-GNNE` và `HC-LastEdge` (`[ĐÃ XỬ LÝ ở Phase 0/1]`):**
+   - Đã chạy đầy đủ trong `results/paper/phase0_hybrid_explainer_comparison.csv` và `paper/main.tex`.
+3. **Thiếu bảng so sánh với các Centrality đã tính sẵn & Simple Baseline (`[Chưa chạy — Exp 2.1–2.4]`):**
+   - Hàm `compute_match_traditional_centrality()` trong `calculator.py` có các centrality truyền thống, nhưng phần đối chiếu `PageRank` và simple hybrid (`Betweenness + Progressive Passes/90`) thuộc `Exp 2.1–2.4` vẫn chưa triển khai trong `paper/`.
+4. **Cơ chế XAI & Stability (`[ĐÃ XỬ LÝ ở Phase 1]`):**
+   - Đã hoàn tất benchmark tài nguyên, determinism, player-level ranking stability (5 seeds), phân tầng $n_{\text{poss}}$, kiểm tra spatial bias, sanity check ngẫu nhiên hóa tham số và stronger baselines (`results/paper/xai_gate_d17_extended.csv`, `xai_benchmark_and_determinism.csv`, `player_level_ranking_stability.csv`, `micro_macro_stratification.csv`).
+5. **Graph Structure Ablation & Sensitivity trực tiếp trên MPNN (`[ĐÃ XỬ LÝ HOÀN TẤT — Exp 3.1]`):**
+   - Đã triển khai và chạy `scripts/06e_graph_ablation.py` (5 seeds, 10 biến thể cấu trúc & độ nhạy, paired cluster bootstrap 10.000 lần trên 57 trận Test) tại `results/tables/official/graph_ablation_{comparison,significance}.csv` và `graph_sensitivity_comparison.csv`.
+6. **Bất nhất Cross-League RQ3 (`scripts/14_evaluate_cross_league_laliga.py`) (`[Chưa chạy — Exp 3.2]`):**
+   - Bản thảo `paper/main.tex` đã báo cáo trung thực giới hạn RQ2/RQ3 trên La Liga và không đưa tuyên bố vượt quá dữ liệu kiểm chứng.
 
 ---
 
@@ -61,7 +57,7 @@ Thay vì trình bày 3 thí nghiệm rời rạc hoặc cố tuyên bố *"GNN t
 
 ---
 
-### GIAI ĐOẠN 0 (BẮT BUỘC TRƯỚC TIÊN): Vá Lỗ Hổng Rò Rỉ Set A/B & Chuẩn Hóa Cross-Fitting
+### GIAI ĐOẠN 0 `[ĐÃ HOÀN THÀNH]`: Vá Lỗ Hổng Rò Rỉ Set A/B & Chuẩn Hóa Cross-Fitting
 
 **Giải quyết Vấn đề:** #8 (Cross-Fitting và Leakage)
 
@@ -86,7 +82,7 @@ Thay vì trình bày 3 thí nghiệm rời rạc hoặc cố tuyên bố *"GNN t
 
 ---
 
-### GIAI ĐOẠN 1 (CRITICAL): Giải Quyết Mâu Thuẫn Gate D17 & Kiểm Chứng Độ Tin Cậy XAI
+### GIAI ĐOẠN 1 `[ĐÃ HOÀN THÀNH ở Phase 1]`: Giải Quyết Mâu Thuẫn Gate D17 & Kiểm Chứng Độ Tin Cậy XAI
 
 **Giải quyết Vấn đề:** #1 (Mâu thuẫn D17 & PGE), #2 (Ranking Stability GNNE), #3 (Giả thuyết triệt tiêu nhiễu), #4 (Benchmark tốc độ/RAM), #5 (Determinism PGE), #6 (Validity của D17).
 
@@ -179,18 +175,16 @@ Thay vì trình bày 3 thí nghiệm rời rạc hoặc cố tuyên bố *"GNN t
 
 ---
 
-### GIAI ĐOẠN 3 (HIGH): Graph Ablation cho GNN (RQ1) & Đồng Bộ Cross-League (RQ4)
+### GIAI ĐOẠN 3: Graph Ablation cho GNN (RQ1 `[ĐÃ HOÀN THÀNH]`) & Đồng Bộ Cross-League (RQ4 `[Chưa chạy Exp 3.2]`)
 
 **Giải quyết Vấn đề:** #1 (Bổ sung cho phần GNN vs RF), #10 (Cross-League đồng nhất).
 
-#### Thay đổi code & Script cần tạo mới:
-1. **Tạo script `scripts/06e_graph_ablation.py` `[CẦN TẠO MỚI]`** — Thực hiện **Graph Structure Ablation trên MPNN** (và công bằng hóa edge features):
-   - Huấn luyện đúng theo `configs/train.yaml` (cùng split 266/57/57, cùng 5 seeds `[42, 123, 456, 789, 1024]`, đánh giá bằng cùng bootstrap theo trận như `scripts/07_evaluate.py`) cho 4 biến thể kiểm chứng:
-     1. **`mpnn_no_edge_attr`**: Toàn bộ `edge_attr` gán bằng 0 $\to$ đo riêng đóng góp của 12 chiều đặc trưng cạnh.
-     2. **`mpnn_shuffled_edges`**: Giữ nguyên node features `x` và bộ đặc trưng cạnh, nhưng **hoán vị ngẫu nhiên danh sách cặp nối `(u, v)` trong `edge_index`** của từng đồ thị (cả lúc train và test) $\to$ phá hủy cấu trúc topo chuyền bóng thực tế giữa cầu thủ nhưng vẫn giữ phân phối biên.
-     3. **`mpnn_no_message_passing`**: Thay `MPNNConv` bằng MLP trên từng node (không truyền tin giữa các đỉnh) + Mean pooling $\to$ kiểm tra xem việc truyền thông điệp qua các hop có thực sự cần thiết không.
-     4. **`gatv2_with_edge_attr`**: Bật tham số `edge_dim=12` trong `GATv2Conv` của `src/xai_football/modeling/gnn/gat.py` $\to$ cho thấy khi cấp đủ 12 edge features cho GATv2 thì MPNN vẫn giữ vị trí như thế nào (cô lập biến số *kiến trúc truyền tin* vs *đặc trưng cạnh*).
-   - **Thí nghiệm phụ trợ cho Tabular (Exp 3.1b):** Huấn luyện lại Random Forest & ANN trên 10 đặc trưng bảng **+ Graph-derived topological features** (tính nội bộ trong từng possession graph đến trước khi kết thúc: mật độ đồ thị, max degree, betweenness max, reciprocity) để kiểm tra cấu trúc đồ thị có cung cấp thêm tín hiệu cho mô hình bảng hay không.
+#### Thay đổi code & Script đã hoàn tất cho Exp 3.1:
+1. **`scripts/06e_graph_ablation.py` `[ĐÃ TẠO VÀ CHẠY HOÀN TẤT]`** — Thực hiện **Graph Structure Ablation & Construction Sensitivity trên MPNN** (và `gatv2_with_edge_attr`):
+   - Huấn luyện theo đúng chuẩn `configs/train.yaml` (split 266/57/57, 5 seeds `[42, 123, 456, 789, 1024]`, 50 epochs kèm early stopping, paired match-cluster bootstrap 10.000 lần):
+     - Structural ablation: `mpnn_full` (**0,5991 ± 0,0069**), `mpnn_coalesce_weighted` (**0,5969**, $p_{\text{Holm}} = 0,5631$), `mpnn_shuffled_edges` (**0,5629**, $p_{\text{Holm}} = 0,0042$), `mpnn_no_edge_attr` (**0,5311**, $p_{\text{Holm}} = 0,0042$), `mpnn_no_message_passing` (**0,5240**, $p_{\text{Holm}} = 0,0042$), `gatv2_with_edge_attr` (**0,3956**, $p_{\text{Holm}} = 0,0042$).
+     - Construction sensitivity: `starting_roles` (**0,6047**, $0,96\%$ nút đổi, $p_{\text{Holm}} = 0,2994$), `min_edges_ge_3` (**0,6059**), `min_edges_ge_4` (**0,6047**), `open_play_only` (**0,6001**).
+   - Kết quả chính thức lưu tại `results/tables/official/graph_ablation_{comparison,significance}.csv`, `graph_sensitivity_comparison.csv` và `results/metadata/official/graph_ablation_manifest.json`.
 2. **Sửa `scripts/14_evaluate_cross_league_laliga.py` (Giải quyết Vấn đề 10):**
    - Bỏ việc dùng heuristic `Last-edge` (`extract_player_xai_scores_fast`) để chấm RQ3 trên La Liga. Thay bằng:
      - Dùng đúng mô hình **MPNN + PGExplainer (đóng băng hoàn toàn từ EPL Set A / Official)** và **GNNExplainer (đóng băng cấu hình)** để giải thích đồ thị La Liga (không train/fit lại bất kỳ tham số nào trên La Liga!).
@@ -265,10 +259,10 @@ Mọi nhận định viết trong bài báo **chỉ được phép xuất hiện
 
 | Thứ tự | Công việc cần code / chạy | Mức độ | Trạng thái |
 | :---: | :--- | :---: | :---: |
-| **1** | **Exp 0.1:** Sửa `apply_xai_shrinkage` & `train_samples=500`; chạy Cross-fitting sạch Set A/B bằng `set_a_crossfit_5fold.json` cho cả `pg_explainer`, `gnn_explainer`, `last_edge`, `random` | **Critical** | `[ ] Chưa chạy` |
-| **2** | **Exp 1.1:** Chạy `scripts/11` xuất bảng so sánh `HC-PGE` vs `HC-GNNE` vs `HC-LastEdge` trên Set B sạch | **Critical** | `[ ] Chưa chạy` |
-| **3** | **Exp 1.2–1.5:** Tạo và chạy `scripts/17_xai_reliability_and_benchmark.py` (Benchmark Time/RAM, 3-tier Determinism, Player Ranking Stability $\rho/\tau$/RBO, Phân tầng $n_{\text{poss}}$ & Spatial Bias, Weight Randomization, Stronger Baselines) | **Critical** | `[ ] Chưa viết` |
+| **1** | **Exp 0.1:** Sửa `apply_xai_shrinkage` & `train_samples=500`; chạy Cross-fitting sạch Set A/B bằng `set_a_crossfit_5fold.json` + kiểm toán 6/6 explainers (`leakage_audit_report.json`) | **Critical** | `[x] Đã hoàn thành` |
+| **2** | **Exp 1.1:** Chạy `scripts/11` xuất bảng so sánh `HC-PGE` vs `HC-GNNE` vs `HC-LastEdge` trên Set B sạch | **Critical** | `[x] Đã hoàn thành` |
+| **3** | **Exp 1.2–1.5:** Tạo và chạy `scripts/17_xai_reliability_and_benchmark.py` (Benchmark Time/RAM, 3-tier Determinism, Player Ranking Stability $\rho/\tau$/RBO, Phân tầng $n_{\text{poss}}$ & Spatial Bias, Weight Randomization, Stronger Baselines) | **Critical** | `[x] Đã hoàn thành` |
 | **4** | **Exp 2.1–2.4:** Nâng cấp `calculator.py` (thêm PageRank) + `scripts/11` / `scripts/18` (so sánh Degree/Closeness/Eigenvector/PageRank & `Betw + ProgPass/90`, Partial Corr, VIF, OLS Adj-$R^2$/RMSE, PFA & 2D Sensitivity) | **Critical** | `[ ] Chưa viết` |
-| **5** | **Exp 3.1:** Tạo và chạy `scripts/06e_graph_ablation.py` (`MPNN No-Edge`, `Shuffled-Edges`, `No-MP`, `GATv2-Edge`, `RF + GraphTopo`, 5 seeds) | **High** | `[ ] Chưa viết` |
-| **6** | **Exp 3.2:** Sửa `scripts/14` dùng đúng `PGExplainer`/`GNNExplainer` đóng băng cho RQ3 La Liga (bỏ `Last-edge`), tăng mẫu RQ2 lên 1.200 đồ thị, đồng bộ `CROSS_LEAGUE_EVALUATION.md` | **Medium–High** | `[ ] Chưa sửa` |
-| **7** | Tổng hợp toàn bộ bảng/hình vào `results/paper/` và viết bản thảo paper theo Section 5 | **Final** | `[ ] Chờ số liệu` |
+| **5** | **Exp 3.1:** Tạo và chạy `scripts/06e_graph_ablation.py` (`mpnn_full`, `gatv2_with_edge_attr`, `mpnn_coalesce_weighted`, `mpnn_no_edge_attr`, `mpnn_shuffled_edges`, `mpnn_no_message_passing`, `starting_roles`, `min_edges_ge_3/4`, `open_play_only`, 5 seeds, 10k bootstrap) | **High** | `[x] Đã hoàn thành` |
+| **6** | **Exp 3.2:** Sửa `scripts/14` dùng đúng `PGExplainer`/`GNNExplainer` đóng băng cho RQ3 La Liga (bỏ `Last-edge`), tăng mẫu RQ2 lên 1.200 đồ thị, đồng bộ `CROSS_LEAGUE_EVALUATION.md` | **Medium–High** | `[ ] Chưa sửa (RQ1 đã đồng bộ)` |
+| **7** | Tổng hợp toàn bộ bảng/hình vào `results/paper/` & `paper/main.tex` (`0 error(s)`, `check_manuscript.py` PASS) | **Final** | `[x] Đã đồng bộ số liệu hiện có` |

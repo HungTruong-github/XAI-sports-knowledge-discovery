@@ -3,22 +3,22 @@
   "run_id": "official_evaluation_20261021_184358",
   "step_id": "step_03",
   "step_name": "Graph Construction",
-  "status": "VERIFIED",
-  "started_at": "2026-10-22T18:20:11.793219+00:00",
-  "finished_at": "2026-10-22T18:20:11.793219+00:00",
+  "status": "HISTORICAL_OFFICIAL",
+  "started_at": "2026-12-07T11:11:38.809806+00:00",
+  "finished_at": "2026-12-07T11:11:38.809806+00:00",
   "command_or_entrypoint": "scripts/04_build_graphs.py --config configs/data.yaml",
   "exit_code": 0,
   "git": {
-    "branch": "Clean",
-    "commit_sha": "7d9e0f8fa249249605752834a485726247affc0e",
+    "branch": "paper-test",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
-    "os": "Windows-11-10.0.26200-SP0",
+    "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
     "architecture": "AMD64",
     "packages": {
-      "torch": "2.14.0+cpu",
+      "torch": "2.15.0+cpu",
       "torch_geometric": "2.8.0.post1",
       "pandas": "3.0.1",
       "numpy": "2.5.4",
@@ -32,8 +32,8 @@
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graphs.pt.pointer.json",
       "source_path": "data/processed/official/graphs.pt",
       "size_bytes": 98670817,
-      "sha256": "9b39461440e38ecce35df36eeeffbc1b9b490ff03030bea37f6a464fed443b4b",
-      "file_type": "graph_dataset",
+      "sha256": "6dc528fd1b0e497d7e1baa029af5f6208ffcdf27c080c14d52f7a4c49433728a",
+      "file_type": "processed_dataset",
       "generator": "04_build_graphs.py",
       "is_by_reference": true
     },
@@ -43,7 +43,7 @@
       "source_path": "data/processed/official/graph_index.parquet",
       "size_bytes": 420677,
       "sha256": "7a07f557203b284b36bb321cf9df5134ec57a0fdaa37c5784a1e1b9c5623b2c5",
-      "file_type": "graph_dataset",
+      "file_type": "processed_dataset",
       "generator": "04_build_graphs.py",
       "is_by_reference": true
     }
@@ -53,8 +53,8 @@
       "name": "feature_names.json",
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/feature_names.json",
       "source_path": "data/processed/official/feature_names.json",
-      "size_bytes": 423,
-      "sha256": "54193b660b962442fe843ad4f7e47c7a51eec418a664cac26957943ba3a2b2ed",
+      "size_bytes": 398,
+      "sha256": "39437cb3fc259617a147cab70a183488219a7c35112eb5b8825d3f566d915116",
       "file_type": "metadata",
       "generator": "features.py",
       "is_by_reference": false
@@ -63,8 +63,8 @@
       "name": "graph_build_report.csv",
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_build_report.csv",
       "source_path": "results/tables/official/graph_build_report.csv",
-      "size_bytes": 361,
-      "sha256": "808f9033b200d36797396da984ca107fe659e57adb8c01c985c0d13eb2a0cb00",
+      "size_bytes": 363,
+      "sha256": "5d2d24a14f5850f86dac0d875e67f105956e6abb68c8511340067b9b00ecd788",
       "file_type": "table",
       "generator": "04_build_graphs.py",
       "is_by_reference": false
@@ -73,8 +73,8 @@
       "name": "graph_checks.csv",
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_checks.csv",
       "source_path": "results/tables/official/graph_checks.csv",
-      "size_bytes": 452,
-      "sha256": "e277c36cec05f5edc78e4b311a1acd06d823348257f251840f3d15f37c84944f",
+      "size_bytes": 462,
+      "sha256": "f1de6cf07e9fa0c3b2576ef271e7ae5bae12e1e098bc8965739b3110a0d04536",
       "file_type": "table",
       "generator": "04_build_graphs.py",
       "is_by_reference": false
@@ -83,58 +83,58 @@
       "name": "graph_size_distribution.csv",
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_size_distribution.csv",
       "source_path": "results/tables/official/graph_size_distribution.csv",
-      "size_bytes": 1348,
-      "sha256": "9b35fefe61ebc3694143dd6fcc64fa238191a09c0774f9908b0fe5eb094b0029",
+      "size_bytes": 5576,
+      "sha256": "fe58b8aeb15572ce5117d7140a0cb5d14e2c92ef3adacd045059a9a1003d93b0",
       "file_type": "table",
       "generator": "04_build_graphs.py",
       "is_by_reference": false
     },
     {
-      "name": "03_graph_node_edge_dist.png",
-      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/figures/03_graph_node_edge_dist.png",
-      "source_path": "results/figures/official/03_graph_node_edge_dist.png",
-      "size_bytes": 130318,
-      "sha256": "f5832e17311e8abead22822736d27c86d7c295c74134f730c7fc50fae9e479e9",
-      "file_type": "figure",
-      "generator": "notebooks/03",
+      "name": "graph_ablation_comparison.csv",
+      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_ablation_comparison.csv",
+      "source_path": "results/tables/official/graph_ablation_comparison.csv",
+      "size_bytes": 1812,
+      "sha256": "c19ca86d2cb30fee73fc1e5b378f8b10c9a1365995247066b5d99012e4157fcd",
+      "file_type": "table",
+      "generator": "06e_graph_ablation.py",
       "is_by_reference": false
     },
     {
-      "name": "03_graph_node_edge_dist.svg",
-      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/figures/03_graph_node_edge_dist.svg",
-      "source_path": "results/figures/official/03_graph_node_edge_dist.svg",
-      "size_bytes": 87575,
-      "sha256": "3e97c676192e4a8d1aa726f31c890d889cf4b8896d073bce291fcf0a5279ffc4",
-      "file_type": "figure",
-      "generator": "notebooks/03",
+      "name": "graph_ablation_significance.csv",
+      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_ablation_significance.csv",
+      "source_path": "results/tables/official/graph_ablation_significance.csv",
+      "size_bytes": 7542,
+      "sha256": "26124b7f8784bde9da77db451267bfab3b944c5dd0cb2448ce490da905630fef",
+      "file_type": "table",
+      "generator": "06e_graph_ablation.py",
       "is_by_reference": false
     },
     {
-      "name": "03_sample_possession_graph.png",
-      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/figures/03_sample_possession_graph.png",
-      "source_path": "results/figures/official/03_sample_possession_graph.png",
-      "size_bytes": 181389,
-      "sha256": "f0f15c10730dfcdee7f0cb0eaa44e7e3c6f89730069bee6db61c9a0f4fabe537",
-      "file_type": "figure",
-      "generator": "notebooks/03",
+      "name": "graph_sensitivity_comparison.csv",
+      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_sensitivity_comparison.csv",
+      "source_path": "results/tables/official/graph_sensitivity_comparison.csv",
+      "size_bytes": 2246,
+      "sha256": "9bf33e5b326a4e9e61e80edaca95a61ee875788836c8b5dba3df5449f0484e00",
+      "file_type": "table",
+      "generator": "06e_graph_ablation.py",
       "is_by_reference": false
     },
     {
-      "name": "03_sample_possession_graph.svg",
-      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/figures/03_sample_possession_graph.svg",
-      "source_path": "results/figures/official/03_sample_possession_graph.svg",
-      "size_bytes": 71343,
-      "sha256": "8208c25032884311633d51c405e7d6305c2fb9a39e7a258d2e9e923e9d61d6cb",
-      "file_type": "figure",
-      "generator": "notebooks/03",
+      "name": "graph_ablation_manifest.json",
+      "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/files/graph_ablation_manifest.json",
+      "source_path": "results/metadata/official/graph_ablation_manifest.json",
+      "size_bytes": 1285,
+      "sha256": "ba19bf1e242092a8c48c8e73d7a7b7fef9de4dbd10e1c83893f30ba0aab869e1",
+      "file_type": "manifest",
+      "generator": "06e_graph_ablation.py",
       "is_by_reference": false
     },
     {
       "name": "graph_construction_report.md",
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/reports/graph_construction_report.md",
       "source_path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/reports/graph_construction_report.md",
-      "size_bytes": 691,
-      "sha256": "e8718144a61cc23364c7cd40302e8e5da23822ca76a803bf88dd0f9ef41662ac",
+      "size_bytes": 821,
+      "sha256": "0687e12006749715f57d6648ac4bd8502b4eedbe710146bd31259ec531036c5d",
       "file_type": "report",
       "generator": "report",
       "is_by_reference": false
@@ -143,8 +143,8 @@
       "name": "step_03_graph_construction.log",
       "path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/logs/step_03_graph_construction.log",
       "source_path": "outputs/step_03_graph_construction/runs/official_evaluation_20261021_184358/logs/step_03_graph_construction.log",
-      "size_bytes": 802,
-      "sha256": "e2457e16350dcae2f05e389fe5c032c074c79172271d49e87f45bf1952887317",
+      "size_bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
       "file_type": "log",
       "generator": "step_03",
       "is_by_reference": false
@@ -154,25 +154,25 @@
     {
       "name": "graph_integrity_checks",
       "status": "PASS",
-      "details": "Graph checks verified"
+      "details": "9/9 integrity checks passed"
     },
     {
       "name": "feature_dimensions_consistent",
       "status": "PASS",
-      "details": "Node features: 18 dims, Edge features: 6 dims"
+      "details": "Node features: 8 dims, Edge features: 12 dims (verified from feature_names.json)"
     },
     {
-      "name": "no_nan_or_inf",
+      "name": "coordinates_clipped_verified",
       "status": "PASS",
-      "details": "0 NaN or Inf detected in graph tensors"
+      "details": "Out-of-pitch coordinates clipped to [0, 1] boundary (coords_clipped: 1)"
     },
     {
       "name": "decision_0003_status",
-      "status": "WARN",
-      "details": "Decision 0003 (minimum length and truncation) is Draft/Pending"
+      "status": "PASS",
+      "details": "Decision 0003 (min_passes=2, E>=4 for XAI, truncate_at_first_shot=true) is Approved"
     }
   ],
   "dependencies": [],
   "official_eligible": true,
-  "official_eligibility_reason": "All 9 graph integrity checks PASS"
+  "official_eligibility_reason": "All 9 graph integrity checks PASS and dimensions verified"
 }

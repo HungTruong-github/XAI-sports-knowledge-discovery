@@ -13,21 +13,22 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `00_audit_data.py` | 0 | Kiểm tra kho dữ liệu thô và tạo inventory | `data/raw/` | `results/tables/dataset_inventory.csv` |
 | `00_generate_environment_metadata.py` | 0 | Thu thập metadata môi trường, phiên bản và mã băm cấu hình | Môi trường hệ thống | `results/metadata/official/environment.json` |
 | `01_download_data.py` | 1 | Tải sự kiện, đội hình StatsBomb (hỗ trợ `--workers`) và sinh manifest SHA-256 | StatsBomb Open Data | `data/raw/{2,11}/27/*.json`, `data_provenance_manifest.json` |
-| `02_descriptive_stats.py` | 2 | Thống kê mô tả dữ liệu thô và gán nhãn | `data/raw/` | `results/tables/descriptive_stats.csv` |
+| `02_descriptive_stats.py` | 2 | Thống kê mô tả dữ liệu possession đã làm sạch | `data/interim/` | `results/tables/<run>/descriptive_stats.csv` |
 | `03_preprocess.py` | 2 | Trích possession, làm sạch, gán nhãn, xuất bảng thống kê | `data/raw/` | `data/interim/official/events.parquet`, `possessions.parquet` |
-| `04_build_graphs.py` | 3 | Dựng possession graph PyG, trích 8 đặc trưng đỉnh và 12 đặc trưng cạnh | `data/interim/` | `data/processed/official/graphs.pt` |
-| `05_make_splits.py` | 4 | Chia train/val/test phân tầng theo TRẬN ĐẤU (chống rò rỉ) | `data/interim/events.parquet` | `data/splits/official/*_matches.csv` |
-| `make_advanced_splits.py` | 4 | Tạo các phân chia nâng cao: 5-fold cross-fitting và phân chia A/B 190/190 trận | `data/splits/` | `data/splits/crossfit_5fold.json`, `hybrid_AB_split.json` |
-| `06_train.py` | 5 | Huấn luyện GNN multi-seed (GCN, MPNN, GATv2, GraphSAGE qua 5 seeds) | `graphs.pt`, `configs/model/*.yaml` | `models/official/<model>_seed*.pt` |
+| `04_build_graphs.py` | 3 | Dựng possession graph PyG (8D node, 12D edge) và phân bố kích thước đồ thị | `data/interim/` | `data/processed/official/graphs.pt`, `graph_size_distribution.csv` |
+| `05_make_splits.py` | 4 | Chia train/val/test phân tầng theo TRẬN ĐẤU (chống rò rỉ) | `data/interim/official/` | `data/splits/*_matches.csv`, `split_protocols_overview.csv` |
+| `make_advanced_splits.py` | 4 | Tạo phân chia A/B 190/190 trận và 5-fold cross-fitting nội bộ Set A cho RQ3 | `data/interim/official/` | `data/splits/hybrid_AB_split.json`, `set_a_crossfit_5fold.json` |
+| `06_train.py` | 5 | Huấn luyện GNN multi-seed (GCN, MPNN, GATv2, GraphSAGE qua 5 seeds) | `graphs.pt`, `configs/model/*.yaml` | `models/official/<model>_best.pt` |
 | `06_train_baselines.py` | 5 | Huấn luyện baseline phi đồ thị (LR, RF, ANN) | `graphs.pt`, `configs/model/baseline_tabular.yaml` | `results/tables/official/baseline_comparison.csv` |
 | `06c_baseline_feature_ablation.py` | 5 | Nghiên cứu triệt tiêu đặc trưng (ablation) cho tabular baselines | `graphs.pt` | `results/tables/official/baseline_feature_ablation.csv` |
-| `06d_crossfit_train.py` | 5/9 | Huấn luyện MPNN 5-fold cross-fitting theo trận trên toàn bộ 380 trận | `crossfit_5fold.json` | `models/official/crossfit/fold_*_mpnn_best.pt` |
+| `06d_crossfit_train.py` | 5/9 | Huấn luyện MPNN 5-fold cross-fitting nội bộ Set A + `full_set_a` | `set_a_crossfit_5fold.json` | `models/crossfit_set_a/fold_*/best_model.pt` |
+| `06e_graph_ablation.py` | 3/5 | Graph structural ablation (no-edge-attr, shuffled-edges, no-MP, coalesce, GATv2-edge) & độ nhạy dựng đồ thị | `graphs.pt`, `splits/` | `results/tables/official/graph_{ablation,sensitivity}_comparison.csv` |
 | `07_evaluate.py` | 6 | Tổng hợp đối sánh mô hình, kiểm định bootstrap theo trận | Checkpoints & Predictions | `results/tables/official/model_comparison.csv`, `significance_tests.csv` |
 | `evaluate_readouts.py` | 7 | Khảo sát 4 biến thể Readout Pooling MPNN (`mean`, `max`, `attention`, `mean_lastedge`) | `graphs.pt`, `configs/model/mpnn_*.yaml` | `results/tables/official/readout_comparison.csv` |
 | `08_explain.py` | 8 | Giải thích mô hình bằng GNNExplainer, PGExplainer, Random, Last-edge | Checkpoints MPNN, `graphs.pt` | `results/xai/official/mpnn/official_test/` |
 | `09_evaluate_xai.py` | 8 | Đánh giá đối sánh chất lượng XAI (Fidelity+, Fidelity-, Sparsity, Gate D17) | Thư mục XAI output | `results/tables/official/xai_comparison.csv` |
-| `10_crossfit_explain.py` | 9 | Trích xuất giải thích out-of-fold cho toàn bộ possessions bằng PGExplainer | Checkpoints crossfit | `results/xai/crossfit/player_importance_oof.parquet` |
-| `11_run_hybrid_experiment.py` | 9/10 | Thực nghiệm chính thức Hybrid Centrality A/B, OLS ngoại mẫu và phân tích độ nhạy | Set A/B parquets, events, lineups | `results/tables/official/hybrid_centrality_*.csv` |
+| `10_crossfit_explain.py` | 9 | Trích xuất giải thích OOF nội bộ Set A và chuyển giao độc lập sang Set B | `models/crossfit_set_a/` | `results/xai/paper_clean/<explainer>/` |
+| `11_run_hybrid_experiment.py` | 9/10 | Thực nghiệm chính thức Hybrid Centrality A/B, OLS ngoại mẫu và phân tích độ nhạy | `results/xai/paper_clean/`, events, lineups | `results/tables/official/hybrid_centrality_*.csv` |
 | `12_generate_all_figures.py` | 10 | Tự động sinh 7 bộ biểu đồ chính thức (PNG 300 DPI + SVG vector) | Các bảng kết quả official | `results/figures/official/*.png`, `*.svg` |
 | `14_evaluate_cross_league_laliga.py` | 11 | RQ1 (1 checkpoint/mô hình), RQ2 (XAI, Gate D17), RQ3 (Hybrid Centrality) trên La Liga. Chỉ định `--output-dir` mới để không nạp lại kết quả cũ | `models/official/`, đồ thị La Liga | `<output-dir>/*_metrics.csv`, `hybrid_centrality_top_players.csv` |
 | `15_plot_cross_league.py` | 11 | Vẽ hình kết quả xuyên giải đấu | `results/cross_league/*.csv` | `results/figures/12_*.png`, `13_*.png` |
@@ -62,11 +63,12 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
    python scripts/09_evaluate_xai.py
    ```
 
-4. **Cross-Fitting & Thực nghiệm Hybrid Centrality (Bước 9–10):**
+4. **Cross-Fitting Set A/B & Thực nghiệm Hybrid Centrality (Bước 9–10):**
    ```bash
-   python scripts/06d_crossfit_train.py
-   python scripts/10_crossfit_explain.py
+   python scripts/06d_crossfit_train.py --fold all --full-split-file data/splits/hybrid_AB_split.json
+   python scripts/10_crossfit_explain.py --split-file data/splits/set_a_crossfit_5fold.json --model-dir models/crossfit_set_a
    python scripts/11_run_hybrid_experiment.py
+   python scripts/audit_phase0_leakage.py
    python scripts/12_generate_all_figures.py
    ```
 

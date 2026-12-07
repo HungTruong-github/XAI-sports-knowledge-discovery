@@ -9,6 +9,7 @@ Yêu cầu: đã chạy scripts/03_preprocess.py với cùng config.
 Đầu ra:
     data/processed/<run_name>/graphs.pt, graph_index.parquet, feature_names.json
     results/tables/<run_name>/graph_build_report.csv
+    results/tables/<run_name>/graph_size_distribution.csv
     results/tables/<run_name>/graph_checks.csv
 """
 
@@ -33,6 +34,7 @@ from xai_football.data.validation import (  # noqa: E402
 from xai_football.graphs.dataset import (  # noqa: E402
     PASS_COLUMNS,
     build_dataset,
+    compute_graph_size_distribution,
     load_player_roles,
     save_graphs,
 )
@@ -231,6 +233,9 @@ def main() -> int:
 
     report_df = pd.DataFrame([report.as_row()])
     report_df.to_csv(tables_dir / "graph_build_report.csv", index=False, encoding="utf-8-sig")
+
+    dist_df = compute_graph_size_distribution(index_df)
+    dist_df.to_csv(tables_dir / "graph_size_distribution.csv", index=False, encoding="utf-8-sig")
     try:
         impact_df = compute_preprocessing_impact_summary(interim_dir, processed_dir, tables_dir)
         impact_df.to_csv(

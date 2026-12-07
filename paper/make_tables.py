@@ -67,7 +67,8 @@ def pct(x: float, d: int = 1) -> str:
 
 
 def write(name: str, lines: list[str]) -> None:
-    (OUT / f"{name}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with open(OUT / f"{name}.tex", "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
     print(f"wrote paper/tables/{name}.tex")
 
 
@@ -450,10 +451,80 @@ def tab_alpha_top5() -> None:
     write("tab_top5", top_lines)
 
 
+# --------------------------------------------------------------------------- #
+def tab_graph_ablation() -> None:
+    ab = read("tables/official/graph_ablation_comparison.csv").set_index("variant")
+    sig = read("tables/official/graph_ablation_significance.csv")
+    sig_pr = sig[sig["metric"] == "auc_pr"]
+    labels = [
+        ("mpnn_full", "Full MPNN (12 edge features, reference)"),
+        ("mpnn_coalesce_weighted", "Coalesced parallel edges (13 features)"),
+        ("mpnn_shuffled_edges", "Shuffled edge connectivity"),
+        ("mpnn_no_edge_attr", "Zeroed edge attributes"),
+        ("mpnn_no_message_passing", "No message passing (node MLP)"),
+        ("gatv2_with_edge_attr", "GATv2 with 12 edge features"),
+    ]
+    lines = [
+        "\\begin{tabular}{lcccccc}",
+        "\\toprule",
+        "Variant & AUC-PR & AUC-ROC & Brier & $\\Delta$ vs.\\ full & 95\\% CI & Holm $p$ \\\\",
+        "\\midrule",
+    ]
+    for key, label in labels:
+        r = ab.loc[key]
+        pr_cell = f"${r['auc_pr_mean']:.3f} \\pm {r['auc_pr_std']:.3f}$"
+        roc_cell = f"${r['auc_roc_mean']:.3f} \\pm {r['auc_roc_std']:.3f}$"
+        brier_cell = f"${r['brier_score_mean']:.3f} \\pm {r['brier_score_std']:.3f}$"
+        if key == "mpnn_full":
+            diff_cell, ci_cell, p_cell = "reference", "---", "---"
+        else:
+            row = sig_pr[(sig_pr["model_a"] == "mpnn_full") & (sig_pr["model_b"] == key)].iloc[0]
+            delta = -float(row["diff_a_minus_b"])
+            lo = -float(row["ci95_high"])
+            hi = -float(row["ci95_low"])
+            diff_cell = num(delta, 3, sign=True)
+            ci_cell = ci(lo, hi)
+            p_cell = f"${float(row['p_value_holm']):.3f}$"
+        lines.append(f"{label} & {pr_cell} & {roc_cell} & {brier_cell} & {diff_cell} & {ci_cell} & {p_cell} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_graph_ablation", lines)
+
+    sens = read("tables/official/graph_sensitivity_comparison.csv").set_index("variant")
+    sens_labels = [
+        ("mpnn_full", "Reference (dominant role, $\\ge 2$ passes, all patterns)", "Yes"),
+        ("starting_roles", "Starting line-up role ($0.96\\%$ nodes changed)", "Yes"),
+        ("min_edges_ge_3", "Possessions with $\\ge 3$ passes", "Yes"),
+        ("min_edges_ge_4", "Possessions with $\\ge 4$ passes (D17 subset)", "Yes"),
+        ("open_play_only", "Regular open play only", "Yes"),
+        ("mpnn_full_slice_ge3", "Reference MPNN evaluated on $\\ge 3$ passes", "No"),
+        ("mpnn_full_slice_ge4", "Reference MPNN evaluated on $\\ge 4$ passes", "No"),
+        ("mpnn_full_slice_open_play", "Reference MPNN evaluated on regular open play", "No"),
+    ]
+    slines = [
+        "\\begin{tabular}{lccccc}",
+        "\\toprule",
+        "Construction choice & Retrained & Test graphs & AUC-PR & AUC-ROC & Brier \\\\",
+        "\\midrule",
+    ]
+    for idx, (key, label, retrained) in enumerate(sens_labels):
+        if idx == 5:
+            slines.append("\\midrule")
+        r = sens.loc[key]
+        slines.append(
+            f"{label} & {retrained} & ${int(r['n_test_graphs']):,}$ & "
+            f"${r['auc_pr_mean']:.3f} \\pm {r['auc_pr_std']:.3f}$ & "
+            f"${r['auc_roc_mean']:.3f} \\pm {r['auc_roc_std']:.3f}$ & "
+            f"${r['brier_score_mean']:.3f} \\pm {r['brier_score_std']:.3f}$ \\\\"
+        )
+    slines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_graph_sensitivity", slines)
+
+
 if __name__ == "__main__":
     tab_data()
     tab_models()
     tab_ablation()
+    tab_graph_ablation()
     tab_gate()
     tab_stability()
     tab_hybrid()

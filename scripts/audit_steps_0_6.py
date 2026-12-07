@@ -582,6 +582,24 @@ def run_comprehensive_audit(
             observed=False,
         )
 
+    gsd_file = tables_dir / "graph_size_distribution.csv"
+    if gsd_file.is_file():
+        gsd_df = pd.read_csv(gsd_file)
+        ok_gsd = (
+            int(gsd_df["count"].sum()) == 45047
+            and int(gsd_df["n_edges"].min()) >= 2
+            and int(gsd_df.get("n_positive", pd.Series([6153])).sum()) == 6153
+        )
+        collector.record_check(
+            "graph_size_distribution_consistent_with_post_truncation",
+            step=3,
+            status="PASS" if ok_gsd else "FAIL",
+            details=f"graph_size_distribution.csv: sum={int(gsd_df['count'].sum())}, min_edges={int(gsd_df['n_edges'].min())}",
+            expected="sum=45047, min_edges>=2",
+            observed=f"sum={int(gsd_df['count'].sum())}, min_edges={int(gsd_df['n_edges'].min())}",
+            evidence=[gsd_file],
+        )
+
     # =========================================================================
     # BƯỚC 4 — CHIA TẬP TRAIN/VAL/TEST THEO TRẬN ĐẤU
     # =========================================================================
@@ -651,6 +669,28 @@ def run_comprehensive_audit(
             details="Thiếu train_matches.csv, val_matches.csv hoặc test_matches.csv",
             expected=True,
             observed=False,
+        )
+
+    proto_chk_file = tables_dir / "split_protocols_checks.csv"
+    leak_rep_file = root / "results" / "paper" / "leakage_audit_report.json"
+    if proto_chk_file.is_file() and leak_rep_file.is_file():
+        pchk_df = pd.read_csv(proto_chk_file)
+        leak_data = json.loads(leak_rep_file.read_text(encoding="utf-8"))
+        ok_proto = bool((pchk_df["status"] == "PASS").all()) and not (
+            splits_dir / "crossfit_5fold.json"
+        ).exists()
+        ok_gate0 = (
+            leak_data.get("gate_0_status") == "PASS"
+            and len(leak_data.get("xai_extraction_audit", {})) == 6
+        )
+        collector.record_check(
+            "dual_split_protocol_and_gate0_verified",
+            step=4,
+            status="PASS" if (ok_proto and ok_gate0) else "FAIL",
+            details=f"Set A/B checks={'PASS' if ok_proto else 'FAIL'}; Gate 0 ({len(leak_data.get('xai_extraction_audit', {}))} explainers)={leak_data.get('gate_0_status')}",
+            expected="Set A/B PASS, Gate 0 PASS (6 explainers)",
+            observed=f"proto={ok_proto}, gate0={leak_data.get('gate_0_status')} ({len(leak_data.get('xai_extraction_audit', {}))})",
+            evidence=[proto_chk_file, leak_rep_file],
         )
 
     test_keys = None

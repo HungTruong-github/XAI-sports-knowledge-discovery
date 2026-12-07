@@ -1,22 +1,30 @@
-"""Tạo các phân chia trận đấu nâng cao (Cross-fitting 5-fold và Hybrid Set A/B).
+"""Tạo phân chia trận đấu nâng cao cho RQ3 (Hybrid Set A/B & Cross-fitting nội bộ Set A).
 
 Tham chiếu:
 - docs/decisions/0002-cong-thuc-hybrid-centrality.md (Quyết định D15)
 - docs/decisions/0006-giao-thuc-xai.md (Quyết định D11)
 Đầu ra:
-- data/splits/crossfit_5fold.json (5-fold stratified match-level, seed 42)
 - data/splits/hybrid_AB_split.json (Set A / Set B stratified match-level, seed 42)
+- data/splits/set_a_crossfit_5fold.json (5-fold match-level cross-fitting chỉ trong Set A)
+- results/tables/official/split_protocols_overview.csv
+- results/tables/official/split_protocols_checks.csv
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
-import pandas as pd
-from sklearn.model_selection import StratifiedKFold
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from xai_football.utils.logging import get_logger
+import pandas as pd  # noqa: E402
+from sklearn.model_selection import StratifiedKFold  # noqa: E402
+
+from xai_football.data.splits import compute_protocol_overlap, load_match_splits  # noqa: E402
+from xai_football.data.validation import has_critical_failure, run_all_checks  # noqa: E402
+from xai_football.utils.io import save_atomic_csv  # noqa: E402
+from xai_football.utils.logging import get_logger  # noqa: E402
 
 logger = get_logger("advanced_splits")
 
@@ -42,34 +50,11 @@ def main() -> int:
     out_dir = Path("data/splits")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Tạo Cross-fitting 5-fold split
     skf_5 = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-    crossfit_dict = {
-        "description": "5-fold match-level stratified cross-fitting split for out-of-fold XAI",
-        "n_matches": n_matches,
-        "seed": 42,
-        "folds": {},
-    }
-
     match_ids = match_stats["match_id"].values
     strata = match_stats["strata"].values
 
-    for fold_idx, (train_idx, val_idx) in enumerate(skf_5.split(match_ids, strata)):
-        fold_train = [int(m) for m in match_ids[train_idx]]
-        fold_val = [int(m) for m in match_ids[val_idx]]
-        crossfit_dict["folds"][f"fold_{fold_idx + 1}"] = {
-            "train_matches": fold_train,
-            "test_matches": fold_val,
-            "n_train": len(fold_train),
-            "n_test": len(fold_val),
-        }
-
-    crossfit_path = out_dir / "crossfit_5fold.json"
-    with open(crossfit_path, "w", encoding="utf-8") as f:
-        json.dump(crossfit_dict, f, indent=2)
-    logger.info("Đã lưu crossfit split vào %s", crossfit_path)
-
-    # 2. Tạo Hybrid Set A / Set B split (Quyết định D15)
+    # 1. Tạo Hybrid Set A / Set B split (Quyết định D15)
     skf_2 = StratifiedKFold(n_splits=2, shuffle=True, random_state=42)
     set_a_idx, set_b_idx = next(skf_2.split(match_ids, strata))
 
@@ -128,7 +113,34 @@ def main() -> int:
         json.dump(set_a_crossfit_dict, f, indent=2)
     logger.info("Đã lưu Set A internal crossfit split vào %s", set_a_crossfit_path)
 
-    return 0
+    legacy_cf = out_dir / "crossfit_5fold.json"
+    if legacy_cf.exists():
+        legacy_cf.unlink()
+        logger.info("Đã xóa split 380 trận cũ: %s", legacy_cf)
+
+    tables_dir = Path("results/tables/official")
+    tables_dir.mkdir(parents=True, exist_ok=True)
+    events_path = Path("data/interim/official/events.parquet")
+    events_df = (
+        pd.read_parquet(events_path, columns=["match_id", "team_id"])
+        if events_path.exists()
+        else None
+    )
+    splits = load_match_splits(out_dir)
+    overview_df, checks = compute_protocol_overlap(
+        splits=splits,
+        ab_split=hybrid_dict,
+        set_a_crossfit=set_a_crossfit_dict,
+        events_df=events_df,
+    )
+    save_atomic_csv(overview_df, tables_dir / "split_protocols_overview.csv")
+    checks_df = run_all_checks(checks)
+    save_atomic_csv(checks_df, tables_dir / "split_protocols_checks.csv")
+    print("\n=== ĐỐI CHIẾU HAI GIAO THỨC CHIA TRẬN ===")
+    print(overview_df.to_string(index=False))
+    print("\n=== KIỂM TOÁN GIAO THỨC ===")
+    print(checks_df.to_string(index=False))
+    return 1 if has_critical_failure(checks_df) else 0
 
 
 if __name__ == "__main__":

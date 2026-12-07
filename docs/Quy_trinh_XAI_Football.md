@@ -73,39 +73,35 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 
 ## 3. Xây dựng đồ thị chuyền bóng (Graph Construction)
 
-### 3.1. Định nghĩa đỉnh (node)
-- Mỗi đỉnh là một cầu thủ **tham gia possession đó** (không phải toàn bộ 11 cầu thủ, để đồ thị không quá thưa).
-- Node feature đề xuất:
-  - Vị trí thi đấu (role: DF/MF/FW, hoặc chi tiết hơn theo `position` của StatsBomb).
-  - Vị trí trung bình trên sân trong possession (x, y trung bình).
-  - Số lần chạm bóng trong possession.
-  - (Tuỳ chọn) chỉ số phong độ/thống kê mùa giải nếu muốn làm giàu đặc trưng.
+### 3.1. Định nghĩa đỉnh (node) — 8 đặc trưng
+- Mỗi đỉnh là một cầu thủ **tham gia possession đó** (chuyền hoặc nhận ít nhất 1 đường chuyền thành công; không đưa `player_id` vào đặc trưng số).
+- 8 chiều đặc trưng (`configs/graph.yaml`, `feature_names.json`):
+  1. Vai trò chiến thuật one-hot 4 chiều: `is_gk`, `is_df`, `is_mf`, `is_fw` (chế độ chính thức dùng `match_dominant_role` cho phân tích hồi cứu; độ nhạy `starting_roles` đổi 2.110/220.591 nút = `0,96%` và không đổi AUC-PR đáng kể, $p_{\text{Holm}} = 0,299$).
+  2. Tọa độ trung bình các lần chạm bóng đã kẹp về sân chuẩn $120 \times 80$ và chuẩn hóa $[0, 1]$: `mean_x_norm`, `mean_y_norm`.
+  3. Mức độ tham gia: `passes_made_norm`, `passes_received_norm`.
 
-### 3.2. Định nghĩa cạnh (edge)
-- Mỗi cạnh có hướng biểu diễn một đường chuyền thành công từ cầu thủ A → cầu thủ B.
-- Edge feature đề xuất:
-  - Tọa độ điểm chuyền đi và điểm nhận bóng (x1, y1, x2, y2).
-  - Khoảng cách và góc chuyền.
-  - Loại đường chuyền (ground pass, high pass, through ball...).
-  - Thời điểm chuyền (thời gian trong possession, dùng để giữ thứ tự chuỗi nếu cần mô hình hóa yếu tố thời gian).
-  - Trọng số cạnh nếu có nhiều hơn một đường chuyền giữa cùng cặp cầu thủ trong possession (gộp hoặc giữ multi-edge tuỳ kiến trúc).
+### 3.2. Định nghĩa cạnh (edge) — 12 đặc trưng (`keep_multi_edge`)
+- Mỗi cạnh có hướng biểu diễn một đường chuyền thành công từ người chuyền → người nhận, sắp theo thứ tự thời gian; giữ **đa cạnh có hướng** (`keep_multi_edge: true`, tùy chọn `coalesce_weighted` gộp đa cạnh cùng cặp $(u, v)$ giúp giảm 6,37% số cạnh từ 255.882 xuống 239.594 nhưng không cải thiện hiệu năng).
+- 12 chiều đặc trưng cạnh: tọa độ đầu/cuối chuẩn hóa (`start_x_norm`, `start_y_norm`, `end_x_norm`, `end_y_norm`), độ dài (`length_norm`), hướng góc (`angle_sin`, `angle_cos`), độ cao chuyền one-hot (`height_ground`, `height_low`, `height_high`), tiến trình thời gian (`pass_order_norm`, `elapsed_minutes_norm`).
 
-### 3.3. Thuộc tính đồ thị
-- Đồ thị có hướng (directed), có trọng số/đặc trưng cạnh, một nhãn duy nhất ở mức đồ thị (graph-level label) = outcome của possession.
-- Optional: thêm 1 node ảo đại diện khung thành đối phương (goal node), giúp mô hình học trực tiếp mối quan hệ "gần khung thành" — cách tiếp cận này đã được dùng trong các nghiên cứu liên quan (ví dụ TacticAI dùng node đại diện cho khung thành trong đồ thị tình huống phạt góc).
-
-### 3.4. Định dạng lưu trữ
-- Chuyển từng possession thành một đối tượng `torch_geometric.data.Data` (nếu dùng PyTorch Geometric) gồm `x` (node features), `edge_index`, `edge_attr`, `y` (nhãn).
-- Lưu toàn bộ tập đồ thị dưới dạng danh sách `Data` object (`.pt`) theo từng giải/mùa để tiện load lại khi huấn luyện, tránh phải dựng lại đồ thị mỗi lần chạy.
+### 3.3. Cắt hậu-sút, kiểm tra toàn vẹn & kết quả kiểm chứng cấu trúc đồ thị
+- Mọi đường chuyền sau cú sút đầu tiên đều bị cắt (`truncate_at_first_shot: true`), sau đó giữ các đồ thị còn $\ge 2$ cạnh: tập EPL chính thức thu được **45.047 đồ thị** (`6.153` dương = `13,66%`), `graph_checks.csv` đạt **9/9 PASS**, và `results/tables/official/graph_size_distribution.csv` được xuất trực tiếp từ `graph_index.parquet` sau cắt (trong đó **25.828/45.047 = 57,34%** có $\ge 4$ cạnh; trên tập Test là `3.860/6.646`).
+- **Kiểm chứng cấu trúc đồ thị & độ nhạy (`scripts/06e_graph_ablation.py`, 5 seeds, paired cluster bootstrap 10.000 lần trên 57 trận Test):**
+  - **Cấu trúc đồ thị vs túi đặc trưng:** `mpnn_full` đạt Test AUC-PR **0,5991 ± 0,0069**; vô hiệu hóa 12 edge features (`mpnn_no_edge_attr`) giảm còn **0,5311** ($\Delta = -0,0681$, $p_{\text{Holm}} = 0,0042$), bỏ message passing (`mpnn_no_message_passing`) còn **0,5240** ($\Delta = -0,0751$, $p_{\text{Holm}} = 0,0042$), và xáo trộn cặp nối `edge_index` (`mpnn_shuffled_edges`) còn **0,5629** ($\Delta = -0,0362$, $p_{\text{Holm}} = 0,0042$). `gatv2_with_edge_attr` đạt **0,3956** ($p_{\text{Holm}} = 0,0042$), còn `mpnn_coalesce_weighted` đạt **0,5969** ($p_{\text{Holm}} = 0,5631$, không khác biệt có ý nghĩa).
+  - **Độ nhạy xây dựng đồ thị:** `starting_roles` (**0,6047**), `min_edges_ge_3` (`5.007` đồ thị Test, **0,6059**), `min_edges_ge_4` (`3.860` đồ thị Test, **0,6047**), và `open_play_only` (`3.090` đồ thị Test, **0,6001**) đều cho hiệu năng ổn định.
+- Đầu ra chính thức: `data/processed/<run_name>/{graphs.pt,graph_index.parquet,feature_names.json}`, `results/tables/<run_name>/{graph_checks,graph_build_report,graph_size_distribution,graph_ablation_comparison,graph_ablation_significance,graph_sensitivity_comparison}.csv`, và `results/metadata/<run_name>/graph_ablation_manifest.json`.
 
 ---
 
-## 4. Chia tập dữ liệu (Train / Validation / Test Split)
+## 4. Chia tập dữ liệu (Data Splitting — Hai giao thức chuẩn hóa theo trận đấu)
 
-- **Chia theo trận đấu** (match-level split), không chia ngẫu nhiên theo từng possession — vì các possession trong cùng một trận có tương quan (cùng đội hình, cùng chiến thuật), chia theo possession sẽ gây rò rỉ dữ liệu (data leakage) giữa train và test.
-- Tỉ lệ đề xuất: 70% trận cho train, 15% cho validation, 15% cho test.
-- Dùng **stratified split** theo tỉ lệ nhãn dương (possession dẫn đến sút) ở cấp độ trận, để tránh một tập bị lệch hẳn về một loại kết quả.
-- Ghi rõ danh sách `match_id` thuộc từng tập và cố định (fix seed) để đảm bảo có thể tái lập kết quả giữa các lần chạy và giữa các backbone khi đối sánh (điều kiện bắt buộc cho phần baseline ở mục 1.3 báo cáo trước).
+- **Nguyên tắc bất biến (chia theo trận đấu):** Mọi phân chia bắt buộc thực hiện theo `match_id`, tuyệt đối không chia ngẫu nhiên theo possession — vì các possession trong cùng trận chia sẻ đội hình, đối thủ và chiến thuật.
+- **Giao thức 1 — Dự đoán (RQ1) & Giải thích cục bộ (RQ2) (`scripts/05_make_splits.py`, `configs/split.yaml`):**
+  - Chia phân tầng theo tỉ lệ `positive_label_rate` ở cấp trận (`seed=42`): **Train 266 trận (70%) / Val 57 trận (15%) / Test 57 trận (15%)**, tương ứng `31.644 / 6.757 / 6.646` đồ thị (EPL 2015/16).
+  - Tập Test (`6.646` đồ thị, trong đó `3.860` đồ thị thỏa $E \ge 4$) giữ nguyên vẹn chỉ dùng cho đánh giá cuối cùng.
+- **Giao thức 2 — Đánh giá cấp cầu thủ Hybrid Centrality (RQ3) (`scripts/make_advanced_splits.py`):**
+  - Chia 380 trận thành hai nửa rời nhau theo trận (`seed=42`, phân tầng quantile theo tỉ lệ sút): **Set A (190 trận)** và **Set B (190 trận)** (`data/splits/hybrid_AB_split.json`). Cả 20 câu lạc bộ xuất hiện trong hai nửa (Set A: `12..25` trận/CLB; Set B: `13..26` trận/CLB; giao chéo với `Train/Val/Test` lần lượt là `118/36/36` và `148/21/21` — xem `results/tables/official/split_protocols_overview.csv`).
+  - **Tách biệt huấn luyện và tham số:** Tập Set A được chia tiếp 5-fold cross-fitting nội bộ (`data/splits/set_a_crossfit_5fold.json`) + mô hình `full_set_a` (`models/crossfit_set_a/`). Toàn bộ quá trình huấn luyện PGExplainer, ước lượng $xT$, đóng băng $\mu_{\text{global}}$, tìm $\alpha^*$ và khớp OLS đều chỉ dùng **Set A**. Tập Set B hoàn toàn độc lập để đánh giá mù out-of-sample ở cấp trận (`results/paper/leakage_audit_report.json` xác nhận `6/6` explainers `PASS`). Do cùng một mùa giải, `90,76%` cầu thủ đủ điều kiện ở Set B (`285/314`) cũng thi đấu ở Set A — nên giao thức là *out-of-sample theo trận đấu*, không phải theo danh tính cầu thủ.
 
 ---
 

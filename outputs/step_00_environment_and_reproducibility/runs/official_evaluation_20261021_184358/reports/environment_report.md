@@ -4,7 +4,7 @@
 - **Chế độ**: `audit-existing`
 - **Hệ điều hành**: Windows-11-10.0.26300-SP0 (AMD64)
 - **Python Runtime**: 3.12.0
-- **Git Commit**: `df25e266897e196787c3285647311ae393879ddc` (Branch: `paper-test`)
+- **Git Commit**: `633a96d7f1ea1d01a251936758e69e76571a7a06` (Branch: `paper-test`)
 - **Trạng thái Working Tree**: `Modified / Dirty`
 - **CUDA Device**: CPU only (Available: False)
 

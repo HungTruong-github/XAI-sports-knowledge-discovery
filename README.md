@@ -94,8 +94,8 @@ Branch hiện tại: `paper-test`
 | **0** | Environment Audit | **Đã hoàn thành** | `results/metadata/official/environment.json`, `requirements.lock.txt`, `notebooks/00` |
 | **1** | Thu thập dữ liệu | **Đã hoàn thành** | Đủ 380/380 trận Premier League 2015/16 (`data/raw/2/27/`) và 380/380 trận La Liga 2015/16 (`data/raw/11/27/`); manifest SHA-256 tại `results/metadata/official/data_provenance_manifest.json` (`statsbombpy==1.22.0`) |
 | **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Nhãn `has_shot` chốt theo Quyết định 0001: 14,26% (6.471/45.365) trước cắt, **13,66%** (6.153/45.047) trên tập đồ thị sau cắt hậu-sút (`preprocessing_impact_summary.csv`) |
-| **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG, cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`). 9/9 kiểm tra PASS |
-| **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Chia theo TRẬN ĐẤU (266 Train, 57 Val, 57 Test), không rò rỉ dữ liệu. Bổ sung `crossfit_5fold.json` và `hybrid_AB_split.json` |
+| **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG (8D nút, 12D cạnh; trung vị 4 nút / 4 cạnh; $E_{\min}=2$; `25.828/45.047 = 57,34%` có $\ge 4$ cạnh), cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`), `graph_size_distribution.csv` sinh từ hậu-cắt, 9/9 PASS; kiểm chứng cấu trúc & độ nhạy `06e_graph_ablation.py` (5 seeds, 10k bootstrap: `mpnn_full = 0.5991` > `shuffled_edges = 0.5629`, `no_edge_attr = 0.5311`, `no_message_passing = 0.5240`, $p_{\text{Holm}} = 0.0042$; `coalesce_weighted` `-6.37%` & `starting_roles` `0.96%` không đổi hiệu năng) |
+| **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Giao thức hai tầng theo TRẬN ĐẤU: (1) RQ1/RQ2 `266 / 57 / 57` (`Train/Val/Test`), và (2) RQ3 `Set A / Set B` (`190 / 190` + `set_a_crossfit_5fold.json`), `split_protocols_overview.csv`, `leakage_audit_report.json` (6/6 explainers PASS) |
 | **5** | Huấn luyện GNN | **Đã hoàn thành** | 4 GNN × 5 seed (42, 123, 456, 789, 1024) + 3 baseline × 5 seed. MPNN tốt nhất: Test AUC-PR 0.5996 ± 0.0042 |
 | **6** | Đánh giá & Đối sánh | **Đã hoàn thành** | MPNN AUC-PR 0.5996; RF 0.6198, ANN 0.6117. Xem `results/tables/official/significance_tests.csv` |
 | **7** | Đối sánh Readout Pooling | **Đã hoàn thành** | Huấn luyện 5 seeds cho `max`, `attention`, `mean_lastedge`. Biến thể `mean_lastedge` đạt Val AUC-PR 0.5921 (+0.0074 so với mean 0.5847 < ngưỡng 0.0100 của D4) -> Giữ `mpnn` mean pooling làm backbone. Xem `PHASE_1_REPORT.md` |
@@ -148,8 +148,9 @@ python scripts/03_preprocess.py --config configs/data.yaml
 # Bước 3: Xây dựng đồ thị possession
 python scripts/04_build_graphs.py --config configs/data.yaml
 
-# Bước 4: Chia tập dữ liệu theo trận (xuất graph_split_summary.csv)
+# Bước 4: Chia tập dữ liệu theo trận (266/57/57 và giao thức Set A/B cho RQ3)
 python scripts/05_make_splits.py --config configs/data.yaml
+python scripts/make_advanced_splits.py
 
 # Bước 5: Huấn luyện mô hình
 # (a) Smoke test kiểm tra nhanh (1 epoch, subset nhỏ, thư mục cách ly official_smoke):

@@ -142,9 +142,10 @@ def main() -> int:
     parser.add_argument("--events-path", default="data/interim/official/events.parquet")
     parser.add_argument("--lineups-dir", default="data/raw/2/27")
     parser.add_argument("--split-file", default="data/splits/hybrid_AB_split.json")
-    parser.add_argument("--xai-set-a-path", default="results/xai/hybrid/player_importance_set_a.parquet", help="Tệp XAI độc lập cho Set A")
-    parser.add_argument("--xai-set-b-path", default="results/xai/hybrid/player_importance_set_b.parquet", help="Tệp XAI độc lập cho Set B")
-    parser.add_argument("--xai-results-path", default=None, help="Tệp XAI tổng hợp (fallback nếu không có set A/B)")
+    parser.add_argument("--xai-set-a-path", default="results/xai/paper_clean/gnn_explainer/set_a/player_importance_set_a.parquet", help="Tệp XAI độc lập cho Set A")
+    parser.add_argument("--xai-set-b-path", default="results/xai/paper_clean/gnn_explainer/set_b/player_importance_set_b.parquet", help="Tệp XAI độc lập cho Set B")
+    parser.add_argument("--xai-results-path", default=None, help="Tệp XAI tổng hợp (chỉ dùng kèm --allow-legacy-single-file)")
+    parser.add_argument("--allow-legacy-single-file", action="store_true", help="Cho phép đọc tệp XAI tổng hợp đơn lẻ nếu không tách Set A/B")
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--sync-official", dest="sync_official", action="store_true", default=True, help="Đồng bộ kết quả sang results/tables/official/")
     parser.add_argument("--no-sync-official", dest="sync_official", action="store_false", help="Không ghi đè results/tables/official/")
@@ -247,6 +248,10 @@ def main() -> int:
         logger.info("Nạp điểm XAI độc lập đã phân tách: Set A (%s), Set B (%s)", set_a_xai_p, set_b_xai_p)
         xai_raw_a = pd.read_parquet(set_a_xai_p) if set_a_xai_p.suffix == ".parquet" else pd.read_csv(set_a_xai_p)
         xai_raw_b = pd.read_parquet(set_b_xai_p) if set_b_xai_p.suffix == ".parquet" else pd.read_csv(set_b_xai_p)
+        if "match_id" in xai_raw_a.columns and set(xai_raw_a["match_id"].astype(int)) & set_b_mids:
+            raise ValueError("Tệp --xai-set-a-path chứa match_id thuộc Set B — vi phạm cô lập dữ liệu!")
+        if "match_id" in xai_raw_b.columns and set(xai_raw_b["match_id"].astype(int)) & set_a_mids:
+            raise ValueError("Tệp --xai-set-b-path chứa match_id thuộc Set A — vi phạm cô lập dữ liệu!")
         xai_raw_h1 = xai_raw_a[xai_raw_a["match_id"].isin(half_a1_mids)].copy() if "match_id" in xai_raw_a.columns else xai_raw_a.copy()
         xai_raw_h2 = xai_raw_a[xai_raw_a["match_id"].isin(half_a2_mids)].copy() if "match_id" in xai_raw_a.columns else xai_raw_a.copy()
         xai_source_info = {
@@ -256,18 +261,15 @@ def main() -> int:
             "set_b_sha256": compute_file_sha256(set_b_xai_p),
         }
     else:
-        xai_path = Path(args.xai_results_path) if args.xai_results_path else None
-        if xai_path is None or not xai_path.exists():
-            candidates = list(Path("results/xai").glob("**/player_importance_oof.parquet")) + \
-                         list(Path("results/xai").glob("**/player_importance_by_possession.csv"))
-            if candidates:
-                xai_path = candidates[0]
-
-        if xai_path is None or not xai_path.exists():
+        if not args.allow_legacy_single_file or not args.xai_results_path:
             raise FileNotFoundError(
-                "BẮT BUỘC có tệp điểm quan trọng XAI (player_importance_set_a.parquet hoặc player_importance_oof.parquet). "
-                "Không được phép sử dụng điểm giả lập degree."
+                f"Không tìm thấy cặp tệp XAI tách biệt Set A ({set_a_xai_p}) và Set B ({set_b_xai_p}). "
+                "Để ngăn rò rỉ dữ liệu, chế độ fallback tự động quét results/xai/ đã bị vô hiệu hóa; "
+                "truyền --allow-legacy-single-file cùng --xai-results-path nếu thực sự muốn chạy tệp đơn."
             )
+        xai_path = Path(args.xai_results_path)
+        if not xai_path.exists():
+            raise FileNotFoundError(f"Không tìm thấy --xai-results-path: {xai_path}")
 
         logger.info("Đọc điểm XAI của cầu thủ từ tệp tổng hợp: %s", xai_path)
         xai_raw = pd.read_parquet(xai_path) if xai_path.suffix == ".parquet" else pd.read_csv(xai_path)

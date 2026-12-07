@@ -1,0 +1,15 @@
+\begin{tabular}{lccccc}
+\toprule
+Construction choice & Retrained & Test graphs & AUC-PR & AUC-ROC & Brier \\
+\midrule
+Reference (dominant role, $\ge 2$ passes, all patterns) & Yes & $6,646$ & $0.599 \pm 0.007$ & $0.879 \pm 0.001$ & $0.124 \pm 0.005$ \\
+Starting line-up role ($0.96\%$ nodes changed) & Yes & $6,646$ & $0.605 \pm 0.007$ & $0.880 \pm 0.000$ & $0.132 \pm 0.013$ \\
+Possessions with $\ge 3$ passes & Yes & $5,007$ & $0.606 \pm 0.010$ & $0.867 \pm 0.003$ & $0.133 \pm 0.006$ \\
+Possessions with $\ge 4$ passes (D17 subset) & Yes & $3,860$ & $0.605 \pm 0.006$ & $0.863 \pm 0.003$ & $0.131 \pm 0.013$ \\
+Regular open play only & Yes & $3,090$ & $0.600 \pm 0.008$ & $0.882 \pm 0.002$ & $0.121 \pm 0.015$ \\
+\midrule
+Reference MPNN evaluated on $\ge 3$ passes & No & $5,007$ & $0.609 \pm 0.009$ & $0.870 \pm 0.001$ & $0.136 \pm 0.006$ \\
+Reference MPNN evaluated on $\ge 4$ passes & No & $3,860$ & $0.613 \pm 0.011$ & $0.867 \pm 0.002$ & $0.143 \pm 0.006$ \\
+Reference MPNN evaluated on regular open play & No & $3,090$ & $0.613 \pm 0.010$ & $0.891 \pm 0.004$ & $0.117 \pm 0.006$ \\
+\bottomrule
+\end{tabular}

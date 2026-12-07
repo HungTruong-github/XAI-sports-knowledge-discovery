@@ -134,6 +134,21 @@ def main() -> int:
         print("\n=== GRAPH-LEVEL SPLIT SUMMARY (POST-GRAPH CONSTRUCTION) ===")
         print(graph_summary_df.to_string(index=False))
 
+    # 7. Nếu đã có hybrid_AB_split.json (RQ3), đồng bộ bảng đối chiếu hai giao thức
+    ab_path = out_split_dir / "hybrid_AB_split.json"
+    if ab_path.exists():
+        import json as _json
+
+        from xai_football.data.splits import compute_protocol_overlap
+
+        ab_meta = _json.loads(ab_path.read_text(encoding="utf-8"))
+        cf_path = out_split_dir / "set_a_crossfit_5fold.json"
+        cf_meta = _json.loads(cf_path.read_text(encoding="utf-8")) if cf_path.exists() else None
+        ev_path = interim_dir / "events.parquet"
+        ev_df = pd.read_parquet(ev_path, columns=["match_id", "team_id"]) if ev_path.exists() else None
+        proto_df, _ = compute_protocol_overlap(splits, ab_meta, set_a_crossfit=cf_meta, events_df=ev_df)
+        proto_df.to_csv(tables_dir / "split_protocols_overview.csv", index=False, encoding="utf-8-sig")
+
     print("\n=== KIỂM TRA TOÀN VẸN PHÂN CHIA (CHỐNG RÒ RỈ) ===")
     print(checks_df.to_string(index=False))
 

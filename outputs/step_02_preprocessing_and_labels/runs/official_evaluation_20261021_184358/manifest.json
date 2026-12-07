@@ -4,13 +4,13 @@
   "step_id": "step_02",
   "step_name": "Preprocessing & Labeling",
   "status": "HISTORICAL_OFFICIAL",
-  "started_at": "2026-12-07T04:49:00.689058+00:00",
-  "finished_at": "2026-12-07T04:49:00.689058+00:00",
+  "started_at": "2026-12-07T11:11:37.933578+00:00",
+  "finished_at": "2026-12-07T11:11:37.933578+00:00",
   "command_or_entrypoint": "scripts/03_preprocess.py --config configs/data.yaml",
   "exit_code": 0,
   "git": {
     "branch": "paper-test",
-    "commit_sha": "df25e266897e196787c3285647311ae393879ddc",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
@@ -113,8 +113,8 @@
       "name": "descriptive_stats.csv",
       "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/files/descriptive_stats.csv",
       "source_path": "results/tables/official/descriptive_stats.csv",
-      "size_bytes": 525,
-      "sha256": "88d606472f31f2f4789d6008e8016a3d1910de4530ef13b9160c7463f1c4b902",
+      "size_bytes": 527,
+      "sha256": "e41e5b231b0ad970fc3366446ee151e6dcf03eff39bed5cd6698559b5aa777fc",
       "file_type": "table",
       "generator": "03_preprocess.py",
       "is_by_reference": false

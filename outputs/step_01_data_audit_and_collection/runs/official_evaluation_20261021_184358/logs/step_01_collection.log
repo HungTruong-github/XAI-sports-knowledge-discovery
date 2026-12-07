@@ -1,4 +1,4 @@
-[2026-12-07T04:48:59.546673+00:00] Đã đăng ký bảng: dataset_inventory.csv
-[2026-12-07T04:48:59.555122+00:00] Đã đăng ký bảng: collection_report.csv
-[2026-12-07T04:48:59.563057+00:00] Đã đăng ký manifest nguồn gốc dữ liệu: data_provenance_manifest.json
-[2026-12-07T04:48:59.806610+00:00] Tìm thấy 760 tệp JSON trong D:\Project\XAI-sports-knowledge-discovery\data\raw\2\27
+[2026-12-07T11:11:36.605227+00:00] Đã đăng ký bảng: dataset_inventory.csv
+[2026-12-07T11:11:36.611564+00:00] Đã đăng ký bảng: collection_report.csv
+[2026-12-07T11:11:36.636763+00:00] Đã đăng ký manifest nguồn gốc dữ liệu: data_provenance_manifest.json
+[2026-12-07T11:11:36.907017+00:00] Tìm thấy 760 tệp JSON trong D:\Project\XAI-sports-knowledge-discovery\data\raw\2\27

@@ -51,3 +51,38 @@ def test_graph_index_matches_belong_to_splits(official_split_dir):
     assert (
         len(leak_matches) == 0
     ), f"Phát hiện graph thuộc match_id không nằm trong split: {leak_matches}"
+
+
+def test_dual_protocol_invariants(official_split_dir):
+    """Đảm bảo giao thức Train/Val/Test và Set A/Set B nhất quán, không còn crossfit_5fold cũ."""
+    import json
+
+    from xai_football.data.splits import compute_protocol_overlap
+
+    assert not (official_split_dir / "crossfit_5fold.json").exists()
+    ab_path = official_split_dir / "hybrid_AB_split.json"
+    cf_path = official_split_dir / "set_a_crossfit_5fold.json"
+    assert ab_path.exists() and cf_path.exists()
+
+    splits = load_match_splits(official_split_dir)
+    ab_split = json.loads(ab_path.read_text(encoding="utf-8"))
+    cf_split = json.loads(cf_path.read_text(encoding="utf-8"))
+
+    ev_path = Path("data/interim/official/events.parquet")
+    ev_df = pd.read_parquet(ev_path, columns=["match_id", "team_id"]) if ev_path.exists() else None
+    overview, checks = compute_protocol_overlap(
+        splits=splits, ab_split=ab_split, set_a_crossfit=cf_split, events_df=ev_df
+    )
+    assert all(c.status == "PASS" for c in checks), [c for c in checks if c.status != "PASS"]
+    set_a_row = overview.loc[overview["partition"] == "set_a"].iloc[0]
+    set_b_row = overview.loc[overview["partition"] == "set_b"].iloc[0]
+    assert (
+        int(set_a_row["overlap_train"]),
+        int(set_a_row["overlap_val"]),
+        int(set_a_row["overlap_test"]),
+    ) == (118, 36, 36)
+    assert (
+        int(set_b_row["overlap_train"]),
+        int(set_b_row["overlap_val"]),
+        int(set_b_row["overlap_test"]),
+    ) == (148, 21, 21)

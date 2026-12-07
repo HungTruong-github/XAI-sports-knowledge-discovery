@@ -1,7 +1,110 @@
 {
   "gate_0_status": "PASS",
+  "audited_explainers": [
+    "pg_explainer",
+    "gnn_explainer",
+    "edge_gradient",
+    "progressive_pass",
+    "last_edge",
+    "random"
+  ],
   "identical_graph_set_across_explainers_set_a": true,
   "identical_graph_set_across_explainers_set_b": true,
+  "split_protocols_audit": {
+    "checks": [
+      {
+        "name": "set_a_set_b_disjoint",
+        "value": 0,
+        "status": "PASS",
+        "note": "Set A và Set B tách biệt tuyệt đối theo trận đấu"
+      },
+      {
+        "name": "set_a_set_b_cover_all_matches",
+        "value": 0,
+        "status": "PASS",
+        "note": ""
+      },
+      {
+        "name": "set_a_crossfit_disjoint_from_set_b",
+        "value": 0,
+        "status": "PASS",
+        "note": "5-fold Cross-fitting nằm hoàn toàn trong Set A, không dính Set B"
+      },
+      {
+        "name": "set_a_set_b_all_clubs_represented",
+        "value": 0,
+        "status": "PASS",
+        "note": "Set A: 20/20 CLB [12..25 trận]; Set B: 20/20 CLB [13..26 trận]"
+      }
+    ],
+    "overview": [
+      {
+        "protocol": "Protocol 1 (RQ1/RQ2)",
+        "partition": "train",
+        "n_matches": 266,
+        "overlap_train": 266,
+        "overlap_val": 0,
+        "overlap_test": 0,
+        "overlap_set_a": 118,
+        "overlap_set_b": 148,
+        "n_clubs": 20,
+        "min_matches_per_club": 21,
+        "max_matches_per_club": 30
+      },
+      {
+        "protocol": "Protocol 1 (RQ1/RQ2)",
+        "partition": "val",
+        "n_matches": 57,
+        "overlap_train": 0,
+        "overlap_val": 57,
+        "overlap_test": 0,
+        "overlap_set_a": 36,
+        "overlap_set_b": 21,
+        "n_clubs": 20,
+        "min_matches_per_club": 3,
+        "max_matches_per_club": 8
+      },
+      {
+        "protocol": "Protocol 1 (RQ1/RQ2)",
+        "partition": "test",
+        "n_matches": 57,
+        "overlap_train": 0,
+        "overlap_val": 0,
+        "overlap_test": 57,
+        "overlap_set_a": 36,
+        "overlap_set_b": 21,
+        "n_clubs": 20,
+        "min_matches_per_club": 3,
+        "max_matches_per_club": 10
+      },
+      {
+        "protocol": "Protocol 2 (RQ3)",
+        "partition": "set_a",
+        "n_matches": 190,
+        "overlap_train": 118,
+        "overlap_val": 36,
+        "overlap_test": 36,
+        "overlap_set_a": 190,
+        "overlap_set_b": 0,
+        "n_clubs": 20,
+        "min_matches_per_club": 12,
+        "max_matches_per_club": 25
+      },
+      {
+        "protocol": "Protocol 2 (RQ3)",
+        "partition": "set_b",
+        "n_matches": 190,
+        "overlap_train": 148,
+        "overlap_val": 21,
+        "overlap_test": 21,
+        "overlap_set_a": 0,
+        "overlap_set_b": 190,
+        "n_clubs": 20,
+        "min_matches_per_club": 13,
+        "max_matches_per_club": 26
+      }
+    ]
+  },
   "checkpoints_audit": {
     "fold_1": {
       "checkpoint_sha256": "e85835f80a019061d66f8e1974e7ae38665acfc3b5214e4e84220ee023349a50",
@@ -113,6 +216,30 @@
       "set_b_player_sha256": "9fe1c61840469490bdbbeddf9feecb9005b14622a991f6f53b9810eacbc36c41",
       "passed": true
     },
+    "edge_gradient": {
+      "set_a_graphs": 5700,
+      "set_b_graphs": 5700,
+      "set_a_matches": 190,
+      "set_b_matches": 190,
+      "set_a_fold_leak_count": 0,
+      "set_b_leak_count": 0,
+      "parquet_match_leak_count": 0,
+      "set_a_player_sha256": "e2146f85ae322297adb2bad87eaaf9a3a8d69170d8fd9f25e3a96aa01e675b34",
+      "set_b_player_sha256": "5fad2a29950e8999800a97bfcf8baf97d3300865aa6bcde5a7249baad0c34b6b",
+      "passed": true
+    },
+    "progressive_pass": {
+      "set_a_graphs": 5700,
+      "set_b_graphs": 5700,
+      "set_a_matches": 190,
+      "set_b_matches": 190,
+      "set_a_fold_leak_count": 0,
+      "set_b_leak_count": 0,
+      "parquet_match_leak_count": 0,
+      "set_a_player_sha256": "e0d07fc175ccd5aaf0a4fb77fa11fe675c47e0735457b90926c8ba52bfcdece3",
+      "set_b_player_sha256": "6fb91662346ae6364a6ff0d9eb29db42c12cb2384c1a6be09819881f2ca31576",
+      "passed": true
+    },
     "last_edge": {
       "set_a_graphs": 5700,
       "set_b_graphs": 5700,
@@ -139,8 +266,8 @@
     }
   },
   "git": {
-    "branch": "paper",
-    "commit_sha": "808f86923fdd076ceac037d1ef49ef8f82457cca",
+    "branch": "paper-test",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false,
     "is_git_repo": true
   }

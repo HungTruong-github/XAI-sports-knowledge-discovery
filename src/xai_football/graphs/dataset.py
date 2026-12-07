@@ -126,7 +126,7 @@ def _label_column(data_cfg: dict[str, Any]) -> str:
     if mode != "possession_level":
         raise ValueError(
             "Bước 3 hiện chỉ hỗ trợ labeling.mode = 'possession_level' "
-            "(một possession = một đồ thị = một nhãn, báo cáo 12/09 mục 1.1)."
+            "(một possession = một đồ thị = một nhãn; Quyết định 0003)."
         )
     return "has_goal" if target == "goal" else "has_shot"
 
@@ -250,3 +250,25 @@ def load_graphs(out_dir: Path | str) -> tuple[list[Data], pd.DataFrame, dict[str
     index_df = pd.read_parquet(out_dir / "graph_index.parquet")
     names = load_json(out_dir / "feature_names.json")
     return graphs, index_df, names
+
+
+def compute_graph_size_distribution(index_df: pd.DataFrame) -> pd.DataFrame:
+    """Tính phân bố kích thước (n_nodes, n_edges) trực tiếp trên đồ thị sau cắt."""
+    if index_df.empty:
+        return pd.DataFrame(
+            columns=["n_nodes", "n_edges", "count", "pct", "n_positive", "positive_rate"]
+        )
+    grouped = (
+        index_df.groupby(["n_nodes", "n_edges"], as_index=False)
+        .agg(
+            count=("y", "count"),
+            n_positive=("y", "sum"),
+        )
+        .sort_values(["count", "n_nodes", "n_edges"], ascending=[False, True, True])
+        .reset_index(drop=True)
+    )
+    total = int(grouped["count"].sum())
+    grouped["n_positive"] = grouped["n_positive"].astype(int)
+    grouped["pct"] = (grouped["count"] / total * 100.0).round(4) if total else 0.0
+    grouped["positive_rate"] = (grouped["n_positive"] / grouped["count"]).round(4)
+    return grouped[["n_nodes", "n_edges", "count", "pct", "n_positive", "positive_rate"]]

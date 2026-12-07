@@ -17,14 +17,10 @@
   Trong đó $\text{Rank}(\cdot) \in [0, 1]$ là hàm chuẩn hóa xếp hạng theo bách phân vị (Percentile Rank theo Quyết định D14) áp dụng trên tập cầu thủ thi đấu đủ điều kiện.
 
 ### 1.2. Giao thức đánh giá A/B độc lập và Chống rò rỉ (D15, D16, D17)
-- **Tập Set A (190 trận):** Dùng để huấn luyện mô hình Expected Threat ($xT$) dạng lưới Markov $16 \times 12$ trên sân đấu $[0, 120] \times [0, 80]$, và thực hiện Grid Search tìm tham số $\alpha^*$ tối ưu trên đoạn $[0.0, 1.0]$ với bước nhảy $0.05$.
-- **Tập Set B (190 trận độc lập):** Đóng vai trò tập kiểm định mù. Cố định $\alpha^* = 0.70$ thu được từ Set A và đánh giá tương quan Spearman cũng như mức tăng giải thích biến thiên ($\Delta R^2$) với các chỉ số tham chiếu bóng đá:
-  - Expected Threat ($xT/90$).
-  - Expected Assists ($xA/90$).
-  - Đường chuyền quyết định ($Key Passes/90$).
-  - Kiến tạo thành bàn ($Assists/90$).
-- **Trích xuất Ground Truth StatsBomb:** Bổ sung việc khai thác liên kết chính thức `shot.key_pass_id` từ dữ liệu gốc của StatsBomb, bảo đảm độ chính xác 100% cho số lượng Key Passes và $xA$.
-- **Tách biệt Artifact XAI Set A và Set B:** Toàn bộ điểm XAI được phân chia thành 2 tệp artifact độc lập: `player_importance_set_a.parquet` và `player_importance_set_b.parquet` kèm manifest riêng.
+- **Tập Set A (190 trận, phân tầng theo `shot_rate`):** Dùng cho 5-fold cross-fitting nội bộ (`set_a_crossfit_5fold.json`) và `full_set_a`, huấn luyện mô hình Expected Threat ($xT$) dạng lưới Markov $16 \times 12$ trên sân đấu $[0, 120] \times [0, 80]$, đóng băng $\mu_{\text{global}}$, tìm tham số $\alpha^*$ trên lưới $[0.0, 1.0]$ (bước $0.05$) và khớp hồi quy OLS. Cả 20 câu lạc bộ hiện diện (`12..25` trận/CLB; giao với `Train/Val/Test` là `118/36/36` trận).
+- **Tập Set B (190 trận độc lập, `13..26` trận/CLB):** Đóng vai trò tập kiểm định mù cấp trận đấu (`out-of-sample in matches`; lưu ý `90,76%` cầu thủ đủ điều kiện ở Set B có xuất hiện ở Set A). Cố định $\alpha^*$ và hệ số từ Set A để đánh giá tương quan Spearman và $\Delta R^2_{\text{OOS}}$ theo `xT/90`, `xA/90`, `Key Passes/90`, `Assists/90`.
+- **Trích xuất Ground Truth StatsBomb:** Bổ sung liên kết chính thức `shot.key_pass_id` từ dữ liệu gốc StatsBomb.
+- **Tách biệt Artifact XAI Set A và Set B (`results/xai/paper_clean/<explainer>/`):** Toàn bộ 6/6 explainer sạch (`pg_explainer`, `gnn_explainer`, `edge_gradient`, `progressive_pass`, `last_edge`, `random`) đều được kiểm toán SHA-256 trong `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS`) và tổng hợp tại `results/paper/phase0_hybrid_explainer_comparison.csv` (lưu ý: `results/tables/official/hybrid_centrality_*` và phần bảng lịch sử bên dưới ghi nhận thêm đối chứng tham khảo `Legacy_380OOF_pg_explainer` trước khi vá rò rỉ Set B; số liệu sạch rò rỉ chính thức dùng `results/paper/phase0_clean/<explainer>/`).
 - **Lọc trước khi tính Percentile (D14):** Thực hiện lọc `minutes_played >= min_minutes` và loại trừ thủ môn (`exclude_goalkeepers: true`) **trước khi** tính Percentile Rank để tránh làm sai lệch phân phối bách phân vị.
 
 ---
@@ -150,27 +146,26 @@ Nguồn dữ liệu: `results/tables/official/creative_contribution_top_players.
 
 ---
 
-## 6. Danh mục Artifacts và Lệnh tái lập
+## 6. Danh mục Artifacts chuẩn sạch rò rỉ và Lệnh tái lập
 
-1. **Artifacts phân tách XAI A/B:**
-   - `results/xai/hybrid/player_importance_set_a.parquet` (190 trận Set A)
-   - `results/xai/hybrid/player_importance_set_b.parquet` (190 trận Set B)
-   - `results/xai/hybrid/manifest_set_a.json`
-   - `results/xai/hybrid/manifest_set_b.json`
+1. **Artifacts phân tách XAI A/B sạch rò rỉ (6/6 explainers):**
+   - `results/xai/paper_clean/<explainer>/set_a/player_importance_set_a.parquet` (190 trận Set A)
+   - `results/xai/paper_clean/<explainer>/set_b/player_importance_set_b.parquet` (190 trận Set B)
+   - `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS`)
 
-2. **Bảng kết quả chính thức:**
-   - `results/tables/official/hybrid_centrality_comparison.csv`
-   - `results/tables/official/hybrid_centrality_baselines_comparison.csv`
-   - `results/tables/official/hybrid_centrality_top_players.csv`
-   - `results/tables/official/ranking_sensitivity_by_minutes.csv`
-   - `results/tables/official/creative_contribution_top_players.csv`
-   - `results/tables/official/hybrid_centrality_manifest.json`
+2. **Bảng kết quả sạch rò rỉ và đối sánh đa explainer:**
+   - `results/paper/phase0_clean/<explainer>/hybrid_centrality_comparison.csv`
+   - `results/paper/phase0_clean/<explainer>/hybrid_centrality_manifest.json`
+   - `results/paper/phase0_hybrid_explainer_comparison.csv` (bảng tổng hợp so sánh cả 6/6 explainers sạch và đối chứng `Legacy_380OOF_pg_explainer`)
 
-3. **Lệnh tái lập hoàn chỉnh:**
+3. **Lệnh tái lập hoàn chỉnh (ví dụ cho `gnn_explainer`):**
    ```bash
-   # Bước 1: Tính toán và đánh giá Hybrid Centrality độc lập A/B
+   # Bước 1: Tính toán và đánh giá Hybrid Centrality độc lập A/B (mặc định dùng results/xai/paper_clean/gnn_explainer/)
    python scripts/11_run_hybrid_experiment.py
 
-   # Bước 2: Tái sinh toàn bộ 7 hình ảnh trực quan hóa
+   # Bước 2: Kiểm toán rò rỉ toàn bộ 6/6 explainers
+   python scripts/audit_phase0_leakage.py
+
+   # Bước 3: Tái sinh toàn bộ hình ảnh trực quan hóa
    python scripts/12_generate_all_figures.py
    ```

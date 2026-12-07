@@ -4,13 +4,13 @@
   "step_id": "step_01",
   "step_name": "Data Audit & Collection",
   "status": "HISTORICAL_OFFICIAL",
-  "started_at": "2026-12-07T04:49:00.040563+00:00",
-  "finished_at": "2026-12-07T04:49:00.040563+00:00",
+  "started_at": "2026-12-07T11:11:37.236436+00:00",
+  "finished_at": "2026-12-07T11:11:37.236436+00:00",
   "command_or_entrypoint": "scripts/00_audit_data.py --config configs/data.yaml",
   "exit_code": 0,
   "git": {
     "branch": "paper-test",
-    "commit_sha": "df25e266897e196787c3285647311ae393879ddc",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
@@ -60,7 +60,7 @@
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/files/data_provenance_manifest.json",
       "source_path": "results/metadata/official/data_provenance_manifest.json",
       "size_bytes": 325689,
-      "sha256": "2ce9ae17c0f11306d2a94234624084255659c685d5539603a03a0a2f28e24bff",
+      "sha256": "df675c7424f5fac5a922f448d5f8288f8aeac69e35fd60f70b6ca3aa249b3270",
       "file_type": "manifest",
       "generator": "01_download_data.py",
       "is_by_reference": false
@@ -110,7 +110,7 @@
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/logs/step_01_collection.log",
       "source_path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/logs/step_01_collection.log",
       "size_bytes": 407,
-      "sha256": "768af757165c05bf9a30436b4c1a0e3c7bc79be4c1b89e1255eab15978529c88",
+      "sha256": "d03b233ba15e40a4c3c6ab08510f3ca6d33676a49818a4f90fffae4193e1323f",
       "file_type": "log",
       "generator": "step_01",
       "is_by_reference": false

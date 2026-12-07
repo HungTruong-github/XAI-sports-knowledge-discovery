@@ -17,6 +17,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from xai_football.data.splits import compute_protocol_overlap, load_match_splits
 from xai_football.utils.io import save_atomic_csv, save_atomic_json
 from xai_football.utils.logging import get_logger
 from xai_football.utils.provenance import compute_file_sha256, get_git_info
@@ -35,7 +36,14 @@ def main() -> int:
     parser.add_argument(
         "--explainers",
         nargs="+",
-        default=["pg_explainer", "gnn_explainer", "last_edge", "random"],
+        default=[
+            "pg_explainer",
+            "gnn_explainer",
+            "edge_gradient",
+            "progressive_pass",
+            "last_edge",
+            "random",
+        ],
     )
     args = parser.parse_args()
 
@@ -209,13 +217,43 @@ def main() -> int:
             "oos_delta_r2_ci95": str(ols.get("ci_95_bootstrap")),
         })
 
+    # Đối chiếu chéo giữa hai giao thức Train/Val/Test và Set A/B + hiện diện CLB
+    tvt_splits = load_match_splits("data/splits")
+    set_a_cf_path = Path("data/splits/set_a_crossfit_5fold.json")
+    set_a_cf_meta = (
+        json.loads(set_a_cf_path.read_text(encoding="utf-8")) if set_a_cf_path.exists() else None
+    )
+    events_path = Path("data/interim/official/events.parquet")
+    events_df = (
+        pd.read_parquet(events_path, columns=["match_id", "team_id"])
+        if events_path.exists()
+        else None
+    )
+    proto_df, proto_checks = compute_protocol_overlap(
+        splits=tvt_splits,
+        ab_split=ab_data,
+        set_a_crossfit=set_a_cf_meta,
+        events_df=events_df,
+    )
+    proto_audit_summary: dict[str, Any] = {
+        "checks": [
+            {"name": c.check, "value": c.value, "status": c.status, "note": c.note}
+            for c in proto_checks
+        ],
+        "overview": proto_df.to_dict(orient="records"),
+    }
+    if any(c.status == "FAIL" for c in proto_checks):
+        all_checks_passed = False
+
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     report = {
         "gate_0_status": "PASS" if all_checks_passed else "FAIL",
+        "audited_explainers": list(args.explainers),
         "identical_graph_set_across_explainers_set_a": same_graphs_a,
         "identical_graph_set_across_explainers_set_b": same_graphs_b,
+        "split_protocols_audit": proto_audit_summary,
         "checkpoints_audit": ckpt_audit,
         "xai_extraction_audit": xai_audit,
         "git": get_git_info(),

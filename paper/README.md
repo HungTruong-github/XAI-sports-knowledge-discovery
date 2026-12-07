@@ -10,7 +10,7 @@ Bản thảo tiếng Anh, viết lại từ ba tài liệu trong `docs/research/
 |---|---|
 | `main.tex` | Thân bài (article, natbib). Không có bảng số nào gõ tay. |
 | `references.bib` | 53 tài liệu tham khảo, tất cả đều được trích trong bài. |
-| `make_tables.py` | Sinh `tables/*.tex` trực tiếp từ CSV/JSON trong `results/`. |
+| `make_tables.py` | Sinh `tables/*.tex` trực tiếp từ CSV/JSON trong `results/` (17 bảng). |
 | `make_figures.py` | Sinh `figures/fig1…fig6` (PDF + PNG 300 dpi) từ CSV trong `results/`. |
 | `check_manuscript.py` | Kiểm tra tĩnh: ngoặc, môi trường, `\ref`/`\label`, khóa trích dẫn, tệp `\input`/hình, và đối chiếu mọi con số trong thân bài với `results/`. |
 
@@ -43,4 +43,5 @@ Bản thảo theo số liệu Phase 0/1 (`results/paper/`), nên **kết luận 
 - PGExplainer "qua" cổng fidelity trong lần chạy mới nhưng 71% mặt nạ bão hòa về 0 (100% trên Set B).
 - Bảng dữ liệu dùng số trực tiếp từ báo cáo pipeline (`results/tables/{official,cross_league_laliga}/data_pipeline_summary.csv`, `graph_build_report.csv`, `preprocessing_impact_summary.csv` — 6.153 đồ thị dương EPL = 13,66%; 5.670 đồ thị dương La Liga = 12,20%), khớp SHA-256 trong `results/metadata/official/data_provenance_manifest.json`.
 
-Các thí nghiệm trong kế hoạch **chưa chạy** (graph structure ablation, so sánh với PageRank/simple hybrid, kiểm chứng chiến thuật độc lập, XAI học được trên La Liga) được ghi rõ ở Mục 7 của bài và **không** có tuyên bố nào dựa trên chúng.
+- Báo cáo chia dữ liệu song song hai giao thức (`266/57/57` cho RQ1/RQ2 và `Set A/B 190/190` + `set_a_crossfit_5fold` cho RQ3) cùng kiểm toán rò rỉ đủ 6 explainer nằm trong `results/tables/official/split_protocols_*.csv` và `results/paper/leakage_audit_report.json`.
+- Thí nghiệm graph structure ablation và sensitivity (`scripts/06e_graph_ablation.py`, 5 seeds, paired cluster bootstrap 10.000 lần) đã hoàn tất và được đưa vào Mục 5.1 (`tab_graph_ablation`) cùng Phụ lục (`tab_graph_sensitivity`). Các thí nghiệm còn chưa chạy (so sánh với PageRank/simple hybrid, kiểm chứng chiến thuật độc lập, XAI học được trên La Liga) được ghi rõ ở Mục 7 của bài và **không** có tuyên bố nào dựa trên chúng.

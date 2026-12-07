@@ -34,10 +34,11 @@ $$\text{HybridCentrality}(v) = \alpha \cdot \text{Centrality}_{\text{norm}}(v) +
 - Ngưỡng lọc cỡ mẫu tối thiểu: $n_v \ge 30$ pha bóng được giải thích.
 - Bổ sung biến thể triệt tiêu loại bỏ cạnh cuối cùng (last-edge ablation) để kiểm tra tính độc lập với đường chuyền dọn cỗ.
 
-### 4. Thiết kế thực nghiệm và Chia tập A/B (D15)
-- Chia 380 trận thành 2 nửa rời nhau: Tập A (190 trận) và Tập B (190 trận) bằng seed ngẫu nhiên 42, bảo đảm mỗi câu lạc bộ đều xuất hiện cân bằng ở cả hai nửa.
-- Tập A: chỉ dùng để huấn luyện mô hình $xT$ và tìm kiếm siêu tham số $\alpha$.
-- Tập B: dùng độc lập hoàn toàn để kiểm chứng, tính $\Delta R^2$ và đánh giá đối sánh.
+### 4. Thiết kế thực nghiệm và Giao thức hai tầng A/B (D15)
+- **Tách biệt với phân chia dự đoán RQ1/RQ2:** Ngoài phân chia chính `Train/Val/Test` (`266 / 57 / 57` trận, `70/15/15`) dùng cho huấn luyện và đánh giá dự đoán (RQ1) + XAI cục bộ (RQ2), bài toán đánh giá cầu thủ cả mùa (RQ3) sử dụng giao thức hai nửa trận đấu rời nhau (`data/splits/hybrid_AB_split.json`):
+  - **Tập A (190 trận):** Phân tầng theo 5 nhóm quantile tỉ lệ cú sút ở cấp trận (`seed=42`); bao phủ đủ **20/20 câu lạc bộ** (mỗi CLB xuất hiện từ `12` đến `25` trận; giao với `Train/Val/Test` tương ứng `118 / 36 / 36` trận). Dùng **duy nhất** cho huấn luyện 5-fold cross-fitting nội bộ (`data/splits/set_a_crossfit_5fold.json`), mô hình `full_set_a`, huấn luyện PGExplainer, ước lượng mô hình $xT$, đóng băng $\mu_{\text{global}}$, tìm $\alpha^*$, và khớp hồi quy OLS.
+  - **Tập B (190 trận độc lập):** Bao phủ đủ **20/20 câu lạc bộ** (`13` đến `26` trận/CLB; giao với `Train/Val/Test` tương ứng `148 / 21 / 21` trận). Hoàn toàn không tham gia bất kỳ bước chọn $\alpha$, chọn phương pháp hay khớp tham số nào; chỉ dùng để đánh giá mù out-of-sample (Spearman $\rho$, $\Delta R^2_{\text{OOS}}$).
+- **Giới hạn mức cầu thủ:** Do chia ở cấp trận trong cùng một mùa giải, `90,76%` cầu thủ đủ điều kiện ở Tập B (`285/314`) cũng xuất hiện ở Tập A; do đó giao thức này là **out-of-sample ở cấp trận đấu (match-disjoint)**, không phải out-of-sample hoàn toàn theo cá nhân cầu thủ. Toàn bộ bằng chứng kiểm toán cho cả 6/6 explainer sạch lưu tại `results/paper/leakage_audit_report.json`.
 
 ### 5. Cổng chất lượng giải thích (D17)
 - Một thuật toán XAI chỉ được coi là đạt yêu cầu nguồn cho Hybrid Centrality nếu chênh lệch $(\text{Fidelity}^+ - \text{Fidelity}^-)$ so với explainer ngẫu nhiên (RandomExplainer) có khoảng tin cậy 95% bootstrap theo trận nằm hoàn toàn trên 0.
