@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from xai_football.data.clean import compute_preprocessing_impact_summary  # noqa: E402
 from xai_football.data.validation import (  # noqa: E402
     CheckResult,
     has_critical_failure,
@@ -230,6 +231,13 @@ def main() -> int:
 
     report_df = pd.DataFrame([report.as_row()])
     report_df.to_csv(tables_dir / "graph_build_report.csv", index=False, encoding="utf-8-sig")
+    try:
+        impact_df = compute_preprocessing_impact_summary(interim_dir, processed_dir, tables_dir)
+        impact_df.to_csv(
+            tables_dir / "preprocessing_impact_summary.csv", index=False, encoding="utf-8-sig"
+        )
+    except Exception as exc:  # noqa: BLE001 — không chặn bước dựng đồ thị nếu thiếu bảng phụ
+        logger.warning("Không thể xuất preprocessing_impact_summary.csv: %s", exc)
     print("\n=== GRAPH BUILD REPORT ===")
     for k, v in report.as_row().items():
         print(f"  {k}: {v}")

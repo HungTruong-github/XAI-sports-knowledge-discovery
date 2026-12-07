@@ -23,21 +23,18 @@ edges:
     angle: true             # mã hóa sin/cos để tránh gián đoạn tại ±pi
     pass_type: true         # độ cao đường chuyền: Ground / Low / High (one-hot)
     timestamp: true         # thứ tự trong possession (0..1) + số giây từ đường chuyền đầu
-  # Xử lý khi có nhiều đường chuyền giữa cùng cặp cầu thủ (mục 3.2)
+  # Xử lý khi có nhiều đường chuyền giữa cùng cặp cầu thủ (Quyết định 0003)
   #   keep_multi_edge: mỗi đường chuyền là một cạnh riêng — XAI chấm điểm được
   #                    từng đường chuyền cụ thể; GCN cộng dồn cạnh trùng nên
   #                    tương đương cạnh có trọng số.
-  # ĐỀ XUẤT TẠM THỜI — chờ GV xác nhận.
   multi_edge_strategy: "keep_multi_edge"
 
-# Chỉ giữ đường chuyền xảy ra TRƯỚC cú sút đầu tiên (so theo event index).
-# Không cắt thì đồ thị chứa diễn biến sau cú sút -> rò rỉ nhãn.
-# ĐỀ XUẤT TẠM THỜI — chờ GV xác nhận.
+# Chỉ giữ đường chuyền xảy ra TRƯỚC cú sút đầu tiên (so theo event index)
+# để ngăn chặn hoàn toàn rò rỉ nhãn hậu-sút (Quyết định 0001 / 0003).
 truncate_at_first_shot: true
 
-# Danh sách play pattern được giữ. null = giữ tất cả.
-# Ví dụ chỉ open-play: ["Regular Play", "From Counter", "From Keeper", ...]
-# QUYẾT ĐỊNH PHẠM VI OPEN-PLAY CHƯA CHỐT.
+# Phạm vi play pattern: null = giữ toàn bộ 9 loại hình tái khởi động bóng
+# (gồm open-play lẫn set-piece đạt >= 2 đường chuyền trước cú sút).
 play_patterns_keep: null
 
 optional:

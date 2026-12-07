@@ -43,18 +43,18 @@ Thay vì gộp dữ liệu hai giải để huấn luyện chung (vốn chỉ l�
 
 ## 2. Dữ Liệu Thực Nghiệm La Liga 2015/2016
 
-Toàn bộ dữ liệu được tải từ **StatsBomb Open Data** qua module tự động hóa `scripts/13_download_cross_league_laliga.py` và tiền xử lý qua `scripts/03_preprocess.py`, `scripts/04_build_graphs.py`:
+Toàn bộ dữ liệu được tải từ **StatsBomb Open Data** qua `scripts/01_download_data.py` (`configs/data.yaml` cho EPL và `configs/data_cross_league_laliga.yaml --workers 4` cho La Liga), đồng bộ checksum vào `results/metadata/official/data_provenance_manifest.json` và tiền xử lý qua `scripts/03_preprocess.py`, `scripts/04_build_graphs.py`:
 
 | Tiêu chí | Premier League 2015/16 (Source) | La Liga 2015/16 (Target) | Ghi chú so sánh |
 | :--- | :---: | :---: | :--- |
 | **Số trận đấu hợp lệ** | 380 | 380 | Toàn bộ mùa giải chính thức |
-| **Tổng số sự kiện thô** | 1.258.423 | 1.295.354 | Tương đương về dung lượng |
-| **Số chuỗi sở hữu bóng (Possessions)** | 45.365 | 46.720 | La Liga có nhiều possession ngắn hơn |
-| **Số lượng đồ thị tạo lập** | 45.047 | 46.480 | Đồ thị có $\ge 1$ đường chuyền hợp lệ |
-| **Số đồ thị có cú sút ($y = 1$)** | 5.612 (12.46%) | 5.670 (12.20%) | Tỷ lệ nhãn shot cực kỳ cân bằng giữa 2 giải |
-| **Tổng số nút (Nodes) / Cạnh (Edges)** | 218.490 / 244.135 | 223.863 / 250.401 | Cấu trúc đồ thị quy mô tương đồng |
-| **Số cầu thủ / Số đội bóng** | 525 / 20 | 538 / 20 | Đầy đủ 20 câu lạc bộ Tây Ban Nha |
-| **Ground Truth Tham chiếu** | Lineups + Events | Lineups + Events | Cào trực tiếp minutes, xT, xA, key passes |
+| **Tổng số sự kiện thô** | 1.313.773 | 1.295.354 | Tương đương về quy mô sự kiện |
+| **Số chuỗi sở hữu bóng sạch (Step 2)** | 45.365 | 46.720 | La Liga có nhiều possession ngắn hơn |
+| **Số lượng đồ thị sau cắt hậu-sút (Step 3)** | 45.047 | 46.480 | Đồ thị có $\ge 2$ đường chuyền hợp lệ |
+| **Số đồ thị có cú sút ($y = 1$)** | 6.153 (13.66%) | 5.670 (12.20%) | Tỉ lệ nhãn dương ổn định giữa 2 giải |
+| **Tổng số nút (Nodes) / Cạnh (Edges)** | 220.591 / 255.882 | 223.863 / 250.401 | Cấu trúc đồ thị quy mô tương đồng |
+| **Số cầu thủ / Số đội bóng** | 525 / 20 | 538 / 20 | Đầy đủ 20 câu lạc bộ mỗi giải |
+| **Ground Truth Tham chiếu** | Lineups + Events | Lineups + Events | Trích trực tiếp minutes, xT, xA, key passes |
 
 ---
 
@@ -170,7 +170,7 @@ Bảng xếp hạng Top 15 cầu thủ La Liga được mô hình MPNN huấn lu
 2. **Khẳng định Giá trị Khoa học của Hybrid Centrality:**
    - Việc chỉ số Hybrid Centrality duy trì tương quan dương vững chắc với các chỉ số tham chiếu khách quan ($xT, xA, KP, A$) và gia tăng $\Delta R^2$ từ $+4.7\%$ đến $+32.7\%$ trên một giải đấu hoàn toàn mới mà không cần tinh chỉnh lại siêu tham số ($\alpha^* = 0.70$ đóng băng) là bằng chứng không thể bác bỏ về tính hữu dụng của phương pháp luận này.
 3. **Mã nguồn, Dữ liệu và Tạo phẩm (Artifacts) Hoàn chỉnh:**
-   - Script tự động hóa độc lập: `scripts/13_download_cross_league_laliga.py`, `scripts/14_evaluate_cross_league_laliga.py`, `scripts/15_plot_cross_league.py`.
+   - Script thực thi chuẩn hóa: `scripts/01_download_data.py`, `scripts/03_preprocess.py`, `scripts/04_build_graphs.py`, `scripts/14_evaluate_cross_league_laliga.py`, `scripts/15_plot_cross_league.py`, `scripts/16_evaluate_cross_league_all_seeds.py`.
    - Toàn bộ kết quả bảng biểu: `results/cross_league/model_transfer_metrics.csv`, `xai_transfer_metrics.csv`, `hybrid_centrality_metrics.csv`, `hybrid_centrality_top_players.csv`, `cross_league_manifest.json`.
    - Bộ hình ảnh trực quan chất lượng xuất bản: `results/figures/12_cross_league_performance_degradation.svg`, `results/figures/13_cross_league_laliga_top_players.svg`.
    - Unit tests độc lập bảo đảm tính toàn vẹn: `tests/test_cross_league.py` (5/5 PASS, 100%).

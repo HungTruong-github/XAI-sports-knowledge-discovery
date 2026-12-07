@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
 
+from xai_football.data.collect import get_dataset_checksum_summary  # noqa: E402
 from xai_football.data.splits import load_match_splits  # noqa: E402
 from xai_football.graphs.dataset import load_graphs  # noqa: E402
 from xai_football.modeling.baselines import (  # noqa: E402
@@ -455,7 +456,8 @@ def main() -> int:
         "model_name": model_name,
         "model_checkpoint": str(ckpt_path),
         "model_checkpoint_sha256": ckpt_sha,
-        "decision_0001_status": "provisional (possession-level shot classification)",
+        "dataset_provenance": get_dataset_checksum_summary(run_name),
+        "decision_0001_status": "Approved — Decision 0001 (possession-level shot classification)",
         "explainers": explainers_to_run,
         "n_graphs_explained": len(selected_graphs),
         "n_pos_graphs": int(sum(1 for g in selected_graphs if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 1)),

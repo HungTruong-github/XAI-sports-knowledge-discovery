@@ -9,6 +9,7 @@ tránh đưa nhiễu vào đồ thị (`configs/data.yaml` → `impute_coordinat
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from ..utils.logging import get_logger
@@ -203,7 +204,7 @@ def normalize_attack_direction(
     ro cảnh báo: mô hình vẫn học được, chỉ là học sai không gian.
 
     `force_flip=True` chỉ nên bật cho nguồn dữ liệu đã xác minh là chưa chuẩn
-    hóa (ví dụ Wyscout), và phải ghi lại trong biên bản quyết định.
+    hóa hướng tấn công, và phải ghi rõ trong cấu hình.
     """
     suspicious = [
         p
@@ -300,3 +301,117 @@ def attack_direction_diagnostic(possessions: list[Possession]) -> dict[str, floa
         "mean_end_x_other_possessions": round(mean_other, 2),
         "gap": round(mean_shot - mean_other, 2),
     }
+
+
+def compute_preprocessing_impact_summary(
+    interim_dir: Path | str,
+    processed_dir: Path | str,
+    tables_dir: Path | str,
+) -> Any:
+    """Tính bảng định lượng tác động của Bước 2 (làm sạch, gán nhãn) & Bước 3 (cắt hậu-sút).
+
+    Kết hợp dữ liệu `events.parquet`, `possessions.parquet`, `graph_index.parquet`,
+    `cleaning_report.csv` và `graph_build_report.csv` để báo cáo rõ:
+      - Độ hụt mẫu dương qua từng bộ lọc (8.947 -> 6.471 -> 6.153 trên EPL).
+      - So sánh tỷ lệ lớp dương giữa nhãn `shot` (chính thức) với `goal` và `shot_xg >= 0.15/0.20`.
+      - Quy mô sự kiện thô (`Carry`, `Dribble`, `Pass`) so với đồ thị chuyền bóng thuần túy.
+    """
+    import pandas as pd
+
+    interim = Path(interim_dir)
+    processed = Path(processed_dir)
+    tables = Path(tables_dir)
+
+    ev = pd.read_parquet(
+        interim / "events.parquet",
+        columns=[
+            "match_id",
+            "possession_id",
+            "team_id",
+            "possession_team_id",
+            "event_type",
+            "pass_outcome",
+            "shot_outcome",
+            "shot_xg",
+        ],
+    )
+    poss = pd.read_parquet(interim / "possessions.parquet")
+    idx = pd.read_parquet(processed / "graph_index.parquet")
+    clean_rep = pd.read_csv(tables / "cleaning_report.csv")
+    graph_rep = pd.read_csv(tables / "graph_build_report.csv")
+
+    kept_keys = set(zip(idx["match_id"].astype(int), idx["possession_id"].astype(int)))
+    poss_keys = list(zip(poss["match_id"].astype(int), poss["possession_id"].astype(int)))
+    poss["is_kept_graph"] = [k in kept_keys for k in poss_keys]
+
+    kept_poss = poss[poss["is_kept_graph"]]
+    dropped_trunc = poss[poss["has_shot"] & (~poss["is_kept_graph"])]
+    pp_dropped = dropped_trunc["play_pattern"].value_counts().to_dict()
+
+    own_shots = ev[
+        (ev["event_type"] == "Shot") & (ev["team_id"] == ev["possession_team_id"])
+    ].copy()
+    own_shots["poss_key"] = list(
+        zip(own_shots["match_id"].astype(int), own_shots["possession_id"].fillna(-1).astype(int))
+    )
+    kept_shots = own_shots[own_shots["poss_key"].isin(kept_keys)]
+    poss_max_xg = kept_shots.groupby("poss_key")["shot_xg"].max()
+
+    n_graphs = int(len(idx))
+    n_positive_graphs = int(idx["y"].sum())
+    n_goal_step2 = int(poss["has_goal"].sum())
+    n_goal_step3 = int(kept_poss["has_goal"].sum())
+    n_xg15 = int((poss_max_xg >= 0.15).sum())
+    n_xg20 = int((poss_max_xg >= 0.20).sum())
+
+    goal_shots = kept_shots[kept_shots["shot_outcome"] == "Goal"]
+
+    n_passes_raw = int((ev["event_type"] == "Pass").sum())
+    n_passes_complete_raw = int(
+        (
+            (ev["event_type"] == "Pass")
+            & (ev["pass_outcome"].isna() | (ev["pass_outcome"] == "Complete"))
+        ).sum()
+    )
+
+    row = {
+        "raw_json_files": 2 * int(poss["match_id"].nunique()),
+        "events_total": int(len(ev)),
+        "passes_raw": n_passes_raw,
+        "passes_complete_raw": n_passes_complete_raw,
+        "carry_events_raw": int((ev["event_type"] == "Carry").sum()),
+        "dribble_events_raw": int((ev["event_type"] == "Dribble").sum()),
+        "raw_possessions": int(clean_rep["possessions_input"].iloc[0]),
+        "raw_shot_possessions": int(clean_rep["shot_possessions_input"].iloc[0]),
+        "step2_clean_possessions": int(len(poss)),
+        "step2_shot_possessions": int(poss["has_shot"].sum()),
+        "step2_shot_rate_pct": (
+            round(100.0 * float(poss["has_shot"].mean()), 2) if len(poss) else 0.0
+        ),
+        "step2_goal_possessions": n_goal_step2,
+        "step2_goal_rate_pct": round(100.0 * n_goal_step2 / len(poss), 2) if len(poss) else 0.0,
+        "step3_passes_removed_by_truncation": int(
+            graph_rep["passes_removed_by_truncation"].iloc[0]
+        ),
+        "step3_shot_dropped_by_truncation": int(len(dropped_trunc)),
+        "step3_goal_dropped_by_truncation": int(n_goal_step2 - n_goal_step3),
+        "step3_dropped_from_corner": int(pp_dropped.get("From Corner", 0)),
+        "step3_dropped_from_free_kick": int(pp_dropped.get("From Free Kick", 0)),
+        "step3_dropped_regular_play": int(pp_dropped.get("Regular Play", 0)),
+        "step3_dropped_from_throw_in": int(pp_dropped.get("From Throw In", 0)),
+        "step3_dropped_from_counter": int(pp_dropped.get("From Counter", 0)),
+        "step3_dropped_from_goal_kick": int(pp_dropped.get("From Goal Kick", 0)),
+        "step3_dropped_other": int(pp_dropped.get("Other", 0)),
+        "graphs_output": n_graphs,
+        "positive_graphs": n_positive_graphs,
+        "positive_rate_pct": round(100.0 * n_positive_graphs / n_graphs, 2) if n_graphs else 0.0,
+        "goal_graphs": n_goal_step3,
+        "goal_rate_pct": round(100.0 * n_goal_step3 / n_graphs, 2) if n_graphs else 0.0,
+        "xg_ge_015_graphs": n_xg15,
+        "xg_ge_015_rate_pct": round(100.0 * n_xg15 / n_graphs, 2) if n_graphs else 0.0,
+        "xg_ge_020_graphs": n_xg20,
+        "xg_ge_020_rate_pct": round(100.0 * n_xg20 / n_graphs, 2) if n_graphs else 0.0,
+        "mean_shot_xg_kept": round(float(kept_shots["shot_xg"].dropna().mean()), 4),
+        "mean_goal_xg_kept": round(float(goal_shots["shot_xg"].dropna().mean()), 4),
+    }
+    return pd.DataFrame([row])

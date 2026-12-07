@@ -8,7 +8,9 @@ cấu hình mà không sửa code, và mỗi lần chạy đều lưu lại đư
 
 | File | Bước | Nội dung |
 |---|---|---|
-| `data.yaml` | 1-2 | Nguồn dữ liệu, lọc event, làm sạch, **quy tắc gán nhãn** |
+| `data.yaml` | 1-2 | Nguồn dữ liệu EPL 2015/16, làm sạch, **quy tắc gán nhãn chính thức** |
+| `data_cross_league_laliga.yaml` | 1-2, 11 | Nguồn dữ liệu kiểm thử chéo giải La Liga 2015/16 |
+| `data_pilot.yaml` | 1-2 | Cấu hình smoke test 5 trận (development) |
 | `graph.yaml` | 3 | Định nghĩa node/edge và đặc trưng của đồ thị possession |
 | `split.yaml` | 4 | Chia train/val/test theo trận, tỉ lệ, seed |
 | `train.yaml` | 5 | Optimizer, loss, early stopping — **dùng chung cho mọi backbone** |
@@ -28,7 +30,7 @@ cấu hình huấn luyện khác nhau thì không thể kết luận chênh lệ
 
 Toàn bộ các quyết định nghiên cứu then chốt đã được chốt và phản ánh đầy đủ trong cấu hình (xem `docs/decisions/`):
 
-- `data.yaml → labeling`: Đã chốt theo [Quyết định 0001](../docs/decisions/0001-quy-tac-gan-nhan.md) (bài toán phân loại nhị phân cấp possession, nhãn cú sút `shot`, tỷ lệ dương 14,26%).
+- `data.yaml → labeling`: Đã chốt theo [Quyết định 0001](../docs/decisions/0001-quy-tac-gan-nhan.md) (bài toán phân loại nhị phân cấp possession, nhãn cú sút `has_shot`: 14,26% trước cắt hậu-sút và **13,66%** trên 45.047 đồ thị sau cắt).
 - `hybrid_centrality.yaml → combination`: Đã chốt theo [Quyết định 0002](../docs/decisions/0002-cong-thuc-hybrid-centrality.md) (chuẩn hóa Percentile Rank, tham số tối ưu $\alpha^* = 0.65$ từ Set A có ràng buộc độ tin cậy chia đôi).
 - `configs/model/mpnn.yaml`: Duy trì MPNN Mean Pooling nguyên bản làm backbone chính thức theo [Quyết định 0005](../docs/decisions/0005-readout-mpnn.md) (quy tắc D4).
 - `configs/xai.yaml`: Chốt cấu hình XAI, Gate D17 và Cross-fitting theo [Quyết định 0006](../docs/decisions/0006-giao-thuc-xai.md).

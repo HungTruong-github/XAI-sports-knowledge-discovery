@@ -1,10 +1,10 @@
 {
   "repository": "HungTruong-github/XAI-sports-knowledge-discovery",
-  "branch": "feature/08-xai-completion",
-  "commit_sha": "7192e5f0dc9448985bf76dc038b4662d7cca622b",
-  "audit_timestamp": "2026-11-07T17:39:52.823515+00:00",
+  "branch": "paper-test",
+  "commit_sha": "df25e266897e196787c3285647311ae393879ddc",
+  "audit_timestamp": "2026-12-07T04:51:51.019311+00:00",
   "environment": {
-    "os": "Windows-11-10.0.26200-SP0",
+    "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
     "architecture": "AMD64",
     "packages": {
@@ -18,6 +18,7 @@
       "seaborn": "0.13.2",
       "yaml": "6.0.3",
       "nbformat": "5.11.1",
+      "statsbombpy": "1.22.0",
       "shap": "0.52.0",
       "xgboost": "3.4.1",
       "lightgbm": "4.7.0"
@@ -25,17 +26,18 @@
     "cuda_available": false,
     "cuda_device_name": "CPU only",
     "git": {
-      "branch": "feature/08-xai-completion",
-      "commit_sha": "7192e5f0dc9448985bf76dc038b4662d7cca622b",
+      "branch": "paper-test",
+      "commit_sha": "df25e266897e196787c3285647311ae393879ddc",
       "clean_working_tree": false,
       "is_git_repo": true
     },
     "requirements_lock_sha256": "8985ff320b5e903f4e0a71593f214cc9888edcabca68add06e6bca44603479fd"
   },
   "config_hashes": {
-    "configs/data.yaml": "4f71e0683123038e77d343fcba30bb58bd42497f3e1da9218ad11ea263785d2b",
-    "configs/data_pilot.yaml": "9f6df979afff6b8d160ac6a7620151aecbf8eba822d1796f1eabf08bd0fb0704",
-    "configs/graph.yaml": "068a38cdda6b0f8e349eb88f93d34ae3fb5b0976787020b47109ac78212ac0ba",
+    "configs/data.yaml": "f95d7afde4ef995f66c926afdfe5813e89683831cbc2007492609b6a4dd05aa0",
+    "configs/data_cross_league_laliga.yaml": "6cd31040c59eaa5346d5922426bd65ec1688250b5a0f7f6f6d47d8a5caa7143d",
+    "configs/data_pilot.yaml": "be2a461535237ef2f2f5c61b954d4d85923580820036ed2a797c7260a5e872df",
+    "configs/graph.yaml": "90f60623892cfaea5863c04f125d4f6fa51b98763353e75c453b53744dda76b5",
     "configs/hybrid_centrality.yaml": "c968ebf0967a4fb1481aef199024f7189ac371584ba766226276cbce244fac17",
     "configs/model/baseline_tabular.yaml": "497f740384feb5a4b97ab16903e37b46514c08a912be29a01c9cc22a2571a1fc",
     "configs/model/gatv2.yaml": "eefff6218b25c1643229b98d68df87d2a39a6460fb201e881f8d3fcd045036ad",
@@ -49,7 +51,7 @@
     "configs/train.yaml": "a22475773b83a12ea7c414b76b418761cdfea2588518385fe9075728c6948d10",
     "configs/xai.yaml": "9648dff0fab91738f0338d73cdce7c9584d5b6c2d7dfc133a032ce197ed734a3"
   },
-  "dataset_fingerprint": "9808330442d6f158233a5534e3adf50f27b97dc86d21c5b3a6d6d75b9f177fac",
+  "dataset_fingerprint": "19d7143710c6aa9db4a16b69bb60775e205258b529865b1aa687f4c0e566d7b5",
   "split_fingerprint": "6774bd48cedb8ad039062acd87d1a73c7a5327127d9ce4d2e137a0110a333ca9",
   "steps": [
     {
@@ -169,31 +171,31 @@
         "requirements.lock.txt"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:00.149593+00:00"
+      "timestamp": "2026-12-07T04:50:00.743413+00:00"
     },
     {
       "name": "config_hashes_posix_compatible",
       "step": 0,
       "status": "PASS",
-      "details": "Đã hash 15 configs bằng định dạng POSIX",
+      "details": "Đã hash 16 configs bằng định dạng POSIX",
       "expected": true,
       "observed": true,
       "evidence_paths": [
         "configs"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:00.149593+00:00"
+      "timestamp": "2026-12-07T04:50:00.743413+00:00"
     },
     {
       "name": "git_provenance_recorded",
       "step": 0,
       "status": "PASS",
-      "details": "Branch: feature/08-xai-completion | Commit: 7192e5f0",
+      "details": "Branch: paper-test | Commit: df25e266",
       "expected": true,
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:00.149593+00:00"
+      "timestamp": "2026-12-07T04:50:00.743413+00:00"
     },
     {
       "name": "git_clean_working_tree_verified",
@@ -204,7 +206,7 @@
       "observed": false,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:00.149593+00:00"
+      "timestamp": "2026-12-07T04:50:00.743413+00:00"
     },
     {
       "name": "collection_summary_tables_exist",
@@ -218,7 +220,20 @@
         "results/tables/official/dataset_inventory.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:00.150594+00:00"
+      "timestamp": "2026-12-07T04:50:00.745521+00:00"
+    },
+    {
+      "name": "data_provenance_manifest_verified",
+      "step": 1,
+      "status": "PASS",
+      "details": "Đã kiểm tra 28 checksum (vắng cục bộ: 0, sai lệch: 0)",
+      "expected": "PASS",
+      "observed": "PASS",
+      "evidence_paths": [
+        "results/metadata/official/data_provenance_manifest.json"
+      ],
+      "command_or_source": "audit_steps_0_6",
+      "timestamp": "2026-12-07T04:50:13.134867+00:00"
     },
     {
       "name": "raw_match_and_lineup_counts_verified",
@@ -231,7 +246,7 @@
         "data/raw/2/27"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:00.163593+00:00"
+      "timestamp": "2026-12-07T04:50:13.218146+00:00"
     },
     {
       "name": "raw_event_count_matches_report",
@@ -244,7 +259,7 @@
         "results/tables/official/collection_report.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.399830+00:00"
+      "timestamp": "2026-12-07T04:50:57.325118+00:00"
     },
     {
       "name": "preprocessing_summary_tables_exist",
@@ -258,7 +273,7 @@
         "results/tables/official/sanity_checks.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.399830+00:00"
+      "timestamp": "2026-12-07T04:50:57.329687+00:00"
     },
     {
       "name": "sanity_checks_all_pass",
@@ -271,7 +286,7 @@
         "results/tables/official/sanity_checks.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.403733+00:00"
+      "timestamp": "2026-12-07T04:50:57.386567+00:00"
     },
     {
       "name": "clean_possessions_count_verified",
@@ -284,7 +299,7 @@
         "data/interim/official/possessions.parquet"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.560890+00:00"
+      "timestamp": "2026-12-07T04:50:57.845617+00:00"
     },
     {
       "name": "possession_unique_keys_verified",
@@ -297,7 +312,7 @@
         "data/interim/official/possessions.parquet"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.564902+00:00"
+      "timestamp": "2026-12-07T04:50:57.867823+00:00"
     },
     {
       "name": "min_passes_filter_verified",
@@ -308,7 +323,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.564902+00:00"
+      "timestamp": "2026-12-07T04:50:57.869808+00:00"
     },
     {
       "name": "regular_periods_only_verified",
@@ -319,7 +334,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.565902+00:00"
+      "timestamp": "2026-12-07T04:50:57.870818+00:00"
     },
     {
       "name": "pass_coordinates_and_players_non_null",
@@ -330,7 +345,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.569902+00:00"
+      "timestamp": "2026-12-07T04:50:57.888561+00:00"
     },
     {
       "name": "decision_0001_research_approval_status",
@@ -343,7 +358,7 @@
         "docs/decisions/0001-quy-tac-gan-nhan.md"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.570903+00:00"
+      "timestamp": "2026-12-07T04:50:57.889575+00:00"
     },
     {
       "name": "feature_names_json_dimensions_verified",
@@ -357,7 +372,7 @@
         "results/tables/official/graph_checks.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:27.571905+00:00"
+      "timestamp": "2026-12-07T04:50:57.892683+00:00"
     },
     {
       "name": "total_graphs_count_verified",
@@ -370,7 +385,7 @@
         "data/processed/official/graphs.pt"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:39.559514+00:00"
+      "timestamp": "2026-12-07T04:51:25.748039+00:00"
     },
     {
       "name": "positive_graphs_count_verified",
@@ -381,7 +396,7 @@
       "observed": 6153,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:39.634275+00:00"
+      "timestamp": "2026-12-07T04:51:25.929394+00:00"
     },
     {
       "name": "graph_tensors_dimensions_match_schema",
@@ -392,7 +407,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:39.721912+00:00"
+      "timestamp": "2026-12-07T04:51:26.123259+00:00"
     },
     {
       "name": "no_edges_after_first_shot_verified",
@@ -403,7 +418,7 @@
       "observed": 0,
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.291213+00:00"
+      "timestamp": "2026-12-07T04:51:27.734547+00:00"
     },
     {
       "name": "normalized_coordinates_strictly_in_unit_interval",
@@ -414,7 +429,7 @@
       "observed": "[0.0000, 1.0000]",
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.725521+00:00"
+      "timestamp": "2026-12-07T04:51:29.148574+00:00"
     },
     {
       "name": "player_role_temporal_assumption_documented",
@@ -425,7 +440,7 @@
       "observed": "Documented",
       "evidence_paths": [],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.725521+00:00"
+      "timestamp": "2026-12-07T04:51:29.148574+00:00"
     },
     {
       "name": "matches_disjoint_and_counts_verified",
@@ -440,7 +455,7 @@
         "data/splits/test_matches.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.733635+00:00"
+      "timestamp": "2026-12-07T04:51:29.221246+00:00"
     },
     {
       "name": "graph_split_counts_verified",
@@ -453,7 +468,7 @@
         "results/tables/official/graph_split_summary.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.819766+00:00"
+      "timestamp": "2026-12-07T04:51:29.394887+00:00"
     },
     {
       "name": "multi_seed_metrics_artifact_present",
@@ -466,7 +481,7 @@
         "results/reproducibility/all_models_test_metrics_all_seeds.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.868288+00:00"
+      "timestamp": "2026-12-07T04:51:29.495519+00:00"
     },
     {
       "name": "b5_gcn_multi_seed_and_checkpoint_verified",
@@ -479,7 +494,7 @@
         "models/official/gcn_best.pt"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.878337+00:00"
+      "timestamp": "2026-12-07T04:51:29.539815+00:00"
     },
     {
       "name": "b5_mpnn_multi_seed_and_checkpoint_verified",
@@ -492,7 +507,7 @@
         "models/official/mpnn_best.pt"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.887297+00:00"
+      "timestamp": "2026-12-07T04:51:29.571008+00:00"
     },
     {
       "name": "b5_gatv2_multi_seed_and_checkpoint_verified",
@@ -505,7 +520,7 @@
         "models/official/gatv2_best.pt"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.893294+00:00"
+      "timestamp": "2026-12-07T04:51:29.606524+00:00"
     },
     {
       "name": "b5_graphsage_multi_seed_and_checkpoint_verified",
@@ -518,7 +533,7 @@
         "models/official/graphsage_best.pt"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.900411+00:00"
+      "timestamp": "2026-12-07T04:51:29.638899+00:00"
     },
     {
       "name": "b5_baselines_multi_seed_complete",
@@ -531,7 +546,7 @@
         "results/reproducibility/baselines_aggregate_summary.json"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.901292+00:00"
+      "timestamp": "2026-12-07T04:51:29.639889+00:00"
     },
     {
       "name": "model_comparison_has_all_7_models_5_seeds",
@@ -544,7 +559,7 @@
         "results/tables/official/model_comparison.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.907286+00:00"
+      "timestamp": "2026-12-07T04:51:29.653950+00:00"
     },
     {
       "name": "model_comparison_means_and_std_verified_from_all_seeds_metrics",
@@ -558,7 +573,7 @@
         "results/reproducibility/all_models_test_metrics_all_seeds.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.923306+00:00"
+      "timestamp": "2026-12-07T04:51:29.721838+00:00"
     },
     {
       "name": "model_metric_ci_file_present",
@@ -571,7 +586,7 @@
         "results/tables/official/model_metric_ci.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.923306+00:00"
+      "timestamp": "2026-12-07T04:51:29.722844+00:00"
     },
     {
       "name": "significance_tests_has_21_pairs_across_3_metrics",
@@ -584,7 +599,7 @@
         "results/tables/official/significance_tests.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.927934+00:00"
+      "timestamp": "2026-12-07T04:51:29.729959+00:00"
     },
     {
       "name": "holm_bonferroni_adjustment_validity",
@@ -597,7 +612,7 @@
         "results/tables/official/significance_tests.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:40.931936+00:00"
+      "timestamp": "2026-12-07T04:51:29.739663+00:00"
     },
     {
       "name": "independent_cluster_bootstrap_verification",
@@ -611,7 +626,7 @@
         "results/tables/official/significance_tests.csv"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:52.820572+00:00"
+      "timestamp": "2026-12-07T04:51:50.991532+00:00"
     },
     {
       "name": "experiment_manifest_checkpoint_shas_verified",
@@ -624,7 +639,7 @@
         "results/metadata/official/experiment_manifest.json"
       ],
       "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-11-07T17:39:52.822481+00:00"
+      "timestamp": "2026-12-07T04:51:51.014779+00:00"
     }
   ],
   "evidence_paths": [
@@ -632,6 +647,7 @@
     "configs",
     "results/tables/official/collection_report.csv",
     "results/tables/official/dataset_inventory.csv",
+    "results/metadata/official/data_provenance_manifest.json",
     "data/raw/2/27",
     "results/tables/official/data_pipeline_summary.csv",
     "results/tables/official/sanity_checks.csv",

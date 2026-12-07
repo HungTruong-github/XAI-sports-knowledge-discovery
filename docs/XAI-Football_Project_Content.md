@@ -80,10 +80,10 @@ Each stage is described below.
  
 The report specifies:
  
-- StatsBomb Open Data
-- Raw event data in JSON format
-- Bundesliga 2023/2024
-- UEFA Champions League
+- StatsBomb Open Data (`statsbombpy==1.22.0`)
+- Raw event and lineup data in JSON format (`760` JSON files per league)
+- Main development set: Premier League 2015/2016 (`380` matches)
+- External cross-league test set: La Liga 2015/2016 (`380` matches)
 ### Processing
  
 The raw event data is processed to create:
@@ -418,9 +418,9 @@ The current scope is:
  
 **Data type:** Event data
  
-**Primary data source named:** StatsBomb Open Data
+**Primary data source:** StatsBomb Open Data (`statsbombpy==1.22.0`)
  
-**Competitions named:** Bundesliga 2023/2024 and UEFA Champions League
+**Competitions:** Premier League 2015/2016 (development) and La Liga 2015/2016 (external zero-shot test)
  
 **Graph:** Directed passing graph
  

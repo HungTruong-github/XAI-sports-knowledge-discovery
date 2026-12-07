@@ -1,11 +1,10 @@
 """Bước 2.1 — Trích xuất possession sequence từ event data.
 
-Tham chiếu: docs/Quy_trinh_XAI_Football.md mục 2.1.
+Tham chiếu: docs/Quy_trinh_XAI_Football.md (Mục 2.1).
 
 Dùng trường `possession` có sẵn trong StatsBomb event data để nhóm các sự
-kiện thuộc cùng một pha kiểm soát bóng của một đội. Đây là lý do chính khiến
-nhóm chọn StatsBomb: các nguồn khác (ví dụ Wyscout) không có trường này và
-phải tự tái tạo qua SPADL — rủi ro D4.
+kiện thuộc cùng một pha kiểm soát bóng của một đội, giúp phân tách ranh giới
+possession trực tiếp và nhất quán theo đặc tả sự kiện gốc.
 
 Quy ước identity:
   - player_id = identity chính (dùng nhận dạng node, aggregate, join metadata)
@@ -22,11 +21,6 @@ from typing import Any
 from ..utils.io import load_json
 from ..utils.paths import match_json_path
 from .canonicalize import extract_id, extract_name, extract_nested
-
-# Backward-compatible aliases
-_name = extract_name
-_id = extract_id
-_nested = extract_nested
 
 
 @dataclass
@@ -110,8 +104,6 @@ class Possession:
     Semantics rõ ràng:
       has_shot: possession CÓ CHỨA ít nhất một cú sút (của đội kiểm soát bóng)
       has_goal: possession CÓ CHỨA ít nhất một bàn thắng (của đội kiểm soát bóng)
-      ends_with_shot: backward compatibility — cùng ngữ nghĩa với has_shot
-      ends_with_goal: backward compatibility — cùng ngữ nghĩa với has_goal
 
     `passes` và `shots` CHỈ chứa sự kiện của đội kiểm soát bóng. Sự kiện của
     đối phương mang cùng mã possession bị loại và được đếm vào
@@ -141,25 +133,9 @@ class Possession:
         """Possession chứa ít nhất một bàn thắng."""
         return any(s.is_goal for s in self.shots)
 
-    # Deprecated aliases — no internal code uses these anymore.
-    # Kept only for backward compatibility with notebooks / external references.
-    @property
-    def ends_with_shot(self) -> bool:
-        """Deprecated: use ``has_shot`` instead.
-
-        Lưu ý ngữ nghĩa: đây là "possession chứa shot", không nhất thiết
-        "event cuối cùng là shot". Tên gốc có thể gây hiểu nhầm.
-        """
-        return self.has_shot
-
-    @property
-    def ends_with_goal(self) -> bool:
-        """Deprecated: use ``has_goal`` instead."""
-        return self.has_goal
-
     @property
     def shot_second(self) -> float | None:
-        """Thời điểm cú sút đầu tiên (seconds). Backward compatibility."""
+        """Thời điểm cú sút đầu tiên trong possession (tính bằng giây)."""
         if not self.shots:
             return None
         return self.shots[0].time_seconds
@@ -219,7 +195,7 @@ def _to_seconds(event: dict[str, Any]) -> float:
 
 def parse_pass(event: dict[str, Any]) -> PassEvent:
     location = event.get("location") or [None, None]
-    end_location = _nested(event, "pass", "end_location") or [None, None]
+    end_location = extract_nested(event, "pass", "end_location") or [None, None]
 
     return PassEvent(
         event_id=event.get("id", ""),
@@ -228,20 +204,20 @@ def parse_pass(event: dict[str, Any]) -> PassEvent:
         minute=int(event.get("minute") or 0),
         second=int(event.get("second") or 0),
         timestamp=event.get("timestamp"),
-        passer_id=_id(event.get("player")),
-        passer_name=_name(event.get("player")),
-        recipient_id=_id(_nested(event, "pass", "recipient")),
-        recipient_name=_name(_nested(event, "pass", "recipient")),
+        passer_id=extract_id(event.get("player")),
+        passer_name=extract_name(event.get("player")),
+        recipient_id=extract_id(extract_nested(event, "pass", "recipient")),
+        recipient_name=extract_name(extract_nested(event, "pass", "recipient")),
         start_x=location[0],
         start_y=location[1] if len(location) > 1 else None,
         end_x=end_location[0],
         end_y=end_location[1] if len(end_location) > 1 else None,
-        length=_nested(event, "pass", "length"),
-        angle=_nested(event, "pass", "angle"),
-        height=_name(_nested(event, "pass", "height")),
-        pass_type=_name(_nested(event, "pass", "type")),
-        outcome=_name(_nested(event, "pass", "outcome")),
-        team_id=_id(event.get("team")),
+        length=extract_nested(event, "pass", "length"),
+        angle=extract_nested(event, "pass", "angle"),
+        height=extract_name(extract_nested(event, "pass", "height")),
+        pass_type=extract_name(extract_nested(event, "pass", "type")),
+        outcome=extract_name(extract_nested(event, "pass", "outcome")),
+        team_id=extract_id(event.get("team")),
     )
 
 
@@ -250,8 +226,8 @@ def _parse_shot(event: dict[str, Any]) -> ShotInfo:
         event_id=event.get("id", ""),
         minute=int(event.get("minute") or 0),
         second=int(event.get("second") or 0),
-        outcome=_name(_nested(event, "shot", "outcome")),
-        xg=_nested(event, "shot", "statsbomb_xg"),
+        outcome=extract_name(extract_nested(event, "shot", "outcome")),
+        xg=extract_nested(event, "shot", "statsbomb_xg"),
         index=int(event.get("index") or 0),
         period=int(event.get("period") or 0),
     )
@@ -291,20 +267,20 @@ def extract_possessions(
             competition_id=competition_id,
             season_id=season_id,
             possession_id=pid,
-            team_id=_id(first.get("possession_team")),
-            team_name=_name(first.get("possession_team")),
-            play_pattern=_name(first.get("play_pattern")),
+            team_id=extract_id(first.get("possession_team")),
+            team_name=extract_name(first.get("possession_team")),
+            play_pattern=extract_name(first.get("play_pattern")),
             period=int(first.get("period") or 0),
         )
 
         for event in group:
-            event_type = _name(event.get("type"))
+            event_type = extract_name(event.get("type"))
             if event_type not in ("Pass", "Shot"):
                 continue
 
             # Chỉ tính sự kiện của chính đội đang kiểm soát bóng — so theo id,
             # không so theo tên (kiểm tra 4.2).
-            is_own_team = _id(event.get("team")) == possession.team_id
+            is_own_team = extract_id(event.get("team")) == possession.team_id
 
             if event_type == "Pass":
                 pass_event = parse_pass(event)

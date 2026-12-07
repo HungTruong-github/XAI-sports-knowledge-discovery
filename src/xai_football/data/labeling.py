@@ -2,16 +2,17 @@
 
 Tham chiếu: docs/decisions/0001-quy-tac-gan-nhan.md.
 
-Module cài đặt **cả hai** phương án để so sánh tỉ lệ lớp dương trên dữ liệu
-thật, đúng cam kết với giảng viên ở báo cáo 19/09 mục 3.1:
+Module hỗ trợ cấu hình gán nhãn chính thức và bảng đối chiếu các phương án
+nhãn để phân tích độ nhạy trên dữ liệu thật:
 
-    Phương án A (`possession_level`) — nhãn 1 nếu possession chứa ít nhất
-        một cú sút. Một possession = một đồ thị = một nhãn.
-    Phương án B (`pass_level`) — nhãn 1 cho đường chuyền dẫn đến cú sút trong
-        N giây tiếp theo, tương tự cách tiếp cận của các mô hình xThreat.
+    Phương án chính thức (`possession_level` / `shot`) — nhãn 1 nếu
+        possession chứa ít nhất một cú sút của đội kiểm soát bóng;
+        một possession = một đồ thị = một nhãn (Quyết định 0001 đã chốt).
+    Các phương án đối chiếu (`goal` và `pass_level` với cửa sổ N giây) —
+        dùng để kiểm định mức độ mất cân bằng lớp và tác động quy tắc gán nhãn.
 
-Quy tắc chính thức dùng cho huấn luyện lấy từ `configs/data.yaml` → `labeling`;
-KHÔNG được đổi sau khi đã huấn luyện (mục 12 — Rủi ro).
+Quy tắc chính thức đọc từ `configs/data.yaml` → `labeling` và được khóa nhất
+quán xuyên suốt huấn luyện, đánh giá và giải thích XAI.
 """
 
 from __future__ import annotations

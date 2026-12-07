@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from xai_football.data.collect import get_dataset_checksum_summary  # noqa: E402
 from xai_football.evaluation.significance import align_predictions, compare_models  # noqa: E402
 from xai_football.utils.io import load_yaml, save_atomic_csv, save_atomic_json  # noqa: E402
 from xai_football.utils.logging import get_logger  # noqa: E402
@@ -530,7 +531,8 @@ def main() -> int:
             "n_matches": pipeline.get("n_matches"),
             "clean_possessions": pipeline.get("n_clean_possessions"),
             "labeling": data_cfg.get("labeling"),
-            "labeling_status": "TẠM THỜI — Decision 0001 chưa chốt",
+            "labeling_status": "Đã chốt — Decision 0001 (possession_level, shot)",
+            "provenance": get_dataset_checksum_summary(run_name),
         },
         "splits": {
             "strategy": "match_level_stratified",

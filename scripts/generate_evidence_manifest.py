@@ -89,11 +89,14 @@ def main():
         # Bước 1
         ("results/tables/official/collection_report.csv", "table", 1),
         ("results/tables/official/dataset_inventory.csv", "table", 1),
+        ("results/metadata/official/data_provenance_manifest.json", "provenance_manifest", 1),
         # Bước 2
         ("results/tables/official/data_pipeline_summary.csv", "table", 2),
         ("results/tables/official/cleaning_report.csv", "table", 2),
         ("results/tables/official/sanity_checks.csv", "table", 2),
         ("results/tables/official/label_comparison.csv", "table", 2),
+        ("results/tables/official/play_pattern_distribution.csv", "table", 2),
+        ("results/tables/official/preprocessing_impact_summary.csv", "table", 2),
         ("docs/decisions/0001-quy-tac-gan-nhan.md", "decision_record", 2),
         # Bước 3
         ("data/processed/official/feature_names.json", "schema", 3),

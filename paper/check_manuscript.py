@@ -182,7 +182,7 @@ for tok in decimals:
         continue
     unsupported.append(tok)
 
-INT_SETTINGS = {"2015", "120", "200", "500", "100", "380", "190", "150", "1000", "10000", "11400",
+INT_SETTINGS = {"2015", "120", "200", "256", "500", "100", "380", "190", "150", "1000", "10000", "11400",
                 "2026", "5700", "445", "285", "314", "611", "1222", "147"}
 unsupported_int = [t for t in integers if not supported(t) and t not in INT_SETTINGS]
 

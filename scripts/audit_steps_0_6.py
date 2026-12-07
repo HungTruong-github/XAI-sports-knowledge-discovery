@@ -183,6 +183,7 @@ def run_comprehensive_audit(
     print(f"Timestamp:       {datetime.datetime.now(datetime.timezone.utc).isoformat()}")
     print("=" * 80)
 
+    from xai_football.data.collect import verify_data_provenance_manifest
     from xai_football.utils.environment import collect_environment_metadata
     from xai_football.utils.provenance import get_git_info
 
@@ -287,6 +288,22 @@ def run_comprehensive_audit(
         expected=True,
         observed=has_coll_tables,
         evidence=[coll_report_file, inv_file] if has_coll_tables else [],
+    )
+
+    prov_manifest_file = root / "results" / "metadata" / "official" / "data_provenance_manifest.json"
+    prov_result = verify_data_provenance_manifest(prov_manifest_file, root)
+    collector.record_check(
+        "data_provenance_manifest_verified",
+        step=1,
+        status=prov_result["status"],
+        details=(
+            f"Đã kiểm tra {prov_result.get('checked_artifacts', 0)} checksum "
+            f"(vắng cục bộ: {prov_result.get('absent_local_artifacts', 0)}, "
+            f"sai lệch: {len(prov_result.get('mismatches', []))})"
+        ),
+        expected="PASS",
+        observed=prov_result["status"],
+        evidence=[prov_manifest_file] if prov_manifest_file.is_file() else [],
     )
 
     coll_df = pd.read_csv(coll_report_file).iloc[0] if coll_report_file.is_file() else None
@@ -1089,11 +1106,13 @@ def run_comprehensive_audit(
     else:
         overall_status = "PASS"
 
-    # Tính dataset_fingerprint thực sự từ các artifact cốt lõi của dataset
+    # Tính dataset_fingerprint thực sự từ các artifact cốt lõi của dataset và manifest checksum
     dataset_files_to_hash = [
         tables_dir / "collection_report.csv",
         tables_dir / "data_pipeline_summary.csv",
         tables_dir / "cleaning_report.csv",
+        tables_dir / "preprocessing_impact_summary.csv",
+        root / "results/metadata/official/data_provenance_manifest.json",
         root / "data/splits/match_splits.csv",
     ]
     actual_dataset_files = [f for f in dataset_files_to_hash if f.is_file()]

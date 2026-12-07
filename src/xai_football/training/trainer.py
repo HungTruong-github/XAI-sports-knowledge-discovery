@@ -54,6 +54,7 @@ class GNNTrainer:
         output_dir: Path | str | None = None,
         seed: int = 42,
         model_name: str = "model",
+        dataset_provenance: dict[str, Any] | None = None,
     ) -> None:
         self.device = torch.device(device)
         self.model = model.to(self.device)
@@ -71,6 +72,7 @@ class GNNTrainer:
         self.threshold_strategy = threshold_strategy
         self.seed = seed
         self.model_name = model_name
+        self.dataset_provenance = dataset_provenance
 
         self.output_dir = Path(output_dir) if output_dir else EXPERIMENTS_DIR / "run"
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -333,6 +335,7 @@ class GNNTrainer:
             "threshold": best_thresh,
             "training_time_seconds": round(elapsed, 2),
             "timestamp": datetime.now(timezone.utc).isoformat(),
+            "dataset_provenance": self.dataset_provenance,
             "validation_metrics": val_metrics,
             "test_metrics": test_metrics,
         }

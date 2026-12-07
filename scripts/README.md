@@ -12,7 +12,7 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 |---|---|---|---|---|
 | `00_audit_data.py` | 0 | Kiểm tra kho dữ liệu thô và tạo inventory | `data/raw/` | `results/tables/dataset_inventory.csv` |
 | `00_generate_environment_metadata.py` | 0 | Thu thập metadata môi trường, phiên bản và mã băm cấu hình | Môi trường hệ thống | `results/metadata/official/environment.json` |
-| `01_download_data.py` | 1 | Tải dữ liệu sự kiện và đội hình StatsBomb về `data/raw/` | StatsBomb Open Data | `data/raw/2/27/*.json` |
+| `01_download_data.py` | 1 | Tải sự kiện, đội hình StatsBomb (hỗ trợ `--workers`) và sinh manifest SHA-256 | StatsBomb Open Data | `data/raw/{2,11}/27/*.json`, `data_provenance_manifest.json` |
 | `02_descriptive_stats.py` | 2 | Thống kê mô tả dữ liệu thô và gán nhãn | `data/raw/` | `results/tables/descriptive_stats.csv` |
 | `03_preprocess.py` | 2 | Trích possession, làm sạch, gán nhãn, xuất bảng thống kê | `data/raw/` | `data/interim/official/events.parquet`, `possessions.parquet` |
 | `04_build_graphs.py` | 3 | Dựng possession graph PyG, trích 8 đặc trưng đỉnh và 12 đặc trưng cạnh | `data/interim/` | `data/processed/official/graphs.pt` |
@@ -29,7 +29,6 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `10_crossfit_explain.py` | 9 | Trích xuất giải thích out-of-fold cho toàn bộ possessions bằng PGExplainer | Checkpoints crossfit | `results/xai/crossfit/player_importance_oof.parquet` |
 | `11_run_hybrid_experiment.py` | 9/10 | Thực nghiệm chính thức Hybrid Centrality A/B, OLS ngoại mẫu và phân tích độ nhạy | Set A/B parquets, events, lineups | `results/tables/official/hybrid_centrality_*.csv` |
 | `12_generate_all_figures.py` | 10 | Tự động sinh 7 bộ biểu đồ chính thức (PNG 300 DPI + SVG vector) | Các bảng kết quả official | `results/figures/official/*.png`, `*.svg` |
-| `13_download_cross_league_laliga.py` | 11 | Tải sự kiện và đội hình 380 trận La Liga 2015/16 | StatsBomb Open Data | `data/raw/11/27/*.json` |
 | `14_evaluate_cross_league_laliga.py` | 11 | RQ1 (1 checkpoint/mô hình), RQ2 (XAI, Gate D17), RQ3 (Hybrid Centrality) trên La Liga. Chỉ định `--output-dir` mới để không nạp lại kết quả cũ | `models/official/`, đồ thị La Liga | `<output-dir>/*_metrics.csv`, `hybrid_centrality_top_players.csv` |
 | `15_plot_cross_league.py` | 11 | Vẽ hình kết quả xuyên giải đấu | `results/cross_league/*.csv` | `results/figures/12_*.png`, `13_*.png` |
 | `16_evaluate_cross_league_all_seeds.py` | 11 | Kiểm thử ngoài chính thức: 4 GNN × 5 seed, tự kiểm chứng 20 checkpoint trên test EPL, ngưỡng từ validation EPL, KTC bootstrap theo trận | `experiments/official/`, đồ thị EPL + La Liga | `results/cross_league/official_5seed/` |
@@ -78,15 +77,6 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 2. **Bảo vệ bảng official**:
    - Run `pilot`, `smoke-test`, `partial` hoặc `historical` tuyệt đối không được tự động ghi đè lên các bảng canonical trong `results/tables/official/`.
    - Trong `scripts/07_evaluate.py`, khi chạy với `--allow-partial`, kết quả được lưu riêng vào `partial_model_comparison.csv` để bảo vệ bảng chính thức.
-   - Trong `scripts/09_evaluate_xai.py`, run lịch sử (ví dụ run `20261017_091540` gồm 5 đồ thị từ branch `REPRODUCIBILITY`) chỉ được đọc khi có cờ `--allow-historical` và được xuất ra bảng riêng `xai_comparison_historical_<run_id>.csv`.
-3. **Ghi file an toàn (Atomic Write)**:
-   - Toàn bộ kết quả bảng biểu và manifest đều sử dụng ghi file nguyên tử (`save_atomic_csv`, `save_atomic_json`) để loại bỏ hoàn toàn nguy cơ sinh file dở dang khi gặp sự cố giữa chừng.
-
-1. **Yêu cầu chỉ định run rõ ràng**:
-   - `scripts/09_evaluate_xai.py` **không tự động chọn run mới nhất** theo thứ tự tên thư mục. Bắt buộc truyền `--run-id <ID>` hoặc `--xai-dir <DIR>`. Nếu thiếu, script sẽ dừng và in danh sách các run khả dụng kèm trạng thái.
-2. **Bảo vệ bảng official**:
-   - Run `pilot`, `smoke-test`, `partial` hoặc `historical` tuyệt đối không được tự động ghi đè lên các bảng canonical trong `results/tables/official/`.
-   - Trong `scripts/07_evaluate.py`, khi chạy với `--allow-partial`, kết quả được lưu riêng vào `partial_model_comparison.csv` để bảo vệ bảng chính thức.
-   - Trong `scripts/09_evaluate_xai.py`, run lịch sử (ví dụ run `20261017_091540` gồm 5 đồ thị từ branch `REPRODUCIBILITY`) chỉ được đọc khi có cờ `--allow-historical` và được xuất ra bảng riêng `xai_comparison_historical_<run_id>.csv`.
+   - Trong `scripts/09_evaluate_xai.py`, run lịch sử (ví dụ run `20261017_091540` gồm 5 đồ thị) chỉ được đọc khi có cờ `--allow-historical` và được xuất ra bảng riêng `xai_comparison_historical_<run_id>.csv`.
 3. **Ghi file an toàn (Atomic Write)**:
    - Toàn bộ kết quả bảng biểu và manifest đều sử dụng ghi file nguyên tử (`save_atomic_csv`, `save_atomic_json`) để loại bỏ hoàn toàn nguy cơ sinh file dở dang khi gặp sự cố giữa chừng.

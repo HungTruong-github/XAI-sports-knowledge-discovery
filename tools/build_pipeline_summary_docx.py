@@ -396,8 +396,8 @@ table(
     ["Bước", "Nội dung", "Script chính", "Đầu ra chính"],
     [
         ["0", "Môi trường và tái lập", "`00_generate_environment_metadata.py`", "`results/metadata/official/environment.json`, `requirements.lock.txt`"],
-        ["1", "Thu thập và kiểm toán dữ liệu thô", "`00_audit_data.py`, `01_download_data.py`", "`data/raw/2/27/` (380 tệp sự kiện, 380 tệp đội hình)"],
-        ["2", "Tiền xử lý, trích possession, gán nhãn", "`02_descriptive_stats.py`, `03_preprocess.py`", f"`data/interim/official/*.parquet`; {ti(clean['epl']['possessions_output'])} possession"],
+        ["1", "Thu thập, kiểm toán và manifest SHA-256", "`00_audit_data.py`, `01_download_data.py`", "`data/raw/{2,11}/27/` (760 JSON/giải), `data_provenance_manifest.json`"],
+        ["2", "Tiền xử lý, trích possession, gán nhãn", "`02_descriptive_stats.py`, `03_preprocess.py`", f"`data/interim/official/*.parquet`; {ti(clean['epl']['possessions_output'])} possession; `preprocessing_impact_summary.csv`"],
         ["3", "Dựng đồ thị possession", "`04_build_graphs.py`", f"`graphs.pt` ({ti(build['epl']['graphs_output'])} đồ thị), `feature_names.json`"],
         ["4", "Chia tập theo trận", "`05_make_splits.py`, `make_advanced_splits.py`", "`data/splits/`: 266/57/57; Set A/B 190/190; 5 fold trong Set A"],
         ["5", "Huấn luyện", "`06_train.py`, `06_train_baselines.py`", "4 GNN và 3 mô hình bảng, mỗi mô hình 5 seed"],
@@ -406,7 +406,7 @@ table(
         ["8", "XAI ở cấp đồ thị, cổng D17", "`08_explain.py`, `09_evaluate_xai.py`", "`xai_comparison.csv`"],
         ["9", "Giao thức A/B không rò rỉ, Hybrid Centrality (Phase 0)", "`06d_crossfit_train.py`, `10_crossfit_explain.py`, `11_run_hybrid_experiment.py`, `audit_phase0_leakage.py`", "`results/xai/paper_clean/`, `results/paper/phase0_clean/`, `leakage_audit_report.json`"],
         ["10", "Độ tin cậy XAI nhiều tầng (Phase 1)", "`17_xai_reliability_and_benchmark.py`", "Các bảng CSV và manifest trong `results/paper/`"],
-        ["11", "Kiểm thử ngoài trên La Liga", "`13_…`, `03_…`, `04_…`, `16_evaluate_cross_league_all_seeds.py` (`14_…`, `15_…`)", "`results/cross_league/official_5seed/`"],
+        ["11", "Kiểm thử ngoài trên La Liga", "`01_download_data.py`, `03_…`, `04_…`, `16_evaluate_cross_league_all_seeds.py` (`14_…`, `15_…`)", "`results/cross_league/official_5seed/`"],
         ["12", "Bản thảo bài báo", "`paper/make_tables.py`, `paper/make_figures.py`, `paper/check_manuscript.py`", "`paper/main.tex`, 15 bảng, 6 hình"],
     ],
     [1.1, 4.4, 5.6, 5.5], size=9, num_cols=(0,),
@@ -416,14 +416,16 @@ table(
 # --------------------------------------------------------------------------- #
 h1("3. Dữ liệu và tiền xử lý (Bước 0 đến 2)")
 para(
-    "Nguồn là StatsBomb Open Data. Premier League 2015/16 dùng để phát triển mọi mô hình và mọi tham số; "
+    "Nguồn là StatsBomb Open Data (`statsbombpy==1.22.0`), được khóa toàn bộ SHA-256 trong `results/metadata/official/data_provenance_manifest.json`. "
+    "Premier League 2015/16 dùng để phát triển mọi mô hình và mọi tham số; "
     "La Liga 2015/16 được giữ riêng làm tập kiểm thử ngoài và đi qua đúng cùng mã nguồn, cùng cấu hình."
 )
 bullets([
     "**Trích possession.** Các sự kiện được gom theo trường `possession` có sẵn của StatsBomb.",
     "**Lọc.** Giữ possession có ít nhất 2 đường chuyền thành công của đội đang kiểm soát bóng, thuộc hiệp chính, đủ tọa độ.",
-    f"**Nhãn.** Nhị phân ở mức possession: possession có chứa cú sút của đội kiểm soát bóng hay không "
-    f"({pc(pipe['epl']['shot_positive_rate'])} possession Premier League là dương).",
+    f"**Nhãn (Quyết định 0001 đã chốt).** Nhị phân ở mức possession: possession có chứa cú sút của đội kiểm soát bóng hay không "
+    f"({pc(pipe['epl']['shot_positive_rate'])} trước cắt hậu-sút; {pc(build['epl']['positive_rate'])} trên {ti(build['epl']['graphs_output'])} đồ thị sau cắt). "
+    "Chọn `shot` thay vì `goal` (chỉ 1,45%) để tách biệt khả năng tạo cơ hội chiến thuật khỏi phương sai dứt điểm/thủ môn.",
     "**Định danh.** `player_id` chỉ dùng để nhận dạng nút và ghép dữ liệu, không bao giờ là đặc trưng số của mô hình.",
 ])
 
@@ -808,7 +810,7 @@ table(
         ["8", "`python scripts/08_explain.py --model-config configs/model/mpnn.yaml --split test`; `python scripts/09_evaluate_xai.py --run-id <run_id>`"],
         ["9", "`scripts/06d_crossfit_train.py`, `scripts/10_crossfit_explain.py`, `scripts/11_run_hybrid_experiment.py`, `scripts/audit_phase0_leakage.py`"],
         ["10", "`python scripts/17_xai_reliability_and_benchmark.py`"],
-        ["11", "`python scripts/13_download_cross_league_laliga.py`; bước 2 và 3 với `configs/data_cross_league_laliga.yaml`; `python scripts/16_evaluate_cross_league_all_seeds.py`"],
+        ["11", "`python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4`; bước 2 và 3 với `configs/data_cross_league_laliga.yaml`; `python scripts/16_evaluate_cross_league_all_seeds.py`"],
         ["12", "`python paper/make_tables.py`; `python paper/make_figures.py`; `python paper/check_manuscript.py`"],
         ["Tài liệu này", "`python tools/build_pipeline_summary_docx.py`"],
     ],

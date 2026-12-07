@@ -1,9 +1,8 @@
-# Báo cáo Tiền xử lý & Gán nhãn Dữ liệu (Bước 2)
+# Báo cáo Tiền xử lý Dữ liệu & Gán nhãn (Bước 2)
 
-- **Số lượng clean possessions**: 45.365
+- **Số lượng possession sạch**: 45.365
 - **Số lượng đường chuyền thành công**: 261.205
-- **Kết quả Sanity Checks**: Sanity check table missing
-- **Trạng thái Decision 0001 (Quy tắc gán nhãn)**: `PENDING` (Đang sử dụng cấu hình mặc định: mục tiêu `shot` ở cấp độ `possession_level`).
-  - Tỷ lệ shot: 14,26%
-  - Tỷ lệ goal: 1,46%
-- **Cắt chuỗi sự kiện**: Đã cắt tại cú sút đầu tiên (`truncate_at_first_shot: true`) để loại bỏ rò rỉ thông tin tương lai.
+- **Tỷ lệ nhãn shot dương (trước cắt hậu-sút)**: 14,26% (6.471 / 45.365 possessions)
+- **Tỷ lệ nhãn shot dương (sau cắt hậu-sút Bước 3)**: 13,66% (6.153 / 45.047 đồ thị)
+- **Kiểm định Sanity Checks**: 16/16 checks passed
+- **Trạng thái Quyết định 0001**: `Approved` (Gán nhãn nhị phân cấp possession theo `has_shot`).

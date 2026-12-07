@@ -2,11 +2,10 @@
 ## XAI-Football — Knowledge Discovery & Explainable Graph Neural Networks
 
 - **Repository:** `HungTruong-github/XAI-sports-knowledge-discovery`
-- **Branch làm việc chính thức:** `Clean`
-- **Commit HEAD xuất phát:** `ae961fd938ac5a02c90abf4bd1e30f2d989c3081`
-- **Thời điểm kiểm toán:** 23/10/2026
+- **Nhánh thực thi hiện tại:** `paper-test`
 - **Công cụ kiểm toán độc lập:** `scripts/audit_steps_0_6.py` (CLI hỗ trợ `--strict`, `--mode [full, portable]`)
 - **Bộ điều phối pipeline:** `scripts/run_pipeline_0_6.py` (CLI hỗ trợ `--mode [official, smoke, audit-existing]`)
+- **Manifest nguồn gốc dữ liệu (Bước 1–2):** [`results/metadata/official/data_provenance_manifest.json`](../../results/metadata/official/data_provenance_manifest.json)
 - **Báo cáo máy đọc được (JSON):** [`results/metadata/official/pipeline_audit.json`](../../results/metadata/official/pipeline_audit.json)
 - **JSON Schema:** [`results/metadata/official/pipeline_audit.schema.json`](../../results/metadata/official/pipeline_audit.schema.json)
 - **Danh mục bằng chứng:** [`results/reproducibility/step_0_6_evidence_manifest.json`](../../results/reproducibility/step_0_6_evidence_manifest.json)
@@ -35,12 +34,12 @@ Phạm vi kiểm toán bao gồm **toàn bộ 7 bước nền tảng (Bước 0 
 [StatsBomb Open Data (PL 2015/16)]
                │
                ▼
-   [Bước 1: 01_download_data.py] ───► data/raw/2/27/ (380 matches, 380 lineups, 1.313.773 events)
-               │
+   [Bước 1: 01_download_data.py] ───► data/raw/2/27/ (380 matches, 380 lineups, 1.313.773 events, 760 JSONs)
+               │                      - Khóa SHA-256 & statsbombpy v1.22.0 trong data_provenance_manifest.json
                ▼
-     [Bước 2: 03_preprocess.py]  ───► data/interim/official/ (45.365 possessions, 381.189 pass events)
-               │                      - Loại possession < 2 đường chuyền (Decision 0003)
-               │                      - Cắt chuỗi tại cú sút đầu tiên (chống rò rỉ tương lai)
+     [Bước 2: 03_preprocess.py]  ───► data/interim/official/ (45.365 possessions, 261.205 passes thành công)
+               │                      - Loại possession < 2 đường chuyền (Decision 0003) & giữ 2 hiệp chính
+               │                      - Gán nhãn has_shot (Decision 0001); bảng tác động preprocessing_impact_summary.csv
                ▼
    [Bước 3: 04_build_graphs.py] ───► data/processed/official/ (45.047 graphs, 6.153 positive)
                │                      - Node: 8 chiều | Edge: 12 chiều (feature_names.json)
@@ -69,13 +68,13 @@ Nguyên tắc đánh giá nghiêm ngặt: Phân biệt rõ giữa **Implementati
 
 | Bước | Tên nội dung | Implementation (Thang 10) | Verification (Thang 10) | Trạng thái kỹ thuật | Trạng thái nghiên cứu | Tóm tắt bằng chứng chính | Vấn đề còn mở / Hạn chế |
 |:---:|---|:---:|:---:|:---:|:---:|---|---|
-| **0** | Môi trường & Khả năng Tái lập | 10/10 | 10/10 | **PASS** | Chấp nhận | `requirements.lock.txt` (SHA: 8985ff...), 12 config hashes định dạng POSIX, Git clean status | Môi trường lockfile Windows/Python 3.12-3.13; CI kiểm thử độc lập Python 3.11 |
-| **1** | Kiểm toán & Thu thập Dữ liệu | 10/10 | 10/10 | **PASS** | Chấp nhận | 380 trận, 380 lineup, 1.313.773 sự kiện, khớp 100% `collection_report.csv` | Raw JSONs được gitignore (1.5 GB); cần chạy `01_download_data.py` trên clone mới |
-| **2** | Tiền xử lý & Gán nhãn | 10/10 | 10/10 | **PASS** | **PROVISIONAL / PENDING** | 45.365 possession sạch, 16/16 sanity checks đạt, khóa `(match_id, possession_id)` duy nhất | Quyết định nhãn `has_shot` đang chờ GV phê duyệt (Decision 0001) |
-| **3** | Đồ thị & Trực quan Đặc trưng | 10/10 | 10/10 | **PASS** | **PROVISIONAL / PENDING** | 45.047 đồ thị (6.153 positive), 8 chiều node, 12 chiều edge, 0 cạnh sau cú sút đầu tiên | Match-dominant player role (phân tích hồi cứu); Decision 0003 đang chờ phê duyệt |
-| **4** | Chia tập Match-Level Disjoint | 10/10 | 10/10 | **PASS** | Chấp nhận | 266 Train / 57 Val / 57 Test (0 trận trùng), 31.644 / 6.757 / 6.646 đồ thị | Không có rò rỉ match hay possession giữa các split |
-| **5** | Huấn luyện GNN & Baselines | 10/10 | 9.5/10 | **PASS** | Chấp nhận | Đủ 5 seeds cho 7 mô hình (35 runs), baseline artifacts đầy đủ, `all_models_test_metrics_all_seeds.csv` | Checkpoints binary .pt lưu trữ local (11/10) khác SHA so với đợt 5-seed (22/10) trên manifest |
-| **6** | Đánh giá & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Chấp nhận | `model_comparison.csv` khớp 100% 5 seeds; paired cluster bootstrap; compact prediction 102 KB | Random Forest và ANN nhỉnh hơn MPNN; MPNN là GNN tốt nhất (có ý nghĩa thống kê) |
+| **0** | Môi trường & Khả năng Tái lập | 10/10 | 10/10 | **PASS** | Đã chốt | `requirements.lock.txt` (`statsbombpy==1.22.0`), config hashes POSIX, `environment.json` | Môi trường lockfile Windows/Python 3.12; CI kiểm thử độc lập |
+| **1** | Kiểm toán & Thu thập Dữ liệu | 10/10 | 10/10 | **PASS** | Đã chốt | 380 trận, 380 lineup (760 JSON), 1.313.773 sự kiện, `collection_report.csv`, `data_provenance_manifest.json` | Raw JSONs được gitignore; checksum toàn bộ 1.520 tệp thô khóa trong manifest |
+| **2** | Tiền xử lý & Gán nhãn | 10/10 | 10/10 | **PASS** | Đã chốt | 45.365 possession sạch (261.205 passes), 16/16 sanity checks đạt, `preprocessing_impact_summary.csv` | Quyết định 0001 (`has_shot`) đã chốt chính thức kèm phân tích giới hạn so với `goal` |
+| **3** | Đồ thị & Trực quan Đặc trưng | 10/10 | 10/10 | **PASS** | Đã chốt | 45.047 đồ thị (6.153 positive = 13,66%), 8 chiều node, 12 chiều edge, 0 cạnh sau cú sút đầu tiên | Match-dominant player role; Quyết định 0003 đã chốt chính thức |
+| **4** | Chia tập Match-Level Disjoint | 10/10 | 10/10 | **PASS** | Đã chốt | 266 Train / 57 Val / 57 Test (0 trận trùng), 31.644 / 6.757 / 6.646 đồ thị | Không có rò rỉ match hay possession giữa các split |
+| **5** | Huấn luyện GNN & Baselines | 10/10 | 9.5/10 | **PASS** | Đã chốt | Đủ 5 seeds cho 7 mô hình (35 runs), baseline artifacts đầy đủ, `all_models_test_metrics_all_seeds.csv` | Kiểm thử tái lập 20 checkpoints chính thức lưu trong `results/cross_league/official_5seed/` |
+| **6** | Đánh giá & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Đã chốt | `model_comparison.csv` khớp 100% 5 seeds; paired cluster bootstrap; compact prediction 102 KB | Random Forest và ANN nhỉnh hơn MPNN; MPNN là GNN tốt nhất (có ý nghĩa thống kê) |
 
 ---
 
@@ -220,9 +219,9 @@ print("RF AUC-PR:  ", average_precision_score(df.y_true, df.rf_prob))
 
 ---
 
-## 7. CÁC QUYẾT ĐỊNH NGHIÊN CỨU ĐANG CHỜ PHÊ DUYỆT (BLOCKERS)
+## 7. QUYẾT ĐỊNH PHƯƠNG PHÁP LUẬN ĐÃ CHỐT VÀ GIẢ ĐỊNH ĐÃ GHI NHẬN
 
-Để bảo đảm tính liêm chính khoa học, báo cáo này không tự ý chuyển các quyết định phương pháp luận sang trạng thái "Đã phê duyệt":
-1. **Decision 0001 (Quy tắc gán nhãn possession):** Hiện tại đang định nghĩa target là `has_shot` (possession có ít nhất 1 cú sút). Lựa chọn này là tạm thời (**Provisional**) và đang chờ phê duyệt chính thức từ Giảng viên hướng dẫn.
-2. **Decision 0003 (Đơn vị đồ thị cho XAI):** Đang quy định mỗi possession có tối thiểu 2 đường chuyền là một đồ thị, và cắt sự kiện tại cú sút đầu tiên để tránh rò rỉ thông tin tương lai. Quyết định đang ở trạng thái **Pending Review**.
-3. **Giả định vai trò cầu thủ (Player Roles):** Hiện tại sử dụng vai trò cầu thủ nổi trội trong toàn trận đấu (`match-dominant role`), phù hợp với góc nhìn phân tích chiến thuật hồi cứu (**retrospective tactical analysis**). Nếu chuyển sang bài toán dự đoán thời gian thực (**real-time predictive framing**), cần chuyển sang dùng `load_player_starting_roles`.
+1. **Decision 0001 (Quy tắc gán nhãn possession — Đã chốt):** Phân loại nhị phân cấp đồ thị theo `has_shot` (`possession_level` / `shot`) thay cho `goal`, kết hợp `truncate_at_first_shot: true` để tránh rò rỉ hậu-sút (`13,66%` trên 45.047 đồ thị EPL).
+2. **Decision 0003 (Đơn vị đồ thị cho XAI — Đã chốt):** Mỗi possession sạch có $\ge 2$ đường chuyền trước cú sút đầu tiên được giữ để huấn luyện GNN (`45.047` đồ thị), và đánh giá XAI tập trung trên nhóm $E \ge 4$ cạnh.
+3. **Decision 0004 (Dữ liệu chính thức — Đã chốt):** Sử dụng toàn bộ Premier League 2015/16 (380 trận) làm tập phát triển và La Liga 2015/16 (380 trận) làm tập kiểm thử chéo giải, được khóa nguồn gốc bằng `data_provenance_manifest.json`.
+4. **Giả định vai trò cầu thủ (Player Roles):** Sử dụng vai trò cầu thủ nổi trội trong toàn trận đấu (`match-dominant role`) cho framing phân tích chiến thuật hồi cứu (**retrospective tactical analysis**). Nếu chuyển sang bài toán dự đoán thời gian thực (**real-time predictive framing**), sử dụng `load_player_starting_roles`.

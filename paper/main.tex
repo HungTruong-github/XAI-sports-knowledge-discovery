@@ -240,7 +240,15 @@ This work & Event data, two leagues & Possession graph; four GNNs, three tabular
 We use StatsBomb Open Data \citep{statsbomb2026opendata} for two complete domestic seasons: the
 2015/16 Premier League, on which every model and every tuned quantity is developed, and the
 2015/16 La Liga, which is held out as an external test set. Each season comprises 380 matches
-and 20 teams. Table~\ref{tab:data} summarises both corpora; the two seasons were processed by
+(760 raw event and line-up JSON files per league) and 20 teams, retrieved through
+\texttt{statsbombpy} (version~1.22.0). To guarantee that the manuscript numbers, trained
+checkpoints and evaluation manifests operate on the exact same underlying snapshot, every raw JSON
+file, canonical Parquet table, graph tensor file (\texttt{graphs.pt}) and split definition is
+recorded by SHA-256 checksum in the repository's unified data-provenance manifest and verified
+before model evaluation. Because both corpora span a single historical season (2015/16) and
+possessions within the same match share line-ups, opponent quality and tactical state, possessions
+are not independent samples; accordingly, all partitions and cluster-bootstrap tests operate strictly
+at the match level. Table~\ref{tab:data} summarises both corpora; the two seasons were processed by
 the same code and configuration.
 
 \begin{table}[t]
@@ -253,17 +261,34 @@ the same code and configuration.
 
 \subsection{From events to labelled graphs}
 
-\paragraph{Possessions.} Events are grouped by the provider's possession identifier. A possession
-is retained if it contains at least two completed passes by the team in possession, belongs to
-regular time and has complete coordinates. In the Premier League season this leaves 45{,}365 of
-71{,}884 possessions.
+\paragraph{Possessions.} In the Premier League feed (1{,}313{,}773 raw events across 71{,}884 raw
+possessions), we observe 368{,}619 passes (282{,}379 completed), 276{,}949 carries and 13{,}721
+dribbles. Because our unit of analysis is the directed passing structure, events are grouped by the
+provider's possession identifier and retained only if the possession belongs to regular time, has
+complete spatial coordinates and contains at least two completed passes by the team in possession
+(excluding carries, dribbles and incomplete passes from graph edges). This cleaning retains 45{,}365
+possessions (261{,}205 completed passes) and narrows shot-containing possessions from 8{,}947 raw
+to 6{,}471 (14.26\%, including 662 goal possessions at 1.46\%), removing single-pass restarts and
+solo-dribble attacks that lack relational passing topology.
 
-\paragraph{Label and truncation.} The binary label states whether the possession contains a shot
-by the team in possession (14.26\% of retained possessions). To prevent the label from leaking
-into the input, every pass that occurs after the first shot is removed. Possessions that have
-fewer than two passes before their first shot are discarded, which removes 318 possessions,
-all of them positive, and yields 45{,}047 graphs with a positive rate of 13.66\%. The task is
-therefore to predict, from the passes played so far, that a shot follows.
+\paragraph{Label, truncation and target choice.} The binary label indicates whether the
+possession contains at least one shot by the attacking team (\texttt{has\_shot}). To prevent the
+label from leaking into the input, every pass occurring at or after the first shot is removed
+(5{,}100 passes in the Premier League). Possessions reduced to fewer than two pre-shot completed
+passes are discarded, dropping 318 positive possessions (129 from corners, 98 from free kicks,
+40 regular play, 25 throw-ins, 22 counters, 3 goal kicks and 1 other, removing 8 goals) and
+yielding 45{,}047 graphs with a positive rate of 13.66\% (6{,}153 positive graphs). We adopt
+possession-level shot prediction rather than goal prediction or a high-xG threshold for two
+scientific reasons. First, shot generation and goal conversion answer distinct questions: a passing
+sequence creates a tactical opening when it delivers the ball into a shooting position, whereas
+conversion depends strongly on individual finishing skill and goalkeeper performance. Second, goal
+possessions constitute only 1.45\% of final Premier League graphs (654 graphs, nearly tenfold
+sparser than shots), and even moderate quality thresholds remain scarce (1{,}077 graphs at
+$\text{xG} \ge 0.15$, or 2.39\%; 775 at $\text{xG} \ge 0.20$, or 1.72\%), degrading gradient
+signal and precision--recall stability. As a corollary, \texttt{has\_shot} is a chance-creation
+surrogate rather than a direct measure of finishing quality: the mean StatsBomb expected-goals value
+across retained shots is 0.0962 compared with 0.2571 for goals, and we explicitly audit its
+sensitivity to terminal pass location in Sections~\ref{sec:results}--\ref{sec:limitations}.
 
 \paragraph{Graph.} Each graph is directed. Nodes are the players who make or receive at least one
 pass in the possession; every completed pass is a separate edge, so repeated passes between the
@@ -950,9 +975,11 @@ that is independent of the model's label.
 \section*{Declarations}
 
 \paragraph{Data availability.} The study uses StatsBomb Open Data, available from the provider's
-public repository \citep{statsbomb2026opendata} under the provider's licence. Raw event files are
-not redistributed. Match identifiers of every partition, configuration files and checksums of
-all derived artefacts are part of the code repository.
+public repository \citep{statsbomb2026opendata} under the provider's licence via
+\texttt{statsbombpy} (version~1.22.0). Raw event and line-up JSON files are not redistributed. Match
+identifiers of every partition, configuration files, and SHA-256 checksums covering all raw JSON
+files, interim Parquet tables, graph tensors (\texttt{graphs.pt}) and model checkpoints are
+recorded in the unified provenance manifests of the code repository.
 
 \paragraph{Code availability.} The complete pipeline, the result tables underlying every number
 in this paper, and the scripts that generate the tables and figures are available at

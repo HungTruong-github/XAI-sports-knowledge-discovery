@@ -45,16 +45,10 @@ def extract_nested(event: dict[str, Any], group: str, key: str) -> Any:
     return sub.get(key) if isinstance(sub, dict) else None
 
 
-# Backward-compatible aliases
-_name = extract_name
-_id = extract_id
-_nested = extract_nested
-
-
 def canonicalize_event(event: dict[str, Any], match_id: int) -> dict[str, Any]:
     """Chuyển một StatsBomb raw event thành canonical flat dict."""
     location = event.get("location") or [None, None]
-    pass_end = _nested(event, "pass", "end_location") or [None, None]
+    pass_end = extract_nested(event, "pass", "end_location") or [None, None]
 
     return {
         "match_id": match_id,
@@ -66,35 +60,35 @@ def canonicalize_event(event: dict[str, Any], match_id: int) -> dict[str, Any]:
         "second": int(event.get("second") or 0),
         # Possession
         "possession_id": int(event["possession"]) if event.get("possession") is not None else None,
-        "possession_team_id": _id(event.get("possession_team")),
-        "possession_team_name": _name(event.get("possession_team")),
+        "possession_team_id": extract_id(event.get("possession_team")),
+        "possession_team_name": extract_name(event.get("possession_team")),
         # Team
-        "team_id": _id(event.get("team")),
-        "team_name": _name(event.get("team")),
+        "team_id": extract_id(event.get("team")),
+        "team_name": extract_name(event.get("team")),
         # Player
-        "player_id": _id(event.get("player")),
-        "player_name": _name(event.get("player")),
-        "position_id": _id(event.get("position")),
-        "position_name": _name(event.get("position")),
+        "player_id": extract_id(event.get("player")),
+        "player_name": extract_name(event.get("player")),
+        "position_id": extract_id(event.get("position")),
+        "position_name": extract_name(event.get("position")),
         # Event type
-        "event_type": _name(event.get("type")),
-        "play_pattern": _name(event.get("play_pattern")),
+        "event_type": extract_name(event.get("type")),
+        "play_pattern": extract_name(event.get("play_pattern")),
         # Location
         "x": location[0],
         "y": location[1] if len(location) > 1 else None,
         # Pass fields
-        "pass_recipient_id": _id(_nested(event, "pass", "recipient")),
-        "pass_recipient_name": _name(_nested(event, "pass", "recipient")),
+        "pass_recipient_id": extract_id(extract_nested(event, "pass", "recipient")),
+        "pass_recipient_name": extract_name(extract_nested(event, "pass", "recipient")),
         "pass_end_x": pass_end[0],
         "pass_end_y": pass_end[1] if len(pass_end) > 1 else None,
-        "pass_length": _nested(event, "pass", "length"),
-        "pass_angle": _nested(event, "pass", "angle"),
-        "pass_height": _name(_nested(event, "pass", "height")),
-        "pass_type": _name(_nested(event, "pass", "type")),
-        "pass_outcome": _name(_nested(event, "pass", "outcome")),
+        "pass_length": extract_nested(event, "pass", "length"),
+        "pass_angle": extract_nested(event, "pass", "angle"),
+        "pass_height": extract_name(extract_nested(event, "pass", "height")),
+        "pass_type": extract_name(extract_nested(event, "pass", "type")),
+        "pass_outcome": extract_name(extract_nested(event, "pass", "outcome")),
         # Shot fields
-        "shot_outcome": _name(_nested(event, "shot", "outcome")),
-        "shot_xg": _nested(event, "shot", "statsbomb_xg"),
+        "shot_outcome": extract_name(extract_nested(event, "shot", "outcome")),
+        "shot_xg": extract_nested(event, "shot", "statsbomb_xg"),
     }
 
 

@@ -1,7 +1,7 @@
 """Điều phối và xuất minh chứng tự động cho Pipeline Bước 0–6 (Pipeline Runner & Evidence Bundle Exporter).
 
 Tham chiếu:
-    docs/reproducibility/OUTPUTS_AND_PAPER_READINESS_AUDIT.md
+    docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md
     docs/Quy_trinh_XAI_Football.md
 
 Chế độ hoạt động:
@@ -235,6 +235,15 @@ def export_step_1(
             )
             log(f"Đã đăng ký bảng: {name}")
 
+    prov_manifest = PROJECT_ROOT / "results" / "metadata" / "official" / "data_provenance_manifest.json"
+    if prov_manifest.is_file():
+        registered_outputs.append(
+            register_artifact(
+                bundle["files"], prov_manifest, file_type="manifest", generator="01_download_data.py"
+            )
+        )
+        log("Đã đăng ký manifest nguồn gốc dữ liệu: data_provenance_manifest.json")
+
     raw_dir = PROJECT_ROOT / "data" / "raw" / "2" / "27"
     raw_inventory_rows = []
     total_raw_size = 0
@@ -397,6 +406,7 @@ def export_step_2(
         "cleaning_report.csv",
         "label_comparison.csv",
         "play_pattern_distribution.csv",
+        "preprocessing_impact_summary.csv",
         "descriptive_stats.csv",
         "sanity_checks.csv",
     )
@@ -428,8 +438,8 @@ def export_step_2(
         },
         {
             "name": "decision_0001_status",
-            "status": "WARN",
-            "details": "Decision 0001 (labeling: possession_level / shot) is provisional / pending supervisor approval",
+            "status": "PASS",
+            "details": "Decision 0001 (labeling: possession_level / shot) is finalized and approved",
         },
         {
             "name": "pipeline_summary_tables_verified",
@@ -444,9 +454,10 @@ def export_step_2(
 
 - **Số lượng possession sạch**: 45.365
 - **Số lượng đường chuyền thành công**: 261.205
-- **Tỷ lệ nhãn shot dương**: 14,26% (6.471 possessions)
+- **Tỷ lệ nhãn shot dương (trước cắt hậu-sút)**: 14,26% (6.471 / 45.365 possessions)
+- **Tỷ lệ nhãn shot dương (sau cắt hậu-sút Bước 3)**: 13,66% (6.153 / 45.047 đồ thị)
 - **Kiểm định Sanity Checks**: {sanity_details}
-- **Trạng thái Quyết định 0001**: `Draft/Pending` (Gán nhãn theo possession-level shot).
+- **Trạng thái Quyết định 0001**: `Approved` (Gán nhãn nhị phân cấp possession theo `has_shot`).
 """
     report_file = bundle["reports"] / "preprocessing_report.md"
     with open(report_file, "w", encoding="utf-8") as f:

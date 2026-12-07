@@ -25,7 +25,21 @@
       "target": "shot",
       "shot_window_seconds": null
     },
-    "labeling_status": "TẠM THỜI — Decision 0001 chưa chốt"
+    "labeling_status": "Đã chốt — Decision 0001 (possession_level, shot)",
+    "provenance": {
+      "run_name": "official",
+      "source": "StatsBomb Open Data",
+      "statsbombpy_version": "1.22.0",
+      "provenance_manifest_path": "results/metadata/official/data_provenance_manifest.json",
+      "provenance_manifest_sha256": "2ce9ae17c0f11306d2a94234624084255659c685d5539603a03a0a2f28e24bff",
+      "raw_tree_sha256": "d2177b611d9ed86a9c79c54315b925413b9184ff668d6bd98a626604cf85f677",
+      "possessions_parquet_sha256": "3ce77622dcadf8be1387beb616c742386096dabb7736428a20ed42b7905198dc",
+      "graphs_pt_sha256": "6dc528fd1b0e497d7e1baa029af5f6208ffcdf27c080c14d52f7a4c49433728a",
+      "graph_index_parquet_sha256": "7a07f557203b284b36bb321cf9df5134ec57a0fdaa37c5784a1e1b9c5623b2c5",
+      "feature_names_json_sha256": "39437cb3fc259617a147cab70a183488219a7c35112eb5b8825d3f566d915116",
+      "matches_provenance_manifest": true,
+      "labeling_status": "Approved — Decision 0001 (possession_level, shot)"
+    }
   },
   "splits": {
     "strategy": "match_level_stratified",

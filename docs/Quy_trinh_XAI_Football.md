@@ -33,49 +33,41 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 ## 1. Thu thập dữ liệu (Data Collection)
 
 ### 1.1. Nguồn dữ liệu
-- **StatsBomb Open Data** — nguồn dữ liệu mở sự kiện chi tiết của StatsBomb.
-- **Tập dữ liệu chính thức (chốt theo [Quyết định 0004](decisions/0004-main-dataset-premier-league-2015-16.md)):** Ngoại hạng Anh (Premier League) mùa giải 2015/2016 (`competition_id: 2`, `season_id: 27`), bao gồm trọn vẹn **380 trận đấu**, 45.365 pha kiểm soát bóng sạch và 45.047 đồ thị PyG.
-- *Ghi chú lịch sử:* Trong giai đoạn khảo sát ban đầu (tháng 8/2026), đề tài từng khảo sát kế hoạch Bundesliga 2023/24 hoặc Champions League; sau khi phát hiện các tập này chỉ có khoảng 52 trận hoặc không đủ trọn vẹn một mùa giải, nhóm đã thông qua Quyết định 0004 chuyển giao sang toàn bộ 380 trận Premier League 2015/16 để đảm bảo tính bao quát và quy chuẩn thống kê.
+- **StatsBomb Open Data** — nguồn dữ liệu mở sự kiện chi tiết của StatsBomb (`https://github.com/statsbomb/open-data`), truy xuất qua `statsbombpy==1.22.0`.
+- **Tập dữ liệu chính thức (chốt theo [Quyết định 0004](decisions/0004-main-dataset-premier-league-2015-16.md)):**
+  - **Tập phát triển chính (Source Domain):** Ngoại hạng Anh (Premier League) mùa giải 2015/2016 (`competition_id: 2`, `season_id: 27`), gồm **380 trận đấu** (760 tệp JSON, 1.313.773 sự kiện thô), **45.365** pha kiểm soát bóng sạch và **45.047** đồ thị PyG sau cắt hậu-sút.
+  - **Tập kiểm thử chéo giải (External Target Domain):** La Liga mùa giải 2015/2016 (`competition_id: 11`, `season_id: 27`), gồm **380 trận đấu** (760 tệp JSON, 1.295.354 sự kiện thô), **46.720** pha kiểm soát bóng sạch và **46.480** đồ thị PyG.
+- Chi tiết kiến trúc dữ liệu xem [`docs/Nguon_du_lieu_XAI_Football.md`](Nguon_du_lieu_XAI_Football.md).
 
-### 1.2. Công cụ lấy dữ liệu
-- Thư viện `statsbombpy` (Python) hoặc gọi trực tiếp REST/JSON từ repo GitHub `statsbomb/open-data`.
-- Ba loại endpoint cần lấy:
-  1. `competitions` — danh sách giải đấu, mùa giải có sẵn.
-  2. `matches` — danh sách trận đấu theo `competition_id` + `season_id`.
-  3. `events` — toàn bộ sự kiện trong từng trận (theo `match_id`), bao gồm pass, shot, carry, dribble, duel...
-- Lấy kèm `lineups` (đội hình, vị trí xuất phát) để bổ sung node feature (vị trí thi đấu của cầu thủ).
+### 1.2. Công cụ lấy dữ liệu và kiểm soát phiên bản
+- Dùng `scripts/00_audit_data.py` kiểm kê danh sách trận đấu và `scripts/01_download_data.py` (gọi module `src/xai_football/data/collect.py`, hỗ trợ `--workers` và retry/backoff) để tải 3 thành phần: `matches`, `events` và `lineups`.
+- Mọi tệp JSON gốc được lưu nguyên bản theo cấu trúc `data/raw/{competition_id}/{season_id}/{match_id}.json` và `{match_id}.lineups.json`.
 
-### 1.3. Phạm vi trích xuất
-- Chỉ giữ lại các loại event cần thiết cho việc dựng possession graph: `Pass`, `Shot`, `Carry`, `Dribble`, `Ball Receipt`, `Dispossessed`.
-- Loại bỏ ngay từ bước này các trận thiếu dữ liệu (không có tọa độ, thiếu event 360 nếu dùng, hoặc log lỗi từ nhà cung cấp).
-
-### 1.4. Lưu trữ dữ liệu thô
-- Lưu nguyên JSON gốc theo cấu trúc `raw/{competition_id}/{season_id}/{match_id}.json` để đảm bảo có thể truy vết lại (reproducibility) và không phải gọi lại API nhiều lần.
-- Ghi log số lượng trận, số event mỗi trận, tỉ lệ trận bị loại — phục vụ phần mô tả dataset trong báo cáo/paper.
+### 1.3. Kiểm soát toàn vẹn và Checksum Manifest
+- Sau khi tải, pipeline xuất `results/tables/<run_name>/dataset_inventory.csv`, `collection_report.csv` và manifest mã băm SHA-256 thống nhất tại `results/metadata/official/data_provenance_manifest.json` (khóa `statsbombpy_version`, snapshot timestamps, SHA-256 toàn bộ 760 tệp JSON thô mỗi giải, các tệp `.parquet` trung gian, `graphs.pt` và `splits/*.csv`).
+- Toàn bộ chuỗi mã băm được liên kết trực tiếp vào manifest huấn luyện/đánh giá (`experiment_manifest.json`, `run_manifest.json`, `pipeline_audit.json`).
 
 ---
 
-## 2. Tiền xử lý dữ liệu (Data Preprocessing)
+## 2. Tiền xử lý dữ liệu và Gán nhãn (Preprocessing & Labeling)
 
-### 2.1. Trích xuất possession sequences
-- Dùng trường `possession` có sẵn trong StatsBomb event data để nhóm các event thuộc cùng một pha kiểm soát bóng của một đội.
-- Với mỗi possession, chỉ giữ lại chuỗi các event `Pass` thành công liên tiếp (loại các event không liên quan trực tiếp đến mạng chuyền như duel, pressure...).
+### 2.1. Chuẩn hóa và trích xuất possession sequences
+- Chuẩn hóa JSON thô thành bảng phẳng `data/interim/<run_name>/events.parquet` (`src/xai_football/data/canonicalize.py`), giữ toàn bộ sự kiện để suy ra vai trò cầu thủ và thống kê tham chiếu.
+- Dùng trường `possession` có sẵn trong StatsBomb để nhóm chuỗi sự kiện (`src/xai_football/data/possession.py`), chỉ giữ các đường chuyền **thành công** (`pass.outcome` rỗng hoặc `'Complete'`) và cú sút (`Shot`) của chính đội kiểm soát bóng (`team.id == possession_team.id`). Các hành động không cấu thành cạnh chuyền như `Carry`, `Dribble`, đường chuyền lỗi và sự kiện của đối phương không đưa vào cạnh đồ thị.
 
 ### 2.2. Làm sạch dữ liệu
-- Loại possession quá ngắn (ví dụ < 2 đường chuyền) vì không đủ để tạo đồ thị có ý nghĩa.
-- Loại các possession xảy ra trong hiệp phụ/luân lưu (nếu có) để tránh lệch phân phối so với thi đấu chính thức.
-- Xử lý các trường hợp thiếu tọa độ (x, y) hoặc timestamp lỗi — loại bỏ event lỗi, không suy diễn (impute) tọa độ để tránh đưa nhiễu vào đồ thị.
+- Chỉ giữ hai hiệp đấu chính (`period` 1 và 2; loại hiệp phụ/luân lưu).
+- Loại bỏ sự kiện thiếu tọa độ hoặc thiếu `recipient_id` (`impute_coordinates: false`, không suy diễn tọa độ để tránh đưa nhiễu vào đồ thị).
+- Loại bỏ possession có ít hơn **2 đường chuyền thành công** (`min_passes_per_possession: 2`), đảm bảo mỗi đồ thị có tối thiểu cấu trúc quan hệ đa cạnh/đa nút.
 
-### 2.3. Gán nhãn (labeling)
-- Nhãn nhị phân cho mỗi possession: `1` nếu possession kết thúc bằng — hoặc trong một cửa sổ thời gian ngắn sau đường chuyền cuối dẫn đến — một `Shot`; `0` nếu ngược lại.
-- Cần quyết định rõ và ghi lại trong báo cáo: nhãn tính theo **toàn bộ possession** hay theo **từng đường chuyền** (dẫn đến sút trong N giây tiếp theo, tương tự cách tiếp cận của các mô hình xThreat). Đây là quyết định ảnh hưởng trực tiếp đến cách xây dựng đồ thị ở bước 3, nên cần chốt trước khi code.
-- Kiểm tra và báo cáo tỉ lệ mất cân bằng lớp (class imbalance) — thường possession dẫn đến sút là thiểu số — để chọn chiến lược xử lý phù hợp (class weight, focal loss, oversampling...).
+### 2.3. Gán nhãn (Labeling — Đã chốt theo Quyết định 0001)
+- **Quy tắc chính thức:** Phân loại nhị phân cấp độ đồ thị (`mode: "possession_level"`, `target: "shot"`): nhãn `1` nếu possession chứa ít nhất một cú sút của đội kiểm soát bóng (`has_shot = 1`); `0` nếu ngược lại.
+- **Chống rò rỉ hậu-sút (`truncate_at_first_shot: true`):** Ở Bước 3, mọi đường chuyền xảy ra tại hoặc sau cú sút đầu tiên bị cắt bỏ; possession còn $< 2$ đường chuyền trước cú sút đầu bị loại.
+- **Kết quả thực nghiệm và cơ sở lựa chọn (`shot` vs `goal`):** Trên EPL 2015/16, `has_shot` cho tỉ lệ lớp dương **14,26%** (`6.471/45.365` sau Bước 2) và **13,66%** (`6.153/45.047` đồ thị sau cắt hậu-sút Bước 3), cân đối hơn hẳn `goal` (**1,45%**, `654` đồ thị) hay `shot_xg >= 0.15` (**2,39%**). Chi tiết phân tích tác động xem [`docs/decisions/0001-quy-tac-gan-nhan.md`](decisions/0001-quy-tac-gan-nhan.md).
 
-### 2.4. Chuẩn hóa không gian sân
-- Chuẩn hóa tọa độ về hệ quy chiếu thống nhất (chuẩn StatsBomb: sân 120×80), đảm bảo mọi trận đều tấn công theo cùng một hướng (lật tọa độ nếu cần) để mô hình học đúng ngữ nghĩa không gian (gần khung thành đối phương).
-
-### 2.5. Đầu ra của bước 2
-- Một tập các possession đã làm sạch, mỗi possession gồm: danh sách cầu thủ tham gia, chuỗi đường chuyền theo thứ tự thời gian, tọa độ, loại chuyền, và nhãn outcome.
+### 2.4. Kiểm định hướng sân và đầu ra Bước 2
+- StatsBomb Open Data đã chuẩn hóa sẵn tọa độ sân `120 × 80` theo hướng tấn công về khung thành `x = 120` (`force_flip_misoriented: false`). Hàm `attack_direction_diagnostic()` kiểm chứng tọa độ nhận bóng trung bình của nhóm có sút luôn tiến gần khung thành hơn rõ rệt so với nhóm không sút.
+- Đầu ra Bước 2 được ghi xuống `data/interim/<run_name>/{events,possessions,possession_events}.parquet` kèm 16 phép kiểm tra `sanity_checks.csv` và bảng tác động `preprocessing_impact_summary.csv`.
 
 ---
 

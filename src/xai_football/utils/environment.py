@@ -34,6 +34,7 @@ def collect_environment_metadata(repo_root: Path | str | None = None) -> dict[st
         "seaborn",
         "yaml",
         "nbformat",
+        "statsbombpy",
         "shap",
         "xgboost",
         "lightgbm",
@@ -48,6 +49,10 @@ def collect_environment_metadata(repo_root: Path | str | None = None) -> dict[st
                 import yaml
 
                 packages[pkg] = getattr(yaml, "__version__", "unknown")
+            elif pkg == "statsbombpy":
+                import importlib.metadata
+
+                packages[pkg] = importlib.metadata.version("statsbombpy")
             else:
                 mod = __import__(pkg)
                 packages[pkg] = getattr(mod, "__version__", "unknown")

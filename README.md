@@ -5,13 +5,13 @@
 Hướng nghiên cứu cụ thể: *Mạng chuyền bóng và phân tích chiến thuật bóng đá bằng Graph Neural Network (GNN) kết hợp XAI.*
 
 Repository: `https://github.com/HungTruong-github/XAI-sports-knowledge-discovery`  
-Branch hiện tại: `feature/08-xai-completion`
+Branch hiện tại: `paper-test`
 
 ---
 
 ## 1. Bài toán nghiên cứu
 
-Đề tài gồm **hai bài toán con nối tiếp nhau**, bám sát định hướng học thuật và phản hồi từ giảng viên hướng dẫn (xem `docs/meetings/`):
+Đề tài gồm **hai bài toán con nối tiếp nhau**, bám sát mục tiêu nghiên cứu và toàn bộ các quyết định phương pháp luận đã chốt tại `docs/decisions/`:
 
 1. **Bài toán 1 — Dự đoán (Prediction)**: Biểu diễn một chuỗi kiểm soát bóng (possession) thành đồ thị chuyền bóng có hướng không gian - thời gian (spatio-temporal passing graph). Đỉnh biểu diễn cầu thủ, cạnh biểu diễn đường chuyền. Mô hình GNN dự đoán xác suất possession đó dẫn đến cơ hội dứt điểm (shot). Đây là bài toán phân loại nhị phân ở **mức đồ thị (graph-level binary classification)**.
 2. **Bài toán 2 — Giải thích (Explanation & Knowledge Discovery)**: Trên mô hình GNN có hiệu năng dự đoán tốt nhất, áp dụng phương pháp XAI cho đồ thị để:
@@ -82,18 +82,18 @@ Branch hiện tại: `feature/08-xai-completion`
 [8] Áp dụng & Đối sánh XAI (Cổng Gate D17)       ──> scripts/08, 09
 [9] Cross-Fitting & Tính Hybrid Centrality        ──> scripts/06d, 10, 11
 [10] Kiểm chứng chuyên môn & Trực quan hóa Khóa luận ──> scripts/12, docs/thesis/
-[11] Kiểm thử ngoài EPL -> La Liga 2015/16 (380 trận) ──> scripts/13, 03, 04, 16 (14, 15: RQ2, RQ3, hình)
+[11] Kiểm thử ngoài EPL -> La Liga 2015/16 (380 trận) ──> scripts/01_download_data.py, 03, 04, 16 (14, 15: RQ2, RQ3, hình)
 ```
 
-### Trạng thái chi tiết từng bước (100% Hoàn thành trên nhánh `feature/08-xai-completion`)
+### Trạng thái chi tiết từng bước (Pipeline đã hoàn thiện và khóa nguồn gốc dữ liệu)
 
-> Báo cáo kiểm toán tái lập đầy đủ 5 giai đoạn: [`docs/reproducibility/`](docs/reproducibility/)
+> Báo cáo kiểm toán tái lập đầy đủ: [`docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md)
 
 | Bước | Tên bước | Trạng thái | Nguồn sự thật & Ghi chú |
 |---|---|---|---|
 | **0** | Environment Audit | **Đã hoàn thành** | `results/metadata/official/environment.json`, `requirements.lock.txt`, `notebooks/00` |
-| **1** | Thu thập dữ liệu | **Đã hoàn thành** | Đủ 380/380 trận Premier League 2015/16 (`data/raw/2/27/`) |
-| **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Bằng chứng định lượng 380 trận: possession-level shot 14,26% vs goal 1,46% |
+| **1** | Thu thập dữ liệu | **Đã hoàn thành** | Đủ 380/380 trận Premier League 2015/16 (`data/raw/2/27/`) và 380/380 trận La Liga 2015/16 (`data/raw/11/27/`); manifest SHA-256 tại `results/metadata/official/data_provenance_manifest.json` (`statsbombpy==1.22.0`) |
+| **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Nhãn `has_shot` chốt theo Quyết định 0001: 14,26% (6.471/45.365) trước cắt, **13,66%** (6.153/45.047) trên tập đồ thị sau cắt hậu-sút (`preprocessing_impact_summary.csv`) |
 | **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG, cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`). 9/9 kiểm tra PASS |
 | **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Chia theo TRẬN ĐẤU (266 Train, 57 Val, 57 Test), không rò rỉ dữ liệu. Bổ sung `crossfit_5fold.json` và `hybrid_AB_split.json` |
 | **5** | Huấn luyện GNN | **Đã hoàn thành** | 4 GNN × 5 seed (42, 123, 456, 789, 1024) + 3 baseline × 5 seed. MPNN tốt nhất: Test AUC-PR 0.5996 ± 0.0042 |
@@ -214,7 +214,7 @@ và chạy trên toàn bộ 380 trận La Liga 2015/16.
 
 ```bash
 # Dữ liệu La Liga: tải, tiền xử lý, dựng đồ thị (cùng mã nguồn và cấu hình với Premier League)
-python scripts/13_download_cross_league_laliga.py
+python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4
 python scripts/03_preprocess.py --config configs/data_cross_league_laliga.yaml
 python scripts/04_build_graphs.py --config configs/data_cross_league_laliga.yaml
 
@@ -223,8 +223,7 @@ python scripts/16_evaluate_cross_league_all_seeds.py
 ```
 
 - Kết quả và cách kiểm chứng: [`results/cross_league/official_5seed/README.md`](results/cross_league/official_5seed/README.md)
-- Lưu ý: bảng RQ1 cũ trong `results/cross_league/model_transfer_metrics.csv` không tái lập được với
-  checkpoint chính thức — xem cảnh báo đầu [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md).
+- Lưu ý: bảng RQ1 cũ trong `results/cross_league/model_transfer_metrics.csv` không tái lập được với checkpoint chính thức — xem cảnh báo đầu [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md).
 
 ---
 

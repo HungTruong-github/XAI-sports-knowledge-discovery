@@ -1,7 +1,6 @@
 # KẾ HOẠCH TOÀN DIỆN HOÀN THIỆN NGHIÊN CỨU VÀ VIẾT PAPER — XAI FOOTBALL
 
-- **Phiên bản:** 2.0 (Đã kiểm toán, chuẩn hóa Markdown và đồng bộ trực tiếp với mã nguồn repository)
-- **Nhánh tham chiếu:** `feature/cross-league-web`
+- **Trạng thái:** Bản chuẩn thống nhất, đã đồng bộ trực tiếp với mã nguồn repository và bản thảo `paper/main.tex`
 - **Mục tiêu:** Hoàn thiện dự án *XAI Sports Knowledge Discovery* thành bản thảo bài báo khoa học đạt chuẩn nộp tạp chí/hội nghị quốc tế (peer-reviewed).
 - **Nguyên tắc cốt lõi:** Không chạy thêm mô hình chỉ để tăng số lượng; mọi thí nghiệm bổ sung đều phải trả lời một câu hỏi nghiên cứu cụ thể, kiểm soát chặt chẽ rò rỉ dữ liệu (data leakage), có baseline công bằng, có bằng chứng số liệu lưu vết (manifest + SHA-256) và được báo cáo trung thực bất kể kết quả thuận hay nghịch.
 
