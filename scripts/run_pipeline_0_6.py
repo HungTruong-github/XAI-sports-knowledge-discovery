@@ -1218,8 +1218,15 @@ def is_step_completed(step_num: int) -> bool:
         5: [
             repro_dir / "all_models_test_metrics_all_seeds.csv",
             meta_dir / "experiment_manifest.json",
+            tables_dir / "training_fairness_audit.csv",
+            tables_dir / "training_fairness_significance.csv",
+            meta_dir / "training_audit_calibration_manifest.json",
         ],
-        6: [tables_dir / "model_comparison.csv", tables_dir / "significance_tests.csv"],
+        6: [
+            tables_dir / "model_comparison.csv",
+            tables_dir / "significance_tests.csv",
+            tables_dir / "calibration_comparison.csv",
+        ],
     }
     required = step_artifacts.get(step_num, [])
     if not required:

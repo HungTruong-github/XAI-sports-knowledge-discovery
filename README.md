@@ -76,8 +76,8 @@ Branch hiện tại: `paper-test`
 [2] Tiền xử lý & gán nhãn                         ──> scripts/03     ──> notebooks/02
 [3] Xây dựng đồ thị possession                     ──> scripts/04     ──> notebooks/03
 [4] Phân chia train/val/test theo TRẬN ĐẤU         ──> scripts/05     ──> notebooks/04
-[5] Huấn luyện mô hình GNN (Bài toán 1)           ──> scripts/06, 06b, 06d ──> notebooks/05
-[6] Đánh giá mô hình & Baseline 3 tầng            ──> scripts/07     ──> notebooks/06
+[5] Huấn luyện mô hình GNN & Baselines (Bài toán 1)  ──> scripts/06_train.py, 06_train_baselines.py, 06c, 06d, 06e, 06f ──> notebooks/05
+[6] Đánh giá mô hình, Calibration & Baseline 3 tầng ──> scripts/07_evaluate.py, 06f ──> notebooks/06
 [7] Khảo sát Readout Pooling MPNN (Quyết định D4) ──> scripts/evaluate_readouts.py
 [8] Áp dụng & Đối sánh XAI (Cổng Gate D17)       ──> scripts/08, 09
 [9] Cross-Fitting & Tính Hybrid Centrality        ──> scripts/06d, 10, 11
@@ -96,8 +96,8 @@ Branch hiện tại: `paper-test`
 | **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Nhãn `has_shot` chốt theo Quyết định 0001: 14,26% (6.471/45.365) trước cắt, **13,66%** (6.153/45.047) trên tập đồ thị sau cắt hậu-sút (`preprocessing_impact_summary.csv`) |
 | **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG (8D nút, 12D cạnh; trung vị 4 nút / 4 cạnh; $E_{\min}=2$; `25.828/45.047 = 57,34%` có $\ge 4$ cạnh), cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`), `graph_size_distribution.csv` sinh từ hậu-cắt, 9/9 PASS; kiểm chứng cấu trúc & độ nhạy `06e_graph_ablation.py` (5 seeds, 10k bootstrap: `mpnn_full = 0.5991` > `shuffled_edges = 0.5629`, `no_edge_attr = 0.5311`, `no_message_passing = 0.5240`, $p_{\text{Holm}} = 0.0042$; `coalesce_weighted` `-6.37%` & `starting_roles` `0.96%` không đổi hiệu năng) |
 | **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Giao thức hai tầng theo TRẬN ĐẤU: (1) RQ1/RQ2 `266 / 57 / 57` (`Train/Val/Test`), và (2) RQ3 `Set A / Set B` (`190 / 190` + `set_a_crossfit_5fold.json`), `split_protocols_overview.csv`, `leakage_audit_report.json` (6/6 explainers PASS) |
-| **5** | Huấn luyện GNN | **Đã hoàn thành** | 4 GNN × 5 seed (42, 123, 456, 789, 1024) + 3 baseline × 5 seed. MPNN tốt nhất: Test AUC-PR 0.5996 ± 0.0042 |
-| **6** | Đánh giá & Đối sánh | **Đã hoàn thành** | MPNN AUC-PR 0.5996; RF 0.6198, ANN 0.6117. Xem `results/tables/official/significance_tests.csv` |
+| **5** | Huấn luyện GNN & Baselines | **Đã hoàn thành** | 4 GNN × 5 seed (`266/57/57`, 200 epochs, `weighted_bce`) + 3 baseline × 5 seed (`LR`, `RF`, `ANN`). MPNN tốt nhất: Test AUC-PR `0.5996 ± 0.0042`. Kiểm định đồng bộ giao thức `06f_training_audit_and_calibration.py`: PyTorch MLP `[64, 32]` khớp giao thức GNN (`AdamW`, `val_auc_pr`, `weighted_bce`) cho AUC-PR `0.6155` vs sklearn `0.6117` ($p_{\text{Holm}} = 1.000$) |
+| **6** | Đánh giá, Calibration & Đối sánh | **Đã hoàn thành** | RF `0.6198`, ANN `0.6117`, MPNN `0.5996` (paired cluster bootstrap 10k vòng, $p_{\text{Holm}}=0.273$). Hiệu chỉnh calibration `06f_training_audit_and_calibration.py` (`ECE`, Brier decomposition, Platt scaling fit trên Val): giảm Brier `36.7%–43.7%` và ECE xuống `0.009–0.010` mà giữ nguyên AUC-PR. Xem `results/tables/official/{model_comparison,significance_tests,calibration_comparison}.csv` |
 | **7** | Đối sánh Readout Pooling | **Đã hoàn thành** | Huấn luyện 5 seeds cho `max`, `attention`, `mean_lastedge`. Biến thể `mean_lastedge` đạt Val AUC-PR 0.5921 (+0.0074 so với mean 0.5847 < ngưỡng 0.0100 của D4) -> Giữ `mpnn` mean pooling làm backbone. Xem `PHASE_1_REPORT.md` |
 | **8** | Đối sánh XAI & Gate D17 | **Đã hoàn thành** | Đối sánh 4 explainers trên 1.222 test graphs (57 trận). Gate D17 (Paired Clustered 95% CI theo match_id): GNNExplainer PASS (+0.1111, CI [0.0939, 0.1286]), PGExplainer FAIL (-0.0128, Stability 0.9872), Last-edge Heuristic PASS (+0.2282, CI [0.2077, 0.2502]). Trạng thái `OFFICIAL_VERIFIED`. Xem `PHASE_3_REPORT.md` |
 | **9** | Cross-Fitting & Hybrid Centrality | **Đã hoàn thành** | Giao thức A/B chống rò rỉ mẫu triệt để (Set A cross-fit nội bộ, Set B chuyển giao); co rút Bayesian $m=20$, $n_i \ge 30$; phân tách mạng độc lập theo đội; trung bình có trọng số phút thi đấu; loại trừ thủ môn; tối ưu α* = 0.70 trên Set A (190 trận). Xem `PHASE_4_REPORT.md` |

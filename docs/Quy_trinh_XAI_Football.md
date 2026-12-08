@@ -105,40 +105,28 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 
 ---
 
-## 5. Xây dựng mô hình dự đoán (Bài toán 1 – GNN Prediction Model)
+## 5. Huấn luyện mô hình dự đoán (Bài toán 1 — `scripts/06_train.py`, `06_train_baselines.py`, `06f_training_audit_and_calibration.py`)
 
-### 5.1. Kiến trúc chính
-- **GCN** (Graph Convolutional Network) và **MPNN** (Message Passing Neural Network) — hai backbone chính đã đề xuất trong báo cáo tiến độ.
+### 5.1. Kiến trúc GNN (Tầng 2)
+- **MPNN** (backbone đề xuất: 3 lớp, truyền thông điệp điều kiện hóa theo 12 đặc trưng cạnh `edge_attr`, hidden dim `64`, dropout `0.3`, `mean` pooling, head 2 lớp `[64 -> 32 -> 1]`).
+- **GCN, GraphSAGE, GATv2** (backbone đối sánh: 2 lớp, cùng hidden dim `64`, dropout `0.3`, `mean` pooling, không dùng `edge_attr`; bổ sung ablation `gatv2_with_edge_attr` trong `06e_graph_ablation.py` đạt AUC-PR `0.3956` để cô lập vai trò kiến trúc MPNN).
 
-### 5.2. Backbone đối sánh (Tầng 2 – baseline)
-- **GAT/GATv2** (Graph Attention Network) và **GraphSAGE**, huấn luyện trên cùng dữ liệu, cùng cấu hình chia tập, để đối sánh công bằng.
+### 5.2. Baseline phi đồ thị (Tầng 3a — `configs/model/baseline_tabular.yaml`)
+- **Logistic Regression** (`class_weight="balanced"`, `max_iter=1000`, `LBFGS`), **Random Forest** (`500` cây, `class_weight="balanced"`), và **ANN/MLP** (`[64, 32]`, `StandardScaler` fit trên Train) huấn luyện trên 10 đặc trưng thống kê passing-path (`n_passes`, `n_players_involved`, `sequence_length`, `mean_pass_distance`, `mean_pass_angle`, `duration`, `start_x/y`, `final_x/y`).
+- **Kiểm định công bằng giao thức huấn luyện (`06f_training_audit_and_calibration.py`):** Bản sklearn chính thức (`MLPClassifier` dùng early stop nội bộ 10% theo accuracy, loss unweighted) được đối chứng với PyTorch MLP `[64, 32]` khớp hoàn toàn giao thức `configs/train.yaml` (`AdamW lr=1e-3`, `batch_size=64`, `ReduceLROnPlateau`, dừng sớm theo `val_auc_pr` trên 57 trận Validation, cả unweighted BCE lẫn `weighted_bce` `pos_weight ≈ 6.31`). Kết quả qua 5 seed đều tương đương về xếp hạng AUC-PR ($0.6151$ / $0.6155$ so với $0.6117$, $p_{\text{Holm}} = 1.000$; xem `results/tables/official/training_fairness_audit.csv`).
 
-### 5.3. Kiến trúc chi tiết đề xuất
-- 2–3 lớp message-passing (tăng số lớp có thể gây over-smoothing với đồ thị possession vốn nhỏ, nên không cần quá sâu).
-- Sau các lớp GNN, dùng **readout/pooling** (mean pooling hoặc attention pooling) để tổng hợp biểu diễn từng node thành một vector đại diện cho toàn đồ thị (possession).
-- Vector này đi qua MLP + sigmoid để cho ra xác suất possession dẫn đến sút/bàn thắng.
-
-### 5.4. Hàm mất mát (loss function)
-- Weighted Binary Cross-Entropy hoặc Focal Loss để xử lý mất cân bằng lớp đã xác định ở bước 2.3.
-
-### 5.5. Huấn luyện
-- Optimizer: Adam/AdamW, learning rate scheduler (ví dụ giảm dần khi validation loss không cải thiện).
-- Early stopping theo AUC-PR trên tập validation (ưu tiên AUC-PR hơn accuracy vì dữ liệu mất cân bằng, như đã thống nhất ở mục độ đo).
-- Cố định seed và log đầy đủ (loss, metrics theo epoch) để phục vụ so sánh giữa các backbone.
-
-### 5.6. Tinh chỉnh siêu tham số (hyperparameter tuning)
-- Grid search hoặc random search trên: số lớp GNN, kích thước hidden dimension, dropout, learning rate — thực hiện trên tập validation, không đụng vào tập test.
+### 5.3. Cấu hình huấn luyện & lựa chọn checkpoint (`configs/train.yaml`)
+- **5 seed cố định trên cùng chia tập `266/57/57`:** `[42, 123, 456, 789, 1024]`.
+- **Hàm mất mát & tối ưu:** `BCEWithLogitsLoss(pos_weight = n_neg / n_pos ≈ 6.31)` tính duy nhất trên tập Train, `AdamW(lr=0.001, weight_decay=0.0001)`, batch `64`, tối đa `200` epoch (thực nghiệm ablation `06e_graph_ablation.py` chạy tối đa `50` epoch cho kết quả tương đương `0.5991` vs `0.5996`), `ReduceLROnPlateau(patience=10, factor=0.5)` và `EarlyStopping(patience=20)` theo `val_auc_pr`.
 
 ---
 
-## 6. Đánh giá mô hình dự đoán (Evaluation – Bài toán 1)
+## 6. Đánh giá mô hình dự đoán & Calibration hậu kiểm (Evaluation — `scripts/07_evaluate.py`, `06f_training_audit_and_calibration.py`)
 
-- Áp dụng bộ độ đo đã thống nhất: **Accuracy, Precision, Recall, F1-score, AUC-ROC, AUC-PR, Brier score (calibration)**.
-- Đối sánh theo đúng chiến lược 3 tầng đã xác định:
-  - Tầng 2: GCN/MPNN vs GAT/GATv2 vs GraphSAGE (cùng pipeline, khác backbone).
-  - Tầng 3(a): so với baseline phi đồ thị (Logistic Regression, Random Forest, ANN trên đặc trưng passing-path).
-- Chọn mô hình có hiệu năng tốt nhất trên tập validation (không phải test) làm mô hình chính thức để đưa sang bước XAI — tránh việc "nhìn" kết quả test trước khi hoàn tất lựa chọn mô hình.
-- Chỉ đánh giá lần cuối trên tập test sau khi đã chốt mô hình và siêu tham số.
+- **Bộ độ đo:** **AUC-PR** (chỉ số chính dưới mất cân bằng lớp 13,66%), **AUC-ROC**, **Precision / Recall / F1** (ngưỡng tối ưu F1 chọn duy nhất trên Validation), **Brier Score**, **ECE / MCE**, và phân rã Murphy (`Brier = REL - RES + UNC`).
+- **Kiểm định thống kê có cụm trận:** Paired cluster bootstrap theo `match_id` ($10.000$ vòng lấy mẫu lại 57 trận Test, trung bình hóa qua 5 seed trong mỗi mẫu) kèm hiệu chỉnh đa kiểm định **Holm–Bonferroni** (`results/tables/official/significance_tests.csv`). MPNN (`0.5996`) dẫn đầu nhóm GNN có ý nghĩa ($p_{\text{Holm}} < 0.01$ so với GraphSAGE `0.5159`, GATv2 `0.4620`, GCN `0.4526`), trong khi chênh lệch với Random Forest (`0.6198`) và ANN (`0.6117`) không có ý nghĩa thống kê ($p_{\text{Holm}} = 0.273$).
+- **Calibration hậu kiểm (fit trên Validation → đánh giá trên Test):** `weighted_bce` làm sai lệch độ tin cậy thô (Brier `0.1302–0.1688` ở GNN; PyTorch MLP tăng từ `0.0783` lên `0.1385`, ECE `0.0113 → 0.1966`), và **Temperature Scaling** không khắc phục được phần lệch intercept $\approx \log(\text{pos\_weight})$. **Platt Scaling** fit trên logits Validation đưa toàn bộ xác suất về thang hiệu chuẩn thực (PyTorch weighted MLP: Brier `0.1385 → 0.0780`, ECE `0.0092`; 5-seed `mpnn_{max,attn,lastedge}`: Brier `0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`) mà giữ nguyên 100% AUC-PR (`results/tables/official/calibration_comparison.csv`).
+- Chọn mô hình tốt nhất trên Validation (`MPNN`) để chuyển sang Bước 7 (Readout & XAI) mà không dùng tập Test trong quá trình chọn kiến trúc.
 
 ---
 

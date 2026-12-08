@@ -372,10 +372,14 @@ truncation, that is, the place from which a shot would be taken.
 \paragraph{Training and selection.} Graph models are trained with AdamW
 \citep{loshchilov2019decoupled} (learning rate $10^{-3}$, weight decay $10^{-4}$, batch size 64,
 at most 200 epochs), class-weighted binary cross-entropy with the weight computed on the
-training partition, learning-rate reduction and early stopping on validation AUC-PR. Every model
+training partition ($6.31$), learning-rate reduction and early stopping on validation AUC-PR. Every model
 is trained with the same five seeds. Four read-out variants of the MPNN were compared under a
 rule recorded in the project's decision log: a variant replaces mean pooling only if it improves
-validation AUC-PR by at least 0.01 (Appendix~\ref{app:readout}).
+validation AUC-PR by at least 0.01 (Appendix~\ref{app:readout}). Because the primary
+scikit-learn multilayer perceptron uses unweighted log-loss and an internal 10\% split for early
+stopping, we additionally audited a PyTorch perceptron with the same $[64, 32]$ architecture
+under the exact graph training protocol (AdamW, external validation AUC-PR selection, with and
+without class-weighted BCE; Appendix~\ref{app:calibration}).
 
 \subsection{Explanation methods}
 \label{sec:explainers}
@@ -556,8 +560,15 @@ the graph model ranks possessions better, and the point estimates favour the tab
 On the secondary measures the tabular models are ahead: the AUC-ROC differences have intervals
 that exclude zero before multiplicity adjustment (adjusted $p = 0.050$), and the Brier scores
 of the random forest (0.087) and the perceptron (0.079) are clearly lower than that of the MPNN
-(0.130). Part of the calibration gap is a consequence of the class-weighted loss used for the
-graph models, which inflates predicted probabilities; we did not recalibrate.
+(0.130). Auditing the perceptron training protocol explains both rankings and calibration:
+re-training the $[64, 32]$ perceptron in PyTorch under the exact graph schedule leaves test AUC-PR
+statistically unchanged ($0.615$ unweighted and $0.616$ with class-weighted BCE versus $0.612$
+for scikit-learn, Holm $p = 1.000$), whereas adding class weighting reproduces the GNN calibration
+shift (Brier increases from $0.078$ to $0.139$ and ECE from $0.011$ to $0.197$; Appendix~\ref{app:calibration}).
+Fitting Platt recalibration strictly on validation log-odds removes this intercept shift on test
+without changing rank metrics (AUC-PR unchanged): class-weighted perceptron Brier falls by $43.7\%$
+($0.139 \rightarrow 0.078$, ECE $0.009$), and five-seed class-weighted MPNN variants fall from
+$0.126$--$0.142$ to $0.080$--$0.082$ (ECE $0.009$--$0.010$; Table~\ref{tab:calibration}, Appendix~\ref{app:calibration}).
 
 Within the graph family the MPNN is far ahead of GraphSAGE, GATv2 and GCN (differences of
 0.084 to 0.147 in AUC-PR, all adjusted $p < 0.01$). Giving GATv2 access to the same twelve pass
@@ -1054,6 +1065,19 @@ improvement of at least 0.01 in validation AUC-PR over mean pooling.}
 \label{tab:readout}
 \small
 \input{tables/tab_readout}
+\end{table}
+
+\section{Training protocol audit and post-hoc calibration}
+\label{app:calibration}
+
+\begin{table}[h]
+\centering
+\caption{Five-seed training-protocol fairness audit and post-hoc validation-fitted Platt
+recalibration evaluated on the test set (raw ECE before recalibration vs.\ Platt-scaled test Brier and ECE;
+rank metrics AUC-PR and AUC-ROC are invariant under monotone calibration).}
+\label{tab:calibration}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_calibration}}
 \end{table}
 
 \section{Tuning of the mixing weight and top-ranked players}

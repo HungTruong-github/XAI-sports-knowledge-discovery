@@ -297,6 +297,8 @@ abl = read("tables/official/baseline_feature_ablation.csv")
 perm = read("tables/official/rf_permutation_importance.csv").set_index("feature")
 box = read("tables/official/final_x_by_label.csv").set_index("label")
 readout = read("tables/official/readout_comparison.csv").set_index("readout")
+cal = read("tables/official/calibration_comparison.csv").set_index("model")
+fair = read("tables/official/training_fairness_audit.csv").set_index("model")
 gate = read("paper/xai_gate_d17_extended.csv").set_index("explainer")
 gate_old = json.loads((RES / "tables/official/xai_comparison_manifest.json").read_text(encoding="utf-8"))["gate_d17_evaluation"]["results"]
 det = read("paper/xai_benchmark_and_determinism.csv").set_index(["section", "explainer"])
@@ -527,6 +529,14 @@ note("Điểm cần nhớ.",
      f"Mô hình bảng mạnh là nhờ biết bóng đang ở đâu khi chuỗi chuyền dừng lại: {pc(box.loc[1, 'share_final_in_penalty_box'], 1)} possession có sút "
      f"kết thúc đường chuyền cuối trong vòng cấm, so với {pc(box.loc[0, 'share_final_in_penalty_box'], 1)} ở possession không sút. "
      f"Hoán vị `final_x` làm AUC-PR của Random Forest giảm {vn(perm.loc['final_x', 'auc_pr_drop_mean'])}. "
+     f"Kiểm định công bằng giao thức ANN (`06f_training_audit_and_calibration.py`, 5 seeds): huấn luyện lại MLP [64, 32] bằng PyTorch theo đúng `configs/train.yaml` "
+     f"(AdamW, dừng sớm theo Validation AUC-PR trên 57 trận) cho AUC-PR tương đương ({vn(fair.loc['ann_pytorch_matched_unweighted', 'auc_pr_mean'])} unweighted; "
+     f"{vn(fair.loc['ann_pytorch_matched_weighted', 'auc_pr_mean'])} weighted BCE so với {vn(fair.loc['ann_sklearn_official', 'auc_pr_mean'])} của bản scikit-learn, p Holm = 1,000), "
+     f"nhưng `weighted_bce` làm Brier thô tăng từ {vn(cal.loc['ann_pytorch_matched_unweighted', 'brier_raw_mean'])} (ECE {vn(cal.loc['ann_pytorch_matched_unweighted', 'ece_raw_mean'])}) lên "
+     f"{vn(cal.loc['ann_pytorch_matched_weighted', 'brier_raw_mean'])} (ECE {vn(cal.loc['ann_pytorch_matched_weighted', 'ece_raw_mean'])}). "
+     f"Hiệu chỉnh Platt scaling fit trên tập kiểm định khôi phục độ tin cậy xác suất trên tập kiểm tra mà giữ nguyên AUC-PR: "
+     f"PyTorch weighted MLP giảm Brier xuống {vn(cal.loc['ann_pytorch_matched_weighted', 'brier_platt_mean'])} (ECE {vn(cal.loc['ann_pytorch_matched_weighted', 'ece_platt_mean'])}), "
+     f"và các biến thể 5-seed `mpnn_max / mpnn_attn / mpnn_lastedge` giảm từ 0,126–0,142 xuống 0,080–0,082 (ECE 0,009–0,010). "
      "Bổ sung thí nghiệm kiểm chứng cấu trúc đồ thị (`06e_graph_ablation.py`, 5 seeds, 10.000 bootstrap trên 57 trận Test): "
      "`mpnn_full` đạt Test AUC-PR 0,5991 ± 0,0069; bỏ 12 đặc trưng cạnh giảm còn 0,5311 (p Holm = 0,0042), vô hiệu hóa truyền tin còn 0,5240 (p = 0,0042), "
      "và xáo trộn cặp nối cạnh (giữ nguyên đặc trưng nút và túi cạnh) giảm còn 0,5629 (Δ = -0,0362, p = 0,0042), còn GATv2 có 12 đặc trưng cạnh chỉ đạt 0,3956 (p = 0,0042). "
@@ -704,7 +714,7 @@ bullets([
     f"(ρ với xT/90 là {vn(ll_hc.loc['xt_per_90', 'hybrid_centrality_spearman'])} so với {vn(ll_hc.loc['xt_per_90', 'pure_centrality_spearman'])} của betweenness), "
     "nên chưa kiểm định được explainer học được ở giải thứ hai.",
     "Một lần chạy nội bộ trước đó cho thấy các GNN không dùng đặc trưng cạnh sụp 25 đến 36% AUC-PR; con số đó không tái lập được với "
-    "checkpoint đã kiểm chứng và không được dùng. Tệp `docs/research/CROSS_LEAGUE_EVALUATION.md` vẫn còn bảng cũ này.",
+    "checkpoint đã kiểm chứng, không được dùng và đã được thay thế hoàn toàn bằng số liệu 20 checkpoint trong `docs/research/CROSS_LEAGUE_EVALUATION.md`.",
 ])
 
 # --------------------------------------------------------------------------- #
@@ -719,7 +729,7 @@ table(
     [
         ["`paper/main.tex`", "Thân bài: tóm tắt, 8 mục chính, 7 phụ lục."],
         ["`paper/references.bib`", "53 tài liệu tham khảo."],
-        ["`paper/make_tables.py`", "Sinh 17 bảng LaTeX từ CSV và JSON trong `results/`."],
+        ["`paper/make_tables.py`", "Sinh 18 bảng LaTeX từ CSV và JSON trong `results/`."],
         ["`paper/make_figures.py`", "Sinh 6 hình (PDF và PNG) từ CSV trong `results/`."],
         ["`paper/check_manuscript.py`", "Kiểm tra cú pháp, tham chiếu, trích dẫn và đối chiếu số trong thân bài với `results/`."],
     ],

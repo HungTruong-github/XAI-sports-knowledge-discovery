@@ -1079,23 +1079,54 @@ def run_comprehensive_audit(
             "verif_status": "PASS",
             "approval_status": "APPROVED",
             "impl_score": 10.0,
-            "verif_score": 9.5,
-            "details": "Đủ 5 seeds cho cả 4 GNN và 3 baselines trong bảng bằng chứng reproducibility; checkpoint tốt nhất lưu tại models/official/.",
+            "verif_score": 10.0,
+            "details": "Đủ 5 seeds cho cả 4 GNN và 3 baselines trong bảng bằng chứng reproducibility kèm kiểm định đồng bộ giao thức ANN sklearn vs PyTorch (`06f_training_audit_and_calibration.py`).",
             "limitations": [
                 "Các tệp checkpoint của từng seed phụ không commit lên Git mà lưu ở kết quả reproducibility."
             ],
         },
         6: {
-            "name": "Đánh giá, Thống kê & So sánh Mô hình",
+            "name": "Đánh giá, Calibration & So sánh Mô hình",
             "impl_status": "PASS",
             "verif_status": "PASS",
             "approval_status": "APPROVED",
             "impl_score": 10.0,
             "verif_score": 10.0,
-            "details": "Bảng đối sánh 7 mô hình, mean/std tính từ predictions; KTC 95% và kiểm định bootstrap 10.000 vòng theo trận với hiệu chỉnh Holm.",
+            "details": "Bảng đối sánh 7 mô hình, mean/std từ predictions; KTC 95% và bootstrap 10.000 vòng theo trận (Holm); phân tích ECE, Brier decomposition & Platt calibration fit trên Validation.",
             "limitations": [],
         },
     }
+
+    fairness_file = tables_dir / "training_fairness_audit.csv"
+    fairness_sig_file = tables_dir / "training_fairness_significance.csv"
+    if fairness_file.is_file() and fairness_sig_file.is_file():
+        fdf = pd.read_csv(fairness_file)
+        ok_fair = len(fdf) == 5 and (fdf["n_seeds"] == 5).all()
+        collector.record_check(
+            "training_fairness_protocol_audit_verified",
+            step=5,
+            status="PASS" if ok_fair else "FAIL",
+            details=f"training_fairness_audit.csv có {len(fdf)} cấu hình giao thức × 5 seeds",
+            expected="5 configurations × 5 seeds",
+            observed=f"{len(fdf)} rows",
+            evidence=[fairness_file, fairness_sig_file],
+        )
+
+    cal_file = tables_dir / "calibration_comparison.csv"
+    cal_man_file = root / "results" / "metadata" / "official" / "training_audit_calibration_manifest.json"
+    if cal_file.is_file() and cal_man_file.is_file():
+        cdf = pd.read_csv(cal_file)
+        platt_preserves_pr = bool((cdf["auc_pr_platt_mean"] - cdf["auc_pr_mean"]).abs().max() < 1e-3)
+        ok_cal = len(cdf) >= 8 and platt_preserves_pr
+        collector.record_check(
+            "calibration_and_recalibration_audit_verified",
+            step=6,
+            status="PASS" if ok_cal else "FAIL",
+            details=f"calibration_comparison.csv ({len(cdf)} mô hình/biến thể), Platt scaling giữ nguyên AUC-PR",
+            expected=">=8 entries, |auc_pr_platt - auc_pr| < 1e-3",
+            observed=f"n={len(cdf)}, preserve_pr={platt_preserves_pr}",
+            evidence=[cal_file, cal_man_file],
+        )
 
     steps_output = []
     for step_num in range(7):

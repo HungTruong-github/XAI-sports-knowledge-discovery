@@ -24,7 +24,7 @@
   "cuda_device_name": "CPU only",
   "git": {
     "branch": "paper-test",
-    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
+    "commit_sha": "cda92860ba92c3edb0542c3df375f6e3188678bf",
     "clean_working_tree": false
   },
   "config_hashes": {
@@ -33,7 +33,7 @@
     "configs/data_pilot.yaml": "be2a461535237ef2f2f5c61b954d4d85923580820036ed2a797c7260a5e872df",
     "configs/graph.yaml": "90f60623892cfaea5863c04f125d4f6fa51b98763353e75c453b53744dda76b5",
     "configs/hybrid_centrality.yaml": "c968ebf0967a4fb1481aef199024f7189ac371584ba766226276cbce244fac17",
-    "configs/model/baseline_tabular.yaml": "497f740384feb5a4b97ab16903e37b46514c08a912be29a01c9cc22a2571a1fc",
+    "configs/model/baseline_tabular.yaml": "db57fae9e0e36b03fddd671a0e8912214a82540630c3dcc92897ab3bebbf58e8",
     "configs/model/gatv2.yaml": "eefff6218b25c1643229b98d68df87d2a39a6460fb201e881f8d3fcd045036ad",
     "configs/model/gcn.yaml": "599fe80ac58e7cd51d3748f7382ec1240ddebf5d179181a1131b3854fbe343f8",
     "configs/model/graphsage.yaml": "3ab90dd99d7d2b817b0cee1c4f4e674faab768e2c0f626be360ee467a0602bc2",

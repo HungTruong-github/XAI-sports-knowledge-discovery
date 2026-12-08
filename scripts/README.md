@@ -23,6 +23,7 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `06c_baseline_feature_ablation.py` | 5 | Nghiên cứu triệt tiêu đặc trưng (ablation) cho tabular baselines | `graphs.pt` | `results/tables/official/baseline_feature_ablation.csv` |
 | `06d_crossfit_train.py` | 5/9 | Huấn luyện MPNN 5-fold cross-fitting nội bộ Set A + `full_set_a` | `set_a_crossfit_5fold.json` | `models/crossfit_set_a/fold_*/best_model.pt` |
 | `06e_graph_ablation.py` | 3/5 | Graph structural ablation (no-edge-attr, shuffled-edges, no-MP, coalesce, GATv2-edge) & độ nhạy dựng đồ thị | `graphs.pt`, `splits/` | `results/tables/official/graph_{ablation,sensitivity}_comparison.csv` |
+| `06f_training_audit_and_calibration.py` | 5/6 | Kiểm định công bằng giao thức ANN (sklearn vs PyTorch `AdamW`/`weighted_bce`/`val_auc_pr`) và hiệu chỉnh hậu kiểm calibration (ECE, Brier decomposition, Temperature/Platt scaling fit trên Val) | `graphs.pt`, `splits/`, `experiments/official/mpnn_*`, `models/official/` | `results/tables/official/{training_fairness_audit,training_fairness_significance,calibration_comparison}.csv` |
 | `07_evaluate.py` | 6 | Tổng hợp đối sánh mô hình, kiểm định bootstrap theo trận | Checkpoints & Predictions | `results/tables/official/model_comparison.csv`, `significance_tests.csv` |
 | `evaluate_readouts.py` | 7 | Khảo sát 4 biến thể Readout Pooling MPNN (`mean`, `max`, `attention`, `mean_lastedge`) | `graphs.pt`, `configs/model/mpnn_*.yaml` | `results/tables/official/readout_comparison.csv` |
 | `08_explain.py` | 8 | Giải thích mô hình bằng GNNExplainer, PGExplainer, Random, Last-edge | Checkpoints MPNN, `graphs.pt` | `results/xai/official/mpnn/official_test/` |
@@ -53,6 +54,9 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
    ```bash
    python scripts/06_train.py
    python scripts/06_train_baselines.py
+   python scripts/06c_baseline_feature_ablation.py
+   python scripts/06e_graph_ablation.py
+   python scripts/06f_training_audit_and_calibration.py
    python scripts/07_evaluate.py
    python scripts/evaluate_readouts.py
    ```

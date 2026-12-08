@@ -166,3 +166,33 @@ def test_non_finite_edge_features_raises_error():
     g.edge_attr[0, 0] = float("nan")
     with pytest.raises(ValueError, match="NaN hoặc Inf"):
         extract_path_features_from_graph(g)
+
+
+def test_matched_pytorch_mlp_protocol_and_reproducibility():
+    """Kiểm tra PyTorch MLP đồng bộ giao thức GNN (weighted BCE, early stop trên val_auc_pr)."""
+    from xai_football.modeling.baselines.tabular import train_and_eval_matched_pytorch_mlp
+
+    rng = np.random.default_rng(123)
+    x_tr = rng.normal(size=(160, 10))
+    y_tr = (x_tr[:, 0] + x_tr[:, 1] > 1.2).astype(int)
+    x_va = rng.normal(size=(60, 10))
+    y_va = (x_va[:, 0] + x_va[:, 1] > 1.2).astype(int)
+    x_te = rng.normal(size=(60, 10))
+    y_te = (x_te[:, 0] + x_te[:, 1] > 1.2).astype(int)
+
+    res_w1 = train_and_eval_matched_pytorch_mlp(
+        x_tr, y_tr, x_va, y_va, x_te, y_te, epochs=15, use_pos_weight=True, seed=42
+    )
+    res_w2 = train_and_eval_matched_pytorch_mlp(
+        x_tr, y_tr, x_va, y_va, x_te, y_te, epochs=15, use_pos_weight=True, seed=42
+    )
+    res_u = train_and_eval_matched_pytorch_mlp(
+        x_tr, y_tr, x_va, y_va, x_te, y_te, epochs=15, use_pos_weight=False, seed=42
+    )
+
+    assert np.allclose(res_w1["test_probs"], res_w2["test_probs"], atol=1e-6)
+    assert res_w1["pos_weight_used"] > 1.0
+    assert res_u["pos_weight_used"] == 1.0
+    assert 0 <= res_w1["best_epoch"] <= 15
+    assert "auc_pr" in res_w1["test_metrics"]
+    assert "brier_score" in res_w1["test_metrics"]

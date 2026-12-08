@@ -79,10 +79,10 @@ Nguồn dữ liệu: `results/tables/official/readout_comparison.csv`
 ## 5. Lệnh tái lập (Reproducibility Commands)
 
 ```bash
-# Huấn luyện 5 seeds cho từng biến thể
-python scripts/06b_train_gnn_multi_seeds.py --model mpnn_max --epochs 25
-python scripts/06b_train_gnn_multi_seeds.py --model mpnn_attn --epochs 25
-python scripts/06b_train_gnn_multi_seeds.py --model mpnn_lastedge --epochs 25
+# Huấn luyện 5 seeds cho từng biến thể readout MPNN (theo configs/train.yaml)
+python scripts/06_train.py --model-config configs/model/mpnn_max.yaml --seeds 42,123,456,789,1024
+python scripts/06_train.py --model-config configs/model/mpnn_attn.yaml --seeds 42,123,456,789,1024
+python scripts/06_train.py --model-config configs/model/mpnn_lastedge.yaml --seeds 42,123,456,789,1024
 
 # Đánh giá và sinh bảng đối sánh, manifest
 python scripts/evaluate_readouts.py

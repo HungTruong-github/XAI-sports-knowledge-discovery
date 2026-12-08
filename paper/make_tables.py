@@ -210,6 +210,37 @@ def tab_ablation() -> None:
     write("tab_readout", lines)
 
 
+def tab_calibration() -> None:
+    cal = read("tables/official/calibration_comparison.csv").set_index("model")
+    order = [
+        ("random_forest", "Random Forest", "balanced"),
+        ("logistic_regression", "Logistic regression", "balanced"),
+        ("ann_sklearn_official", "ANN (sklearn official)", "unweighted"),
+        ("ann_pytorch_matched_unweighted", "ANN (PyTorch matched)", "unweighted"),
+        ("ann_pytorch_matched_weighted", "ANN (PyTorch matched)", "weighted BCE"),
+        ("mpnn_max", "MPNN max readout", "weighted BCE"),
+        ("mpnn_attn", "MPNN attention readout", "weighted BCE"),
+        ("mpnn_lastedge", "MPNN last-receiver", "weighted BCE"),
+    ]
+    lines = [
+        "\\begin{tabular}{llccccc}",
+        "\\toprule",
+        "Model & Weighting & AUC-PR & Brier (raw) & ECE (raw) & Brier (Platt) & ECE (Platt) \\\\",
+        "\\midrule",
+    ]
+    for i, (key, label, wt) in enumerate(order):
+        if i == 5:
+            lines.append("\\midrule")
+        r = cal.loc[key]
+        lines.append(
+            f"{label} & {wt} & ${r['auc_pr_mean']:.3f}$ & "
+            f"${r['brier_raw_mean']:.3f} \\pm {r['brier_raw_std']:.3f}$ & ${r['ece_raw_mean']:.3f}$ & "
+            f"${r['brier_platt_mean']:.3f} \\pm {r['brier_platt_std']:.3f}$ & ${r['ece_platt_mean']:.3f}$ \\\\"
+        )
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_calibration", lines)
+
+
 # --------------------------------------------------------------------------- #
 def tab_gate() -> None:
     g = read("paper/xai_gate_d17_extended.csv").set_index("explainer")
@@ -524,6 +555,7 @@ if __name__ == "__main__":
     tab_data()
     tab_models()
     tab_ablation()
+    tab_calibration()
     tab_graph_ablation()
     tab_gate()
     tab_stability()

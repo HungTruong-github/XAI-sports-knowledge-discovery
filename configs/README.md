@@ -13,8 +13,8 @@ cấu hình mà không sửa code, và mỗi lần chạy đều lưu lại đư
 | `data_pilot.yaml` | 1-2 | Cấu hình smoke test 5 trận (development) |
 | `graph.yaml` | 3 | Định nghĩa node/edge và đặc trưng của đồ thị possession |
 | `split.yaml` | 4 | Chia train/val/test theo trận, tỉ lệ, seed |
-| `train.yaml` | 5 | Optimizer, loss, early stopping — **dùng chung cho mọi backbone** |
-| `model/*.yaml` | 5 | Kiến trúc từng backbone và baseline |
+| `train.yaml` | 5 | Optimizer, loss, early stopping — **dùng chung cho mọi GNN backbone** (đã đối chiếu công bằng với PyTorch MLP trong `scripts/06f_training_audit_and_calibration.py`) |
+| `model/*.yaml` | 5 | Kiến trúc từng backbone và baseline (`baseline_tabular.yaml` lưu ý khác biệt sklearn `MLPClassifier` vs giao thức `train.yaml`) |
 | `xai.yaml` | 7-8 | Cấu hình explainer và bộ độ đo XAI |
 | `hybrid_centrality.yaml` | 9 | Thành phần, chuẩn hóa, hệ số alpha, cách kiểm chứng |
 

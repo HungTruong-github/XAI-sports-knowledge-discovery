@@ -1,26 +1,6 @@
 # Báo Cáo Thực Nghiệm Mở Rộng: Đánh Giá Khả Năng Tổng Quát Hóa Xuyên Giải Đấu (Cross-League Zero-Shot Evaluation)
 
-> **⚠️ CẢNH BÁO RÀ SOÁT (25/11/2026) — số liệu RQ1 trong tài liệu này KHÔNG tái lập được.**
->
-> Bảng RQ1 bên dưới (GCN −26%, GATv2 −36%, GraphSAGE −25% AUC-PR trên La Liga) và mọi kết luận dựa
-> trên nó ("các backbone không dùng đặc trưng cạnh sụp đổ, chỉ MPNN bền vững") **chưa được sửa** và
-> không nên trích dẫn. Khi chạy lại với 20 checkpoint chính thức (đã đối chiếu SHA-256 và tái lập
-> đúng kết quả test EPL 20/20), không mô hình nào suy giảm có ý nghĩa thống kê:
->
-> | Mô hình | AUC-PR test EPL | AUC-PR La Liga (TB 5 seed) [KTC 95%] | Hiệu số [KTC 95%] |
-> | :--- | :---: | :---: | :---: |
-> | MPNN | 0.5996 | 0.5913 [0.5793, 0.6038] | −0.0082 [−0.0427, +0.0281] |
-> | GraphSAGE | 0.5159 | 0.5230 [0.5098, 0.5376] | +0.0071 [−0.0295, +0.0465] |
-> | GATv2 | 0.4620 | 0.4800 [0.4673, 0.4933] | +0.0179 [−0.0196, +0.0578] |
-> | GCN | 0.4526 | 0.4625 [0.4491, 0.4767] | +0.0099 [−0.0285, +0.0500] |
->
-> Chính `scripts/14_evaluate_cross_league_laliga.py`, khi chạy với `models/official/` đã kiểm chứng,
-> cũng cho GCN 0.461, GATv2 0.483, GraphSAGE 0.524. Manifest của lần chạy cũ không ghi SHA checkpoint
-> nên chưa xác định được nó đã dùng tệp trọng số nào. RQ2 chạy lại với 150 đồ thị: cả GNNExplainer
-> lẫn Last-edge đều PASS Gate D17. RQ3 (Hybrid Centrality) không đổi vì không phụ thuộc checkpoint.
->
-> Kết quả đúng và cách kiểm chứng: `results/cross_league/official_5seed/README.md`
-> (sinh bởi `scripts/16_evaluate_cross_league_all_seeds.py`).
+> **Bản chuẩn hóa chính thức (20 checkpoints, 4 GNN × 5 seeds):** Tài liệu sử dụng bộ kết quả kiểm chứng nguồn 20/20 từ [`results/cross_league/official_5seed/README.md`](../../results/cross_league/official_5seed/README.md) (sinh bởi `scripts/16_evaluate_cross_league_all_seeds.py`). Bảng RQ1 cũ không tái lập được đã được loại bỏ khỏi báo cáo này.
 
 **Domain Huấn luyện (Source Domain):** Premier League 2015/2016 (`competition_id: 2`, `season_id: 27`) — 380 trận đấu  
 **Domain Đánh giá Ngoại suy (Target Domain):** La Liga 2015/2016 (`competition_id: 11`, `season_id: 27`) — 380 trận đấu  
@@ -60,25 +40,21 @@ Toàn bộ dữ liệu được tải từ **StatsBomb Open Data** qua `scripts/
 
 ## 3. RQ1 — Khả Năng Tổng Quát Hóa Của Mô Hình Dự Đoán (Model Transferability)
 
-Kết quả kiểm định Zero-shot trên toàn bộ **46.480 đồ thị La Liga 2015/16** đối sánh với hiệu năng Test nội miền (In-domain Test) trên EPL:
+Kết quả kiểm định Zero-shot trên toàn bộ **46.480 đồ thị La Liga 2015/16 (380 trận)** qua **toàn bộ 20 checkpoint chính thức (4 GNN × 5 seeds)** từ `scripts/16_evaluate_cross_league_all_seeds.py` (`results/cross_league/official_5seed/model_transfer_summary.csv`), kèm 1.000 lần bootstrap theo cụm trận:
 
-| Mô hình GNN Backbone | EPL Test AUC-PR | La Liga Zero-shot AUC-PR | Mức suy giảm ($\Delta$) | Tỷ lệ suy giảm (%) | EPL Test AUC-ROC | La Liga Zero-shot AUC-ROC |
+| Mô hình GNN Backbone | Số seed | EPL Test AUC-PR | La Liga Zero-shot AUC-PR [KTC 95%] | Hiệu số $\Delta$ AUC-PR [KTC 95%] | EPL Test AUC-ROC | La Liga Zero-shot AUC-ROC |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **MPNN (Edge-conditioned)** | **0.5996** | **0.5768** | **-0.0228** | **-3.81%** | **0.8757** | **0.8849 (+0.0092)** |
-| **GraphSAGE** | 0.5159 | 0.3845 | -0.1314 | -25.48% | 0.8504 | 0.8237 (-0.0267) |
-| **GCN** | 0.4526 | 0.3337 | -0.1189 | -26.27% | 0.8310 | 0.7992 (-0.0318) |
-| **GATv2** | 0.4620 | 0.2970 | -0.1650 | -35.71% | 0.8407 | 0.7658 (-0.0749) |
+| **MPNN (Edge-conditioned)** | 5 | **0.5996** | **0.5913** `[0.5793, 0.6038]` | `-0.0082 [-0.0427, +0.0281]` | **0.8756** | **0.8834 (+0.0077)** |
+| **GraphSAGE** | 5 | 0.5159 | 0.5230 `[0.5098, 0.5376]` | `+0.0071 [-0.0295, +0.0465]` | 0.8503 | 0.8658 (+0.0155) |
+| **GATv2** | 5 | 0.4620 | 0.4800 `[0.4673, 0.4933]` | `+0.0179 [-0.0196, +0.0578]` | 0.8408 | 0.8566 (+0.0159) |
+| **GCN** | 5 | 0.4526 | 0.4625 `[0.4491, 0.4767]` | `+0.0099 [-0.0285, +0.0500]` | 0.8310 | 0.8491 (+0.0181) |
 
-![Cross-League Performance Degradation](file:///d:/Project/XAI-sports-knowledge-discovery/results/figures/12_cross_league_performance_degradation.svg)
+![Cross-League Model Transfer](file:///d:/Project/XAI-sports-knowledge-discovery/results/figures/official/fig6_cross_league.png)
 
-### Phân tích Lý thuyết Đột phá (Inductive Bias & Domain Generalization):
-1. **Sự kiên cường phi thường của MPNN:**
-   - Trong khi các mô hình GNN cấu trúc thuần túy (GCN, GATv2, GraphSAGE) bị sụp đổ hiệu năng nghiêm trọng (suy giảm từ **-25.5% đến -35.7%** AUC-PR), MPNN duy trì hiệu năng gần như nguyên vẹn: chỉ giảm **-3.81%** AUC-PR (từ 0.5996 xuống 0.5768).
-   - Đặc biệt, AUC-ROC của MPNN trên La Liga đạt **0.8849**, thậm chí **cao hơn** kết quả Test trên chính EPL (0.8757).
-2. **Căn nguyên toán học:**
-   - GCN và GraphSAGE dựa chủ yếu vào ma trận kề nhị phân (adjacency matrix) và bậc của đỉnh (node degree) để tổng hợp thông điệp. Khi chuyển từ giải đấu này sang giải đấu khác có nhịp độ chuyền bóng khác biệt, các phân phối bậc bị lệch nghiêm trọng (Covariate Shift).
-   - GATv2 cố gắng học trọng số chú ý từ node features, dẫn đến overfit vào danh tính và đặc trưng di chuyển của các cầu thủ EPL.
-   - Ngược lại, **MPNN điều kiện hóa hàm truyền thông điệp (Message Function $M(h_u, h_v, e_{uv})$) trực tiếp trên các thuộc tính liên tục của cạnh ($e_{uv}$)**: tọa độ véc-tơ chuyển dời $(dx, dy)$, độ dài đường chuyền ($length$), góc chuyền ($angle$), độ cao bóng ($pass\_height$). Các đại lượng hình học và vật lý này có tính chất **bất biến giữa các giải đấu (league-invariant physical laws)** — một đường chuyền chọc khe 30 mét xé toang hàng phòng ngự dẫn tới cú sút có cùng bản chất hình học dù được thực hiện ở Old Trafford hay Camp Nou.
+### Phân tích thực nghiệm (20 checkpoints đã xác thực SHA-256 & 20/20 EPL Source Verification):
+1. **Không có sụp đổ xuyên giải đấu ở các GNN:** Không mô hình nào trong cả 4 kiến trúc có hiệu số AUC-PR giữa La Liga và tập Test EPL khác 0 có ý nghĩa thống kê (tất cả KTC 95% của $\Delta$ AUC-PR đều chứa 0).
+2. **Bảo toàn tuyệt đối thứ tự kiến trúc:** Xếp hạng hiệu năng giữ nguyên hoàn toàn trên La Liga (`MPNN 0.5913 > GraphSAGE 0.5230 > GATv2 0.4800 > GCN 0.4625`), phản ánh độ bền của các quy luật hình học chuyền bóng (vị trí, hướng, độ dài đường chuyền) dưới chuẩn hóa sân $120 \times 80$. Tỉ lệ dương nền ở La Liga thấp hơn EPL (`12,20%` so với `13,81%` trên Test EPL), nên việc MPNN duy trì `0.5913` tương ứng mức lift tăng từ `4,34×` lên `4,85×`.
+3. **Diễn giải Brier & AUC-ROC:** AUC-ROC của cả 4 GNN trên La Liga giữ ổn định hoặc nhỉnh nhẹ (`0.8491–0.8834`); Brier thô phản ánh ảnh hưởng từ `weighted_bce` của giai đoạn huấn luyện EPL và tỷ lệ nền thấp hơn ở La Liga (`0.1215–0.1568`).
 
 ---
 

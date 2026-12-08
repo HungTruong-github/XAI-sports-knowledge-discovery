@@ -123,12 +123,16 @@ def main():
         ("results/reproducibility/baselines_test_metrics_all_seeds.csv", "multi_seed_metrics", 5),
         ("results/reproducibility/baselines_val_metrics_all_seeds.csv", "multi_seed_metrics", 5),
         ("results/reproducibility/baselines_aggregate_summary.json", "multi_seed_aggregate", 5),
+        ("results/tables/official/training_fairness_audit.csv", "table", 5),
+        ("results/tables/official/training_fairness_significance.csv", "table", 5),
         ("results/metadata/official/experiment_manifest.json", "manifest", 5),
+        ("results/metadata/official/training_audit_calibration_manifest.json", "manifest", 5),
         # Bước 6
         ("results/tables/official/model_comparison.csv", "table", 6),
         ("results/tables/official/val_model_comparison.csv", "table", 6),
         ("results/tables/official/baseline_comparison.csv", "table", 6),
         ("results/tables/official/val_baseline_comparison.csv", "table", 6),
+        ("results/tables/official/calibration_comparison.csv", "table", 6),
         ("results/tables/official/model_metric_ci.csv", "table", 6),
         ("results/tables/official/significance_tests.csv", "table", 6),
         (

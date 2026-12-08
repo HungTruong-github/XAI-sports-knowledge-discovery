@@ -73,8 +73,8 @@ Nguyên tắc đánh giá nghiêm ngặt: Phân biệt rõ giữa **Implementati
 | **2** | Tiền xử lý & Gán nhãn | 10/10 | 10/10 | **PASS** | Đã chốt | 45.365 possession sạch (261.205 passes), 16/16 sanity checks đạt, `preprocessing_impact_summary.csv` | Quyết định 0001 (`has_shot`) đã chốt chính thức kèm phân tích giới hạn so với `goal` |
 | **3** | Đồ thị, Ablation cấu trúc & Độ nhạy | 11/11 | 11/11 | **PASS** | Đã chốt | 45.047 đồ thị (6.153 pos = 13,66%), 8 node + 12 edge features; `graph_size_distribution.csv` đồng bộ sau cắt (`25.828` $\ge 4$ cạnh); `06e_graph_ablation.py` hoàn tất (5 seeds, 10k bootstrap) | Chứng minh cấu trúc cạnh + message passing đóng góp thực ($p_{\text{Holm}} = 0,0042$); Quyết định 0003 đã chốt |
 | **4** | Chia tập Song song Theo Trận (Protocol 1 & 2) | 11/11 | 11/11 | **PASS** | Đã chốt | Protocol 1: `266/57/57` (`31.644/6.757/6.646`); Protocol 2: Set A/B `190/190` (`20/20` CLB) + `set_a_crossfit_5fold` | Gate 0 `PASS` trên cả 6/6 explainers; `split_protocols_{overview,checks}.csv` PASS 4/4 |
-| **5** | Huấn luyện GNN & Baselines | 10/10 | 9.5/10 | **PASS** | Đã chốt | Đủ 5 seeds cho 7 mô hình (35 runs), baseline artifacts đầy đủ, `all_models_test_metrics_all_seeds.csv` | Kiểm thử tái lập 20 checkpoints chính thức lưu trong `results/cross_league/official_5seed/` |
-| **6** | Đánh giá & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Đã chốt | `model_comparison.csv` khớp 100% 5 seeds; paired cluster bootstrap; compact prediction 102 KB | Random Forest và ANN nhỉnh hơn MPNN; MPNN là GNN tốt nhất (có ý nghĩa thống kê) |
+| **5** | Huấn luyện GNN & Baselines | 10/10 | 10/10 | **PASS** | Đã chốt | Đủ 5 seeds cho 7 mô hình (35 runs), audit đồng bộ giao thức `06f_training_audit_and_calibration.py` (`training_fairness_audit.csv`), `all_models_test_metrics_all_seeds.csv` | So sánh công bằng `ann_sklearn` (`0.6117`) vs PyTorch `[64,32]` khớp giao thức `AdamW`/`val_auc_pr` (`0.6151` unweighted, `0.6155` weighted BCE, $p_{\text{Holm}} = 1.000$); tái lập 20 checkpoint chính thức tại `results/cross_league/official_5seed/` |
+| **6** | Đánh giá, Calibration & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Đã chốt | `model_comparison.csv`, `significance_tests.csv`, `calibration_comparison.csv` (ECE, Brier decomposition, Temperature/Platt scaling hậu kiểm fit trên Val) | RF (`0.6198`) và ANN (`0.6117`) nhỉnh hơn MPNN (`0.5996`, $p_{\text{Holm}}=0.273$); Platt scaling fit trên Val xóa bỏ méo xác suất do `weighted_bce` (giảm Brier $36.7\%$–$43.7\%$, ECE $\approx 0.009$–$0.010$ mà giữ nguyên AUC-PR) |
 
 ---
 
@@ -107,11 +107,11 @@ Trong quá trình kiểm toán toàn diện, 8 vấn đề kỹ thuật và mâu
 
 ### Lỗi 6: Thiếu artifact dự đoán nén để kiểm chứng độc lập mà không cần checkpoint
 - **Phát hiện:** Checkpoints binary `.pt` có dung lượng hàng trăm MB bị `.gitignore` hợp lệ, khiến reviewer trên clone mới không thể tự tính lại độ đo và chạy bootstrap nếu thiếu file dự đoán.
-- **Khắc phục:** Tạo artifact nén [`results/reproducibility/official_test_predictions_compact.csv.gz`](../../results/reproducibility/official_test_predictions_compact.csv.gz) dung lượng chỉ **102.7 KB**, lưu trữ toàn bộ $6.646$ dự đoán trên tập Test kèm `match_id`, `possession_id`, `y_true`, và xác suất dự đoán của MPNN, Random Forest, Logistic Regression, ANN. Reviewer có thể kiểm chứng độc lập trong 2 giây.
+- **Khắc phục:** Tạo artifact nén [`results/reproducibility/official_test_predictions_compact.csv.gz`](../../results/reproducibility/official_test_predictions_compact.csv.gz) dung lượng chỉ **102.7 KB**, lưu trữ toàn bộ $6.646$ dự đoán trên tập Test kèm `match_id`, `possession_id`, `y_true`, và xác suất dự đoán của checkpoint MPNN cục bộ (`10/11`, AUC-PR `0.5747`), Random Forest, Logistic Regression, ANN. Bộ kết quả 5-seed chính thức của 4 GNN (ngày `21/10/2026`, MPNN `0.5996 ± 0.0042`) được lưu tại `results/tables/official/model_comparison.csv`, `results/reproducibility/all_models_test_metrics_all_seeds.csv` và kiểm chứng 20/20 trong `results/cross_league/official_5seed/source_verification.csv`.
 
-### Lỗi 7: Drift mã băm SHA-256 giữa checkpoint local cũ và manifest chính thức
-- **Phát hiện:** Các file checkpoint binary `.pt` trên máy local lưu từ ngày 11/10/2026 có mã SHA khác với SHA được ghi nhận trong `results/metadata/official/experiment_manifest.json` (sinh từ đợt chạy 5-seed chính thức ngày 22/10/2026).
-- **Khắc phục:** Auditor phân định minh bạch trạng thái: nếu binary `.pt` không khớp SHA hoặc không có trên Git (do `.gitignore`), auditor ghi nhận cảnh báo `WARN` / `NOT_VERIFIED` và giải thích rõ nguyên nhân provenance, không tự động gán `PASS` giả mạo.
+### Lỗi 7: Phân tách minh bạch checkpoint cục bộ cũ (`10/11`) và đợt chạy 5-seed chính thức (`21/10`)
+- **Phát hiện:** Các file checkpoint đơn `.pt` tại `models/official/*_best.pt` được tạo ngày 11/10/2026 (được Phase 1 / Bước 7 tham chiếu qua SHA-256 `afe94d38...` trên MPNN) có mã SHA khác với SHA trong `results/metadata/official/experiment_manifest.json` (đợt chạy 5-seed chính thức ngày 21–22/10/2026). Ngoài ra từng tồn tại thư mục chạy nháp 1-epoch (`10/16`) tại `experiments/official/gcn/` gây nhiễu kiểm tra fingerprint.
+- **Khắc phục:** Đã xóa thư mục chạy nháp `experiments/official/gcn/`, giữ nguyên `models/official/*_best.pt` cho khả năng tái lập Bước 7, đồng thời tách rõ nhãn `local_single_ckpt_1011` trong `results/tables/official/calibration_comparison.csv`. Auditor đối soát 20 checkpoint chính thức theo manifest một cách minh bạch, không gán `PASS` giả mạo khi `.pt` từng seed bị `.gitignore`.
 
 ### Lỗi 8: Chưa có cơ chế Schema JSON kiểm toán tự động
 - **Phát hiện:** Chưa có bộ schema chuẩn tắc để xác thực file báo cáo kiểm toán `pipeline_audit.json`.
@@ -127,13 +127,17 @@ Bảng trích xuất trực tiếp từ [`results/tables/official/model_comparis
 
 | Mô hình | Nhóm kiến trúc | Số seed | AUC-PR (Mean ± Std) | ROC-AUC (Mean ± Std) | F1-Score (Mean ± Std) | Brier Score (Mean ± Std) | Ngưỡng F1 tối ưu (Val) |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Random Forest** | Tier 3(a) — Tabular | 5 | **0.6198 ± 0.0017** | **0.8855 ± 0.0006** | **0.5892 ± 0.0047** | 0.0868 ± 0.0002 | 0.2280 |
-| **ANN (MLP)** | Tier 3(a) — Tabular | 5 | 0.6117 ± 0.0097 | 0.8839 ± 0.0018 | 0.5822 ± 0.0099 | **0.0787 ± 0.0013** | 0.1700 |
-| **MPNN (đề xuất)** | Tier 2 — GNN Backbone | 5 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.5762 ± 0.0036 | 0.1302 ± 0.0114 | 0.3800 |
-| **GraphSAGE** | Tier 2 — GNN Baseline | 5 | 0.5159 ± 0.0022 | 0.8504 ± 0.0009 | 0.5139 ± 0.0066 | 0.1460 ± 0.0049 | 0.3440 |
-| **GATv2** | Tier 2 — GNN Baseline | 5 | 0.4620 ± 0.0048 | 0.8407 ± 0.0014 | 0.4934 ± 0.0048 | 0.1534 ± 0.0070 | 0.2860 |
-| **GCN** | Tier 2 — GNN Backbone | 5 | 0.4526 ± 0.0048 | 0.8310 ± 0.0013 | 0.4722 ± 0.0065 | 0.1688 ± 0.0058 | 0.2460 |
-| **Logistic Regression** | Tier 3(a) — Tabular | 5 | 0.3378 ± 0.0000 | 0.8221 ± 0.0000 | 0.4531 ± 0.0000 | 0.1847 ± 0.0000 | 0.1800 |
+| **Random Forest** | Tier 3(a) — Tabular | 5 | **0.6198 ± 0.0017** | **0.8855 ± 0.0006** | **0.5892 ± 0.0047** | 0.0868 ± 0.0002 | 0.4263 |
+| **ANN (MLP)** | Tier 3(a) — Tabular | 5 | 0.6117 ± 0.0097 | 0.8839 ± 0.0018 | 0.5822 ± 0.0099 | **0.0787 ± 0.0013** | 0.2991 |
+| **MPNN (đề xuất)** | Tier 2 — GNN Backbone | 5 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.5762 ± 0.0036 | 0.1302 ± 0.0114 | 0.7446 |
+| **GraphSAGE** | Tier 2 — GNN Baseline | 5 | 0.5159 ± 0.0022 | 0.8504 ± 0.0009 | 0.5139 ± 0.0066 | 0.1460 ± 0.0049 | 0.6536 |
+| **GATv2** | Tier 2 — GNN Baseline | 5 | 0.4620 ± 0.0048 | 0.8407 ± 0.0014 | 0.4934 ± 0.0048 | 0.1534 ± 0.0070 | 0.6173 |
+| **GCN** | Tier 2 — GNN Backbone | 5 | 0.4526 ± 0.0048 | 0.8310 ± 0.0013 | 0.4722 ± 0.0065 | 0.1688 ± 0.0058 | 0.6354 |
+| **Logistic Regression** | Tier 3(a) — Tabular | 5 | 0.3378 ± 0.0000 | 0.8221 ± 0.0000 | 0.4531 ± 0.0000 | 0.1847 ± 0.0000 | 0.6591 |
+
+> **Kiểm định công bằng huấn luyện (Bước 5) & Calibration hậu kiểm (Bước 6)** (`scripts/06f_training_audit_and_calibration.py`):
+> - Huấn luyện lại MLP `[64, 32]` bằng PyTorch theo đúng giao thức `configs/train.yaml` (`AdamW`, `ReduceLROnPlateau`, dừng sớm theo Validation AUC-PR trên 57 trận) cho AUC-PR Test tương đương (`0.6151 ± 0.0018` unweighted; `0.6155 ± 0.0056` với `weighted_bce`; $p_{\text{Holm}} = 1.000$ so với `ann_sklearn_official`).
+> - Tuy nhiên, `weighted_bce` (`pos_weight ≈ 6.31`) đẩy sai số calibration Brier từ `0.0783` (ECE `0.0113`) lên `0.1385` (ECE `0.1966`). Hiệu chỉnh Platt scaling fit trên tập Validation khôi phục nguyên vẹn độ tin cậy xác suất trên tập Test mà giữ nguyên thứ tự xếp hạng AUC-PR: PyTorch weighted MLP (`Brier 0.1385 → 0.0780`, ECE `0.0092`); 3 biến thể 5-seed GNN (`mpnn_max`, `mpnn_attn`, `mpnn_lastedge`: Brier `0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`). Xem `results/tables/official/{training_fairness_audit,calibration_comparison}.csv`.
 
 ### 5.2 Kết quả kiểm định ý nghĩa thống kê (Paired Cluster Bootstrap theo trận, 10.000 mẫu, hiệu chỉnh Holm)
 

@@ -24,10 +24,12 @@ models:
   random_forest:
     n_estimators: 500
     class_weight: "balanced"
-    random_state: 42
   ann:
     hidden_layers: [64, 32]
-    # Lưu ý: sklearn.neural_network.MLPClassifier không hỗ trợ dropout.
+    # Lưu ý: sklearn.neural_network.MLPClassifier dùng early_stopping=true
+    # (tách nội bộ 10% ngẫu nhiên theo accuracy) và không hỗ trợ dropout / class_weight.
     # Regularization được kiểm soát bằng L2 penalty (alpha).
+    # Để đối chiếu công bằng cùng giao thức train.yaml (AdamW, weighted BCE, early stop trên Val AUC-PR),
+    # xem thêm hàm train_and_eval_matched_pytorch_mlp và scripts/06f_training_audit_and_calibration.py.
     alpha: 0.0001
     epochs: 200
