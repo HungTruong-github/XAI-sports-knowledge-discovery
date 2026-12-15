@@ -1,51 +1,46 @@
 # BÁO CÁO TÁI LẬP GIAI ĐOẠN 3: THỰC THI VÀ KIỂM TOÁN PIPELINE GIẢI THÍCH (XAI) VÀ CROSS-FITTING
 
 **Dự án:** XAI Football — Graph Neural Networks & Explainable AI on Passing Networks  
-**Nhánh:** `feature/08-xai-completion`  
-**Ngày hoàn thành:** 2026-11-02  
-- **Mục tiêu:** Thực thi kiểm toán thực nghiệm giải thích đồ thị trên mô hình MPNN backbone chính thức, đối sánh các phương pháp giải thích và thẩm định Cổng chất lượng Gate D17 theo Quyết định D17, đồng thời thực hiện giao thức Cross-Fitting 5-fold nội bộ Set A + mô hình `full_set_a` để trích xuất điểm quan trọng cầu thủ sạch rò rỉ giữa Set A (190 trận) và Set B (190 trận).
+**Nhánh:** `paper-test`  
+- **Mục tiêu:** Khóa giao thức Bước 7–8 (Validation Dev trên `seed 456`, đánh giá chính thức **6 phương pháp XAI × 5 checkpoint MPNN** trên 1.222 đồ thị EPL Test, kiểm định Adebayo và Robustness 5 chế độ nhiễu, đồng bộ `official_test` + `xai_comparison.csv`), đồng thời duy trì giao thức Cross-Fitting Set A/B cho Bước 9.
 
 ---
 
-## 1. Thiết kế thực nghiệm và Đối sánh 4 Phương pháp XAI
+## 1. Thiết kế thực nghiệm: Validation Dev & Đối sánh 6 Phương pháp XAI (5 MPNN Checkpoints)
 
-Thực nghiệm được thực hiện trên tập Test độc lập (57 trận, 3.860 đồ thị hợp lệ có $\ge 4$ cạnh theo Quyết định D2):
-- Phương thức lấy mẫu: Stratified Sampling theo Quyết định D7 trên toàn bộ 57 trận test. Trong 3.860 đồ thị hợp lệ có đúng 611 đồ thị dương (có cú sút) và 3.249 đồ thị âm; do đó kích thước mẫu cân bằng tối đa chính thức là **1.222 đồ thị** (611 dương, 611 âm, seed = 42).
-- Các thuật toán giải thích:
-  1. `gnn_explainer`: Tối ưu hóa mặt nạ cạnh theo cơ chế tối đa thông tin tương hỗ (phenomenon mode, target class = 1).
-  2. `pg_explainer`: Mạng tham số hóa MLP học phân phối mặt nạ cạnh có trọng số, tối ưu hóa trên tập huấn luyện (target class = 1).
-  3. `random`: Baseline mặt nạ ngẫu nhiên đồng đều (Uniform[0, 1]).
-  4. `last_edge`: Heuristic bóng đá gán trọng số 1.0 cho đường chuyền cuối cùng (chuỗi bóng dẫn tới dứt điểm) và 0.0 cho các đường chuyền trước.
-  5. Baseline phi đồ thị: SHAP TreeExplainer trên mô hình Random Forest tabular.
+1. **Xác nhận mô hình & Validation Dev (`scripts/17_xai_reliability_and_benchmark.py --modules V`, `results/paper/xai_dev_validation.csv`):**
+   - Dựa hoàn toàn trên kết quả Validation (không chạm tập Test), MPNN dẫn đầu nhóm GNN (`auc_pr = 0.5847 ± 0.0015`), với checkpoint đại diện là `models/paper_mpnn_5seed/456/best_model.pt` (`val_auc_pr = 0.5866`).
+   - Trên **200 đồ thị Validation** (100 dương, 100 âm, $E \ge 4$), `PGExplainer` (`lr=0.003, epochs=30`, fit trên 500 đồ thị Train phân tầng) đạt Gate D17 $+0.2516$ (`0.6000` mask suy biến về 0) nhỉnh hơn cấu hình độ nhạy `lr=0.001, epochs=50` ($+0.2389$, `0.5550` mask suy biến) trước khi khóa cấu hình cho Test.
+2. **Đánh giá chính thức trên Test (`--modules M5`, `results/paper/xai_gate_d17_extended.csv` & `xai_5seed_by_checkpoint.csv`):**
+   - Tập mẫu Test chuẩn hóa: **1.222 đồ thị** cân bằng lớp 1:1 (611 dương, 611 âm, phủ 57/57 trận Test, $E \ge 4$, seed = 42).
+   - Chạy đồng bộ cả **6 thuật toán** trên toàn bộ **5 checkpoint MPNN chính thức** (`models/paper_mpnn_5seed/{42,123,456,789,1024}/best_model.pt`):
+     1. `gnn_explainer`: Tối ưu mặt nạ cạnh theo đồ thị (`phenomenon`, `target=1`, 50 epochs, `lr=0.02`).
+     2. `pg_explainer`: MLP tham số hóa huấn luyện riêng cho từng checkpoint trên 500 đồ thị Train phân tầng (`epochs=30`, `lr=0.003`, `target=1`).
+     3. `edge_gradient`: Baseline phụ thuộc mô hình tất định (chuẩn $L_2$ gradient logit theo `edge_attr`).
+     4. `progressive_pass`: Heuristic bóng đá (`end_x - start_x`, không phụ thuộc mô hình).
+     5. `last_edge`: Heuristic bóng đá gán trọng số 1.0 cho đường chuyền cuối (không phụ thuộc mô hình).
+     6. `random`: Baseline ngẫu nhiên đồng đều (trung bình 5 lần chạy).
+   - Bộ artifact tham chiếu `official_test` (`results/xai/official/mpnn/official_test/` + `results/tables/official/xai_comparison.csv`) được xuất trực tiếp từ checkpoint chọn theo Validation (`seed = 456`, SHA-256 `69a16fb9...`) cùng `shap_feature_importance.csv` (SHAP trên Random Forest).
 
 ---
 
-## 2. Kết quả đối sánh chi tiết và Đánh giá Cổng kiểm soát Gate D17
+## 2. Kết quả đối sánh chi tiết 5-Seed, Gate D17, Adebayo & Robustness (Bước 8)
 
-Nguồn dữ liệu: `results/tables/official/xai_comparison.csv` và `results/tables/official/xai_comparison_manifest.json`  
-Trạng thái xác thực: **`OFFICIAL_VERIFIED`** (1.222 đồ thị trên 57 trận test)
+Nguồn dữ liệu: `results/paper/xai_gate_d17_extended.csv` (5 checkpoints × 1.222 đồ thị), `results/paper/xai_parameter_randomization.csv` (200 đồ thị × 5 checkpoints), `results/paper/xai_perturbation_reliability.csv`, và `results/tables/official/xai_comparison.csv` (`OFFICIAL_VERIFIED`, `official_test` `seed = 456`).
 
-| Thuật toán | Số đồ thị | Fidelity+ (mean ± std) | Fidelity- (mean ± std) | $\Delta\text{Fidelity}$ | Sparsity | Stability | Deletion AUC | Insertion AUC | Trạng thái Gate D17 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `gnn_explainer` | 1,222 | 0.0492 ± 0.1563 | -0.1116 ± 0.2296 | +0.1608 | 0.6939 | 0.2851 | 0.4041 | 0.4901 | **PASS** (CI hoàn toàn > 0) |
-| `pg_explainer` | 1,222 | -0.0125 ± 0.1266 | -0.0493 ± 0.2429 | +0.0368 | 0.6939 | **0.9872** | 0.4892 | 0.4009 | **FAIL** (CI vắt qua 0) |
-| `random` | 1,222 | 0.0000 ± 0.1518 | -0.0496 ± 0.2219 | +0.0496 | 0.6939 | — | 0.4451 | 0.4447 | Baseline |
-| `last_edge` | 1,222 | **0.1237 ± 0.2329** | **-0.1542 ± 0.1407** | **+0.2779** | 0.6939 | — | **0.4054** | **0.4800** | **PASS** (CI hoàn toàn > 0) |
+| Thuật toán | Fid+ (5-seed Mean ± SD) | Fid− (5-seed Mean ± SD) | $\Delta\text{Fid}$ | Zero-Mask Frac | Cross-seed Cos / Jaccard | Gate D17 vs Random [95% CI trung bình] | Kết luận D17 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `last_edge` | **0.1859 ± 0.0304** | -0.0774 ± 0.0193 | **+0.2633** | 0.0000 | 1.0000 / 1.0000 | **+0.2337** `[+0.2032, +0.2629]` | **PASS** (5/5) |
+| `edge_gradient` | 0.1435 ± 0.0364 | **-0.0968 ± 0.0335** | +0.2403 | 0.0000 | 0.8720 / 0.6519 | **+0.2106** `[+0.1828, +0.2380]` | **PASS** (5/5) |
+| `pg_explainer` | 0.1592 ± 0.0236 | -0.0671 ± 0.0195 | +0.2264 | **0.5962** | 0.8156 / 0.9206 | **+0.1967** `[+0.1677, +0.2270]` | **PASS** (5/5, *suy biến 59,6%*) |
+| `gnn_explainer` | 0.0772 ± 0.0150 | -0.0992 ± 0.0709 | +0.1764 | 0.0000 | 0.8730 / 0.6528 | **+0.1468** `[+0.1236, +0.1697]` | **PASS** (5/5) |
+| `progressive_pass` | 0.0014 ± 0.0297 | -0.0081 ± 0.0490 | +0.0095 | 0.0000 | 1.0000 / 1.0000 | -0.0201 `[-0.0439, +0.0042]` | **FAIL** (0/5) |
+| `random` | 0.0154 ± 0.0133 | -0.0142 ± 0.0606 | +0.0296 | 0.0000 | 1.0000 / 1.0000 | 0.0000 (Tham chiếu) | **REF** |
 
-### Kiểm định thống kê Paired Clustered Bootstrap theo `match_id` cho Gate D17:
-- **Phương pháp kiểm định:** Lấy mẫu lại 1.000 lần có hoàn lại theo cụm trận đấu (`cluster_by: match_id`, 57 cụm trận). Trên từng đồ thị được lấy mẫu, tính trực tiếp hiệu số theo cặp:
-  $$\Delta_i = (\Delta\text{Fid}_{i, \text{expl}} - \Delta\text{Fid}_{i, \text{rand}})$$
-- **Tiêu chí Gate D17:** Khoảng tin cậy 95% cụm của $\text{Mean}(\Delta_i)$ phải nằm hoàn toàn phía trên 0.
-- **Kết quả kiểm định:**
-  - `gnn_explainer`: Paired Mean = **$+0.1111$**, 95% Cluster CI = **$[+0.0939, +0.1286]$** $\rightarrow$ **PASS**.
-  - `pg_explainer`: Paired Mean = **$-0.0128$**, 95% Cluster CI = **$[-0.0306, +0.0049]$** $\rightarrow$ **FAIL**.
-  - `last_edge`: Paired Mean = **$+0.2282$**, 95% Cluster CI = **$[+0.2077, +0.2502]$** $\rightarrow$ **PASS**.
-- **Kết luận Cổng Gate D17:** **ĐẠT (PASS)**. Cả `last_edge` và `gnn_explainer` đều vượt qua Random Baseline có ý nghĩa thống kê ở mức tin cậy 95% khi xét cụm trận đấu.
-
-### Phân tích ý nghĩa khoa học (RQ2):
-1. **Sức mạnh vượt trội của cấu trúc pha bóng cuối (`last_edge`):** Đạt mức tăng $\Delta\text{Fidelity}$ lên tới $+0.2282$ so với ngẫu nhiên. Điều này tái khẳng định trong mạng chuyền bóng, hành động then chốt đưa bóng vào khu vực dứt điểm chi phối dự đoán của mô hình.
-2. **Hiệu năng của GNNExplainer trên mẫu lớn:** Khi mở rộng lên quy mô toàn bộ 1.222 đồ thị, GNNExplainer thể hiện năng lực tối ưu mặt nạ cạnh vượt trội rõ rệt so với Random Baseline ($+0.1111$ chênh lệch $\Delta\text{Fid}$, CI $[0.0939, 0.1286]$ hoàn toàn tách rời 0).
-3. **Độ ổn định (Stability):** PGExplainer tiếp tục thể hiện tính ổn định gần như tuyệt đối (**0.9872** so với 0.2851 của GNNExplainer), do mạng nơ-ron tham số hóa học được biểu diễn trọng số chung thay vì tối ưu hóa lặp lại dễ rơi vào cực tiểu cục bộ khác nhau của GNNExplainer.
+### Kiểm định Độ tin cậy Mở rộng (Adebayo & Multi-Perturbation Robustness):
+1. **Adebayo Parameter Randomization (200 đồ thị × 5 checkpoints):** Khi ngẫu nhiên hóa hoàn toàn trọng số MPNN, `edge_gradient` có độ sụt $\Delta\text{Fid}$ lớn nhất (`0.2600 ± 0.0496`) và tương quan thứ hạng mask giữa mô hình đã train và mô hình ngẫu nhiên giảm về **0.1033** (`Jaccard = 0.2490`). Ngược lại, `gnn_explainer` vẫn giữ `cosine = 0.8334 ± 0.0055` (`Jaccard = 0.6819`, Spearman `0.7485`) dù $\Delta\text{Fid}$ giảm `0.1523`, còn độ ổn định nhiễu đầu vào ở cấp thực thể là **0.3450** (`official_test`).
+2. **Suy biến mặt nạ của `PGExplainer` qua 5 seed:** `PGExplainer` đạt Gate D17 5/5 seed nhưng trung bình **59,62% ± 8,86%** mặt nạ suy biến ($\max w_e \le 10^{-8}$, dao động `44,93%` ở seed `1024` đến `68,82%` ở seed `789`), làm thổi phồng độ ổn định thành `1.0000` dù độ lớn cạnh gần bằng 0.
+3. **Multi-Perturbation Robustness (`xai_perturbation_reliability.csv`, 5 chế độ nhiễu):** Trên 50 đồ thị × 2 lần lặp qua cả 5 MPNN checkpoints (và 100 đồ thị × 3 lần lặp ở `seed 456`), `gnn_explainer` và `edge_gradient` khá mượt với nhiễu đặc trưng (`cosine >= 0.9622`) nhưng nhạy mạnh với nhiễu cấu trúc: `edge_removal` kéo Jaccard của `gnn_explainer` xuống `0.5392 ± 0.0476`, còn `structure_rewiring` kéo Jaccard của `edge_gradient` xuống `0.5400 ± 0.0265` trong khi `progressive_pass` bất biến `1.0000` dù xác suất dự đoán dịch chuyển `0.1398`.
 
 ---
 
@@ -78,13 +73,13 @@ Trạng thái xác thực: **`OFFICIAL_VERIFIED`** (1.222 đồ thị trên 57 t
 1. **Bảng đối sánh XAI và Manifest chính thức:**
    - `results/tables/official/xai_comparison.csv`
    - `results/tables/official/xai_comparison_manifest.json`
-2. **Dữ liệu thực nghiệm XAI chính thức (1.222 đồ thị trên 57 trận test):**
-   - `results/xai/official/mpnn/official_test/xai_run_manifest.json`
-   - `results/xai/official/mpnn/official_test/sample_manifest.csv`
-   - `results/xai/official/mpnn/official_test/xai_metrics_by_graph.csv`
-   - `results/xai/official/mpnn/official_test/xai_metrics_summary.csv`
-   - `results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv`
-   - `results/xai/official/mpnn/official_test/shap_feature_importance.csv`
+2. **Dữ liệu thực nghiệm XAI chính thức (5 MPNN Checkpoints & `official_test` `seed = 456`, 1.222 đồ thị / 57 trận test):**
+   - `results/paper/xai_dev_validation.csv` (Validation Dev trên 200 đồ thị, không rò rỉ Test)
+   - `results/paper/xai_5seed_by_checkpoint.csv` (30 dòng: 5 checkpoints × 6 explainers)
+   - `results/paper/xai_gate_d17_extended.csv` & `results/paper/xai_5seed_summary.csv` (tổng hợp 5-seed + Gate D17 + cross-seed mask similarity + Adebayo)
+   - `results/paper/xai_parameter_randomization.csv` (Adebayo 5 checkpoints × 200 đồ thị)
+   - `results/paper/xai_perturbation_reliability.csv` & `results/paper/xai_perturbation_by_seed.csv` (Robustness 5 chế độ nhiễu)
+   - `results/xai/official/mpnn/official_test/{xai_run_manifest.json,sample_manifest.csv,xai_metrics_by_graph.csv,xai_metrics_summary.csv,sparsity_fidelity_curves.csv,shap_feature_importance.csv}`
 3. **Mô hình Cross-Fitting Checkpoints Set A (`models/crossfit_set_a/`):**
    - `models/crossfit_set_a/crossfit_train_manifest.json`
    - `models/crossfit_set_a/fold_{1..5}/best_model.pt` và `models/crossfit_set_a/full_set_a/best_model.pt`
@@ -98,11 +93,14 @@ Trạng thái xác thực: **`OFFICIAL_VERIFIED`** (1.222 đồ thị trên 57 t
 ## 5. Lệnh tái lập (Reproducibility Commands)
 
 ```bash
-# 1. Chạy thực nghiệm XAI chính thức 1.222 đồ thị (test split) với các explainers và SHAP baseline
-python scripts/08_explain.py --config configs/data.yaml --model-name mpnn --explainer all --sample-mode official --output-dir results/xai/official/mpnn/official_test
+# 1. Chạy Validation Dev, 5-seed Official XAI, Multi-Perturbation Robustness và làm mới official_test
+python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 
-# 2. Đánh giá Cổng kiểm soát Gate D17 với Paired Clustered Bootstrap và xuất bảng đối sánh chính thức
-python scripts/09_evaluate_xai.py --xai-dir results/xai/official/mpnn/official_test
+# 2. Kiểm định Provenance & Gate D17 xuất bảng xai_comparison.csv cho official_test (seed 456)
+python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id official_test
+
+# 2b. (Tùy chọn) Chạy lại nhanh đơn checkpoint trên official_test bằng CLI Bước 7
+python scripts/08_explain.py --config configs/data.yaml --model-name mpnn --checkpoint models/paper_mpnn_5seed/456/best_model.pt --explainer all --sample-mode official --output-dir results/xai/official/mpnn/official_test
 
 # 3. Huấn luyện 5-fold nội bộ Set A + mô hình full_set_a
 python scripts/06d_crossfit_train.py --split-file data/splits/set_a_crossfit_5fold.json --full-split-file data/splits/hybrid_AB_split.json --output-dir models/crossfit_set_a --fold all --epochs 40

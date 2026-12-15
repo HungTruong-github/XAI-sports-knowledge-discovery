@@ -1,17 +1,13 @@
 \begin{tabular}{llccccccc}
 \toprule
 Explainer & Type & Fid$^{+}$ & Fid$^{-}$ & $\Delta$Fid & Gain over Random & 95\% CI & Saturated & Noise \\
- & & & & & (paired) & & masks & Jaccard \\
+ & & (5 seeds) & (5 seeds) & (5 seeds) & (5-seed mean) & (avg.\ cluster) & masks & Jaccard \\
 \midrule
-Last-edge & heuristic & $0.124$ & $-0.154$ & $0.278$ & $+0.228$ & $[0.207,\,0.248]$ & 0\% & --- \\
-PGExplainer & learned & $0.117$ & $-0.146$ & $0.263$ & $+0.213$ & $[0.193,\,0.233]$ & 71\% & $1.00$ \\
-Edge-gradient & gradient & $0.097$ & $-0.155$ & $0.252$ & $+0.202$ & $[0.185,\,0.221]$ & 0\% & $1.00$ \\
-GNNExplainer & learned & $0.043$ & $-0.100$ & $0.143$ & $+0.093$ & $[0.076,\,0.110]$ & 0\% & $0.26$ \\
-Progressive-pass & heuristic & $0.006$ & $-0.077$ & $0.084$ & $+0.034$ & $[0.018,\,0.049]$ & 0\% & --- \\
-Random & control & $0.000$ & $-0.050$ & $0.050$ & reference & --- & 0\% & --- \\
-\midrule
-\multicolumn{9}{l}{\emph{Earlier run on the same 1{,}222 graphs (PGExplainer fitted on the first 100 training graphs)}} \\
-GNNExplainer & learned & $0.049$ & $-0.112$ & $0.161$ & $+0.111$ & $[0.094,\,0.129]$ & n/r & $0.29$ \\
-PGExplainer & learned & $-0.013$ & $-0.049$ & $0.037$ & $-0.013$ & $[-0.031,\,0.005]$ & n/r & $0.99$ \\
+Last-edge & heuristic & $0.186$ & $-0.077$ & $0.263$ & $+0.234$ & $[0.203,\,0.263]$ & 0\% & --- \\
+Edge-gradient & gradient & $0.143$ & $-0.097$ & $0.240$ & $+0.211$ & $[0.183,\,0.238]$ & 0\% & $0.96$ \\
+PGExplainer & learned & $0.159$ & $-0.067$ & $0.226$ & $+0.197$ & $[0.168,\,0.227]$ & 60\% & $1.00$ \\
+GNNExplainer & learned & $0.077$ & $-0.099$ & $0.176$ & $+0.147$ & $[0.124,\,0.170]$ & 0\% & $0.34$ \\
+Progressive-pass & heuristic & $0.001$ & $-0.008$ & $0.009$ & $-0.020$ & $[-0.044,\,0.004]$ & 0\% & --- \\
+Random & control & $0.015$ & $-0.014$ & $0.030$ & reference & --- & 0\% & --- \\
 \bottomrule
 \end{tabular}

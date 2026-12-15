@@ -1,0 +1,57 @@
+{
+  "league": "La Liga 2015/16 (zero-shot transfer from EPL MPNN 5-seed ensemble)",
+  "n_laliga_eval_graphs": 1200,
+  "n_pos_eval": 600,
+  "n_neg_eval": 600,
+  "pg_explainer_train_source": "EPL train split (500 graphs, zero La Liga leakage)",
+  "val_selected_seed": 456,
+  "checkpoints": [
+    {
+      "seed": 42,
+      "sha256": "ad2f3f950fd239c13db388dd6f9e393282048d5615c9db62f1f28452de7bb47e",
+      "val_auc_pr": 0.5791
+    },
+    {
+      "seed": 123,
+      "sha256": "206732851abab708a527a39938281e4dd0c1c548ba1412b5bfdeab033240a361",
+      "val_auc_pr": 0.5853
+    },
+    {
+      "seed": 456,
+      "sha256": "69a16fb9d29b1cffbab6935a19d353ecaef5a32d98a8da799020df8c58aa9d23",
+      "val_auc_pr": 0.5866
+    },
+    {
+      "seed": 789,
+      "sha256": "4c7fb0c99b290ed63533aa336c6f5fa8e3ba6059e73f3656be901dbf0bf05b9e",
+      "val_auc_pr": 0.5819
+    },
+    {
+      "seed": 1024,
+      "sha256": "82dee2b6bb6681b35426747abba9b55c48096f9d093dd42e1fd6e37a6ea75597",
+      "val_auc_pr": 0.5812
+    }
+  ],
+  "explainers": [
+    "gnn_explainer",
+    "pg_explainer",
+    "edge_gradient",
+    "progressive_pass",
+    "last_edge",
+    "random"
+  ],
+  "perturbation_modes": [
+    "node_gaussian_noise",
+    "pass_coord_perturbation",
+    "edge_attr_gaussian_noise",
+    "edge_removal",
+    "structure_rewiring"
+  ],
+  "git": {
+    "branch": "paper-test",
+    "commit_sha": "9b38b0ab0e5bc373ec337a719e366feb5464e150",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "timestamp": "2026-12-15T14:35:04.110585+00:00"
+}

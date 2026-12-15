@@ -15,14 +15,18 @@ explainers:
   pg_explainer:
     enabled: true
     explanation_type: "phenomenon"
-    epochs: 30                     # D8: huấn luyện 30 epoch
+    epochs: 30                     # D8: huấn luyện 30 epoch trên 500 đồ thị Train EPL
     lr: 0.003
     train_samples: 500             # D8: 500 đồ thị train stratified (>= 4 cạnh)
+  edge_gradient_explainer:
+    enabled: true                  # Baseline phụ thuộc mô hình: chuẩn L2 gradient theo edge_attr
+  progressive_pass_explainer:
+    enabled: true                  # Heuristic bóng đá: độ tiến bóng dọc sân (end_x - start_x)
+  last_edge_explainer:
+    enabled: true                  # Heuristic bóng đá: gán 1 cho đường chuyền cuối cùng
   random_explainer:
     enabled: true                  # D17: explainer đối chứng ngẫu nhiên
     n_runs: 5
-  last_edge_explainer:
-    enabled: true                  # Baseline quy tắc: gán 1 cho cạnh cuối cùng
 
 # D6: Ngưỡng cắt để lấy subgraph quan trọng
 subgraph:
@@ -52,11 +56,19 @@ sampling:
     total: 1500
     stratified_by: ["match_id", "size_bucket"]  # 4 cạnh, 5-6 cạnh, >=7 cạnh
 
-# D9: Đánh giá độ ổn định
+# D9: Đánh giá độ ổn định (Stability) & bền vững đa nhiễu (Robustness)
 stability:
-  n_samples: 25                    # 25 đồ thị cho phân tích độ ổn định
-  n_repeats: 5                     # 5 lần lặp
+  n_samples: 100                   # 100 đồ thị phân tầng cho Robustness & Cross-seed Stability
+  n_repeats: 3                     # Số lần lặp ngẫu nhiên trên mỗi phép nhiễu
   noise_std: 0.01                  # Gaussian noise 0.01 trên node features
+  coord_noise_std: 0.02            # Gaussian noise 0.02 trên tọa độ đường chuyền (có tính lại length/angle)
+  edge_noise_std: 0.02             # Gaussian noise 0.02 trên đặc trưng cạnh liên tục
+  perturbations:
+    - "node_gaussian_noise"
+    - "pass_coord_perturbation"
+    - "edge_attr_gaussian_noise"
+    - "edge_removal"
+    - "structure_rewiring"
   metric: "jaccard"
 
 # D11: Cross-fitting cấp cầu thủ cho Bước 9

@@ -1,49 +1,55 @@
 {
-  "task": "Official XAI Comparison and Gate D17 Cluster Bootstrap Audit",
-  "run_id": "20261102_181703",
-  "provenance_status": "OFFICIAL_VERIFIED",
-  "sample_mode": "official",
-  "split": "test",
-  "n_graphs_total": 1222,
-  "n_pos_graphs": 611,
-  "n_neg_graphs": 611,
-  "n_matches_covered": 57,
-  "min_edges": 4,
-  "model_name": "mpnn",
-  "model_checkpoint": "models/official/mpnn_best.pt",
-  "model_checkpoint_sha256": "afe94d38981644af1d00002e46a93c5ab64cd4819e7ed91cddc7db449ffdb70b",
-  "gate_d17_evaluation": {
-    "bootstrap_method": "paired_clustered_by_match_id",
-    "n_bootstraps": 1000,
-    "seed": 42,
-    "cluster_col": "match_id",
-    "n_matches_clustered": 57,
-    "n_graphs_paired": 1222,
-    "results": {
-      "gnn_explainer": {
-        "mean_paired_diff": 0.1111,
-        "ci_lower": 0.0939,
-        "ci_upper": 0.1286,
-        "gate_d17_pass": true
-      },
-      "pg_explainer": {
-        "mean_paired_diff": -0.0128,
-        "ci_lower": -0.0306,
-        "ci_upper": 0.0049,
-        "gate_d17_pass": false
-      },
-      "last_edge": {
-        "mean_paired_diff": 0.2282,
-        "ci_lower": 0.2077,
-        "ci_upper": 0.2502,
-        "gate_d17_pass": true
-      }
+  "canonical_run_id": "official_test",
+  "canonical_manifest_path": "results/xai/official/mpnn/official_test/xai_run_manifest.json",
+  "five_seed_summary_path": "results/paper/xai_5seed_summary.csv",
+  "five_seed_gate_d17_path": "results/paper/xai_gate_d17_extended.csv",
+  "val_selected_seed": 456,
+  "checkpoints": [
+    {
+      "seed": 42,
+      "checkpoint": "models/paper_mpnn_5seed/42/best_model.pt",
+      "sha256": "ad2f3f950fd239c13db388dd6f9e393282048d5615c9db62f1f28452de7bb47e",
+      "val_auc_pr": 0.5791,
+      "test_auc_pr": 0.6044
     },
-    "overall_gate_status": "PASS"
-  },
-  "git": {
-    "branch": "feature/08-xai-completion",
-    "commit_sha": "d897e9b0f6eb5182dfb47635083278374a93214f"
-  }
+    {
+      "seed": 123,
+      "checkpoint": "models/paper_mpnn_5seed/123/best_model.pt",
+      "sha256": "206732851abab708a527a39938281e4dd0c1c548ba1412b5bfdeab033240a361",
+      "val_auc_pr": 0.5853,
+      "test_auc_pr": 0.5795
+    },
+    {
+      "seed": 456,
+      "checkpoint": "models/paper_mpnn_5seed/456/best_model.pt",
+      "sha256": "69a16fb9d29b1cffbab6935a19d353ecaef5a32d98a8da799020df8c58aa9d23",
+      "val_auc_pr": 0.5866,
+      "test_auc_pr": 0.586
+    },
+    {
+      "seed": 789,
+      "checkpoint": "models/paper_mpnn_5seed/789/best_model.pt",
+      "sha256": "4c7fb0c99b290ed63533aa336c6f5fa8e3ba6059e73f3656be901dbf0bf05b9e",
+      "val_auc_pr": 0.5819,
+      "test_auc_pr": 0.5893
+    },
+    {
+      "seed": 1024,
+      "checkpoint": "models/paper_mpnn_5seed/1024/best_model.pt",
+      "sha256": "82dee2b6bb6681b35426747abba9b55c48096f9d093dd42e1fd6e37a6ea75597",
+      "val_auc_pr": 0.5812,
+      "test_auc_pr": 0.6131
+    }
+  ],
+  "n_graphs_explained": 1222,
+  "explainers": [
+    "gnn_explainer",
+    "pg_explainer",
+    "edge_gradient",
+    "progressive_pass",
+    "last_edge",
+    "random"
+  ],
+  "pg_explainer_note": "PGExplainer trained on 500 stratified EPL Train graphs (epochs=30, lr=0.003); non-collapsed mask rate and zero_mask_fraction reported across all 5 MPNN checkpoints.",
+  "timestamp": "2026-12-15T12:17:03.747778+00:00"
 }
-

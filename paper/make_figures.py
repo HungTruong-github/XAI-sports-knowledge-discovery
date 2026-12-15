@@ -174,6 +174,7 @@ def fig_rq1() -> None:
 # --------------------------------------------------------------------------- #
 def fig_rq2() -> None:
     gate = read("paper/xai_gate_d17_extended.csv")
+    gate_idx = gate.set_index("explainer")
     gate = gate[gate["explainer"] != "random"].sort_values("gate_d17_delta_fid_diff")
     det = read("paper/xai_benchmark_and_determinism.csv").set_index(["section", "explainer"])
     rnd = read("paper/xai_parameter_randomization.csv").set_index("explainer")
@@ -193,17 +194,17 @@ def fig_rq2() -> None:
     ax1.axvline(0, color=INK2, linewidth=0.8, zorder=2)
     ax1.set_yticks(range(len(gate)))
     ax1.set_yticklabels([EXPLAINER_LABEL[e] for e in gate["explainer"]])
-    ax1.set_xlim(-0.02, 0.5)
+    ax1.set_xlim(-0.07, 0.5)
     ax1.set_ylim(-0.6, len(gate) - 0.4)
-    ax1.set_xlabel("$\\Delta$Fidelity gain over Random (95% CI)")
-    ax1.set_title("(a) Fidelity gate, 1,222 test graphs")
+    ax1.set_xlabel("5-seed $\\Delta$Fidelity gain over Random (avg. 95% CI)")
+    ax1.set_title("(a) Fidelity gate, 1,222 test graphs (5 seeds)")
     soften(ax1, "x")
 
     rows = [
         ("GNNExplainer\nsame model, new explainer seed", det.loc[("tier1_determinism", "gnn_explainer_unseeded"), "jaccard_topk_mean"], C_LEARNED),
-        ("GNNExplainer\nnew model seed, same explainer seed", det.loc[("tier3_cross_gnn", "gnn_explainer"), "jaccard_topk_mean"], C_LEARNED),
+        ("GNNExplainer\nnew model seed, same explainer seed", gate_idx.loc["gnn_explainer", "cross_seed_mask_jaccard"], C_LEARNED),
         ("GNNExplainer\nrandomised model, same explainer seed", rnd.loc["gnn_explainer", "mask_jaccard_topk"], C_LEARNED),
-        ("Edge-gradient\nnew model seed", det.loc[("tier3_cross_gnn", "edge_gradient"), "jaccard_topk_mean"], C_LEARNED),
+        ("Edge-gradient\nnew model seed", gate_idx.loc["edge_gradient", "cross_seed_mask_jaccard"], C_LEARNED),
         ("Edge-gradient\nrandomised model", rnd.loc["edge_gradient", "mask_jaccard_topk"], C_LEARNED),
     ]
     rows = rows[::-1]

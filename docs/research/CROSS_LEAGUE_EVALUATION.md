@@ -58,19 +58,25 @@ Kết quả kiểm định Zero-shot trên toàn bộ **46.480 đồ thị La Li
 
 ---
 
-## 4. RQ2 — Khả Năng Chuyển Giao Lời Giải Thích XAI & Kiểm Định Gate D17
+## 4. RQ2 — Khả Năng Chuyển Giao Lời Giải Thích XAI & Độ Tin Cậy Trên La Liga (6 Phương Pháp × 5 Checkpoints)
 
-Kiểm định độ trung thực của các phương pháp giải thích trên cấu trúc chuyền bóng La Liga với mô hình MPNN đóng băng:
+Kiểm định **Strict Zero-shot Transfer** cho toàn bộ **6 phương pháp giải thích** qua **toàn bộ 5 checkpoint MPNN chính thức của EPL** (`42, 123, 456, 789, 1024`) trên **1.200 đồ thị La Liga** phân tầng cân bằng lớp (600 dương, 600 âm, $\ge 4$ cạnh; `GNNExplainer` chạy đủ 1.200 đồ thị trên checkpoint tham chiếu `seed 456` và 300 đồ thị phân tầng trên 4 seed còn lại; `PGExplainer` huấn luyện thuần trên **500 đồ thị EPL Train**, không chạm dữ liệu La Liga):
 
-| Phương pháp Giải thích | Số đồ thị mẫu | Fidelity+ (Càng cao càng tốt) | Fidelity- (Càng âm càng tốt) | Độ thưa (Sparsity) | Chênh lệch so với Random ($\Delta$) | 95% Bootstrap CI | Trạng thái Gate D17 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Last-Edge Heuristic** | 40 | 0.1018 ± 0.2419 | -0.1292 ± 0.1300 | 0.6925 | **+0.1598** | **[0.0338, 0.3048]** | **PASS** |
-| **GNNExplainer** | 40 | 0.0343 ± 0.1595 | -0.1192 ± 0.2344 | 0.6925 | **+0.0822** | [-0.0229, 0.1868] | MARGINAL |
-| **Random Baseline** | 40 | 0.0061 ± 0.1260 | -0.0651 ± 0.2607 | 0.6925 | 0.0000 (Tham chiếu) | N/A | REF |
+| Phương pháp Giải thích | Checkpoints | Fid+ (5-seed Mean) | Fid− (5-seed Mean) | $\Delta\text{Fid}$ | Zero-Mask Frac | Cross-seed Jaccard | Gate D17 vs Random [95% CI] | Trạng thái |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Last-Edge Heuristic** | 5 / 1.200g | **0.1964 ± 0.0315** | -0.0787 ± 0.0282 | **+0.2750** | 0.0000 | 1.0000 | **+0.2539** `[+0.2256, +0.2823]` | **PASS (5/5)** |
+| **Edge-Gradient** | 5 / 1.200g | 0.1585 ± 0.0384 | **-0.0975 ± 0.0401** | +0.2561 | 0.0000 | 0.6788 | **+0.2350** `[+0.2082, +0.2631]` | **PASS (5/5)** |
+| **PGExplainer** | 5 / 1.200g | 0.1696 ± 0.0278 | -0.0708 ± 0.0297 | +0.2404 | **0.5843** | 0.9250 | **+0.2193** `[+0.1918, +0.2468]` | **PASS (5/5, suy biến 58,4%)** |
+| **GNNExplainer** | 5 / 300–1.200g | 0.0793 ± 0.0179 | -0.0692 ± 0.0648 | +0.1484 | 0.0000 | 0.6819 | **+0.1528** `[+0.0985, +0.2077]` | **PASS (5/5)** |
+| **Progressive-Pass** | 5 / 1.200g | 0.0088 ± 0.0262 | 0.0059 ± 0.0539 | +0.0029 | 0.0000 | 1.0000 | -0.0182 `[-0.0434, +0.0078]` | **FAIL (0/5)** |
+| **Random Baseline** | 5 / 1.200g | 0.0186 ± 0.0156 | -0.0025 ± 0.0664 | +0.0211 | 0.0000 | 1.0000 | REF | **REF** |
 
-### Nhận định Khoa học:
-- **Heuristic đường chuyền cuối (Last-Edge):** Tiếp tục thể hiện tính chất vượt trội và ổn định vượt qua Gate D17 với cận dưới khoảng tin cậy 95% nghiêm ngặt $> 0$ ($[0.0338, 0.3048]$). Điều này khẳng định trong bài toán dự báo cú sút bóng đá, hành động kiến tạo trực tiếp (shot-assisting action) mang giá trị thông tin xác thực cao nhất xuyên suốt mọi nền bóng đá.
-- **GNNExplainer:** Tạo ra mức chênh lệch trung bình dương ($+0.0822$), chứng minh khả năng xác định các cạnh trọng yếu tốt hơn lựa chọn ngẫu nhiên, song khoảng tin cậy mở rộng do kích thước mẫu phân tầng, phản ánh sự nhạy cảm của phương pháp tối ưu hóa liên tục khi gặp các cấu trúc tuần hoàn phức tạp đặc trưng của La Liga.
+*Nguồn: `results/cross_league/official_5seed/script14/{xai_transfer_metrics,xai_transfer_by_checkpoint,xai_transfer_adebayo,xai_transfer_reliability}.csv` và `xai_transfer_manifest.json`.*
+
+### Nhận định Khoa học & Kiểm định Độ tin cậy Xuyên giải đấu (Adebayo & 5-Perturbation):
+1. **Tái lập hoàn toàn quy luật Gate D17 từ EPL sang La Liga:** Thứ tự hiệu năng giữ nguyên tuyệt đối (`Last-edge +0.2539 > Edge-gradient +0.2350 > PGExplainer +0.2193 > GNNExplainer +0.1528 > Progressive-pass -0.0182`), chứng minh cả khi đối diện lối đá kiểm soát bóng của La Liga, cấu trúc cuối chuỗi chuyền bóng vẫn chi phối dự đoán cú sút.
+2. **Tái lập hiện tượng suy biến mặt nạ & phụ thuộc seed ngoài giải:** `PGExplainer` chuyển giao zero-shot bị suy biến về 0 ở **58,43%** đồ thị La Liga (tương đồng mức 59,62% trên EPL). Trên kiểm định Adebayo 200 đồ thị × 5 checkpoints (`xai_transfer_adebayo.csv`), `edge_gradient` giảm mạnh Spearman về `0.0789` (`Jaccard 0.2810`, `ΔFid drop = +0.2595`), trong khi `gnn_explainer` giữ nguyên cosine `0.8364` (`Jaccard 0.6791`).
+3. **Robustness đa nhiễu trên La Liga (`xai_transfer_reliability.csv`, 50 đồ thị × 5 seeds & 100 đồ thị × `seed 456`):** Dưới nhiễu tọa độ và đặc trưng nhỏ, các explainer phụ thuộc mô hình duy trì cosine `>= 0.9544`. Khi xóa cạnh (`edge_removal`), Jaccard của `gnn_explainer` giảm còn `0.5612` (`cosine 0.7832`); khi xáo trộn kết nối (`structure_rewiring`), Jaccard của `edge_gradient` giảm mạnh còn `0.4773` (`cosine 0.7215`), còn `progressive_pass` giữ nguyên `1.0000` dù xác suất dự đoán dịch chuyển `0.1238`.
 
 ---
 

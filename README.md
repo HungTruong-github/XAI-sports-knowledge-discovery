@@ -32,7 +32,7 @@ Branch hiện tại: `paper-test`
 │   ├── graph.yaml            Bước 3:   định nghĩa đồ thị possession
 │   ├── split.yaml            Bước 4:   chia train/val/test theo trận
 │   ├── train.yaml            Bước 5:   cấu hình huấn luyện dùng chung
-│   ├── xai.yaml              Bước 7-8: cấu hình explainer (GNNExplainer, PGExplainer)
+│   ├── xai.yaml              Bước 7-8: cấu hình 6 explainers, lấy mẫu D7 và kiểm định đa nhiễu D9
 │   ├── hybrid_centrality.yaml Bước 9:  công thức Hybrid Centrality
 │   └── model/                Kiến trúc từng backbone GNN và baselines
 │
@@ -48,7 +48,7 @@ Branch hiện tại: `paper-test`
 │   ├── modeling/             Bước 5 (GNN backbones + baseline feature extractor)
 │   ├── training/             Bước 5 (trainer, loss, multi-seed aggregation, atomic I/O)
 │   ├── evaluation/           Bước 6 (metrics, threshold, significance tests)
-│   ├── xai/                  Bước 7-8 (GNNExplainer, PGExplainer, SHAP, XAI metrics)
+│   ├── xai/                  Bước 7-8 (6 explainers, SHAP, metrics, Gate D17, 5-perturbation reliability)
 │   ├── centrality/           Bước 9-10 (giao diện Hybrid Centrality)
 │   └── utils/                logging, paths, seed, serialization, provenance
 │
@@ -79,8 +79,8 @@ Branch hiện tại: `paper-test`
 [5] Huấn luyện mô hình GNN & Baselines (Bài toán 1)  ──> scripts/06_train.py, 06_train_baselines.py, 06c, 06d, 06e, 06f ──> notebooks/05
 [6] Đánh giá mô hình, Calibration & Baseline 3 tầng ──> scripts/07_evaluate.py, 06f ──> notebooks/06
 [7] Khảo sát Readout Pooling MPNN (Quyết định D4) ──> scripts/evaluate_readouts.py
-[8] Áp dụng & Đối sánh XAI (Cổng Gate D17)       ──> scripts/08, 09
-[9] Cross-Fitting & Tính Hybrid Centrality        ──> scripts/06d, 10, 11
+[8] Áp dụng & Đánh giá XAI (Val Dev, 5-seed Test, Gate D17, Robustness) ──> scripts/08, 09, 17 (--modules V M5 P)
+[9] Cross-Fitting & Tính Hybrid Centrality                              ──> scripts/06d, 10, 11
 [10] Kiểm chứng chuyên môn & Trực quan hóa Khóa luận ──> scripts/12, docs/thesis/
 [11] Kiểm thử ngoài EPL -> La Liga 2015/16 (380 trận) ──> scripts/01_download_data.py, 03, 04, 16 (14, 15: RQ2, RQ3, hình)
 ```
@@ -99,10 +99,10 @@ Branch hiện tại: `paper-test`
 | **5** | Huấn luyện GNN & Baselines | **Đã hoàn thành** | 4 GNN × 5 seed (`266/57/57`, 200 epochs, `weighted_bce`) + 3 baseline × 5 seed (`LR`, `RF`, `ANN`). MPNN tốt nhất: Test AUC-PR `0.5996 ± 0.0042`. Kiểm định đồng bộ giao thức `06f_training_audit_and_calibration.py`: PyTorch MLP `[64, 32]` khớp giao thức GNN (`AdamW`, `val_auc_pr`, `weighted_bce`) cho AUC-PR `0.6155` vs sklearn `0.6117` ($p_{\text{Holm}} = 1.000$) |
 | **6** | Đánh giá, Calibration & Đối sánh | **Đã hoàn thành** | RF `0.6198`, ANN `0.6117`, MPNN `0.5996` (paired cluster bootstrap 10k vòng, $p_{\text{Holm}}=0.273$). Hiệu chỉnh calibration `06f_training_audit_and_calibration.py` (`ECE`, Brier decomposition, Platt scaling fit trên Val): giảm Brier `36.7%–43.7%` và ECE xuống `0.009–0.010` mà giữ nguyên AUC-PR. Xem `results/tables/official/{model_comparison,significance_tests,calibration_comparison}.csv` |
 | **7** | Đối sánh Readout Pooling | **Đã hoàn thành** | Huấn luyện 5 seeds cho `max`, `attention`, `mean_lastedge`. Biến thể `mean_lastedge` đạt Val AUC-PR 0.5921 (+0.0074 so với mean 0.5847 < ngưỡng 0.0100 của D4) -> Giữ `mpnn` mean pooling làm backbone. Xem `PHASE_1_REPORT.md` |
-| **8** | Đối sánh XAI & Gate D17 | **Đã hoàn thành** | Đối sánh 4 explainers trên 1.222 test graphs (57 trận). Gate D17 (Paired Clustered 95% CI theo match_id): GNNExplainer PASS (+0.1111, CI [0.0939, 0.1286]), PGExplainer FAIL (-0.0128, Stability 0.9872), Last-edge Heuristic PASS (+0.2282, CI [0.2077, 0.2502]). Trạng thái `OFFICIAL_VERIFIED`. Xem `PHASE_3_REPORT.md` |
+| **8** | Giải thích & Độ tin cậy XAI | **Đã hoàn thành** | Validation Dev (`xai_dev_validation.csv`, 200 đồ thị trên checkpoint chọn theo Val `seed 456`) và Đánh giá chính thức **6 explainers × 5 MPNN checkpoints** trên **1.222 đồ thị Test EPL** (57 trận) + Adebayo + Robustness 5 nhiễu (`xai_gate_d17_extended.csv`, `xai_5seed_by_checkpoint.csv`, `xai_perturbation_reliability.csv`). Gate D17 5/5 PASS cho `last_edge` (`+0.2337`), `edge_gradient` (`+0.2106`), `pg_explainer` (`+0.1967`, nhưng **59,62% mặt nạ suy biến về 0**), `gnn_explainer` (`+0.1468`, Adebayo cosine `0.8334`), còn `progressive_pass` FAIL (`-0.0201`). Khớp đồng bộ `official_test` (`OFFICIAL_VERIFIED`). Xem `PHASE_3_REPORT.md` |
 | **9** | Cross-Fitting & Hybrid Centrality | **Đã hoàn thành** | Giao thức A/B chống rò rỉ mẫu triệt để (Set A cross-fit nội bộ, Set B chuyển giao); co rút Bayesian $m=20$, $n_i \ge 30$; phân tách mạng độc lập theo đội; trung bình có trọng số phút thi đấu; loại trừ thủ môn; tối ưu α* = 0.70 trên Set A (190 trận). Xem `PHASE_4_REPORT.md` |
 | **10**| Kiểm chứng & Khóa luận | **Đã hoàn thành** | Đánh giá ngoài mẫu Out-of-Sample trên Set B (190 trận, 314 cầu thủ): Tương quan Spearman của Hybrid Centrality đạt xT/90 = 0.5804 (tăng +0.0514 so với Betweenness thuần), Key Passes/90 = 0.2885 (tăng +0.2510), xA/90 = 0.1816 (tăng +0.2354), Assists/90 = 0.1753 (tăng +0.1446). Hồi quy OLS xT/90 ngoài mẫu: $\Delta R^2_{\text{OOS}} = +0.0786$ (95% Bootstrap CI [0.0144, 0.1268] > 0, unclipped). Bổ sung trích xuất StatsBomb key_pass_id chính thức, lọc trước percentile, phân tích độ nhạy thời lượng (90m, 450m, 900m) và bảng xếp hạng Creative Contribution. Xuất 7 bộ biểu đồ chính thức và hoàn thiện `docs/thesis/ket_qua_va_thao_luan.md` |
-| **11**| Kiểm thử ngoài La Liga | **Đã hoàn thành** | 20 mô hình EPL (4 GNN × 5 seed) giữ nguyên trọng số và ngưỡng, chấm trên 380 trận / 46.480 đồ thị La Liga 2015/16. Kiểm chứng nguồn 20/20 (tái lập đúng test EPL). AUC-PR trung bình 5 seed EPL → La Liga: MPNN 0.5996 → 0.5913, GraphSAGE 0.5159 → 0.5230, GATv2 0.4620 → 0.4800, GCN 0.4526 → 0.4625; không hiệu số nào khác 0 có ý nghĩa (bootstrap theo trận). Xem `results/cross_league/official_5seed/README.md`. Bảng RQ1 cũ (`results/cross_league/model_transfer_metrics.csv`) không tái lập được — xem cảnh báo đầu `docs/research/CROSS_LEAGUE_EVALUATION.md` |
+| **11**| Kiểm thử ngoài La Liga | **Đã hoàn thành** | RQ1 (20 checkpoint 4 GNN × 5 seed trên 46.480 đồ thị La Liga: MPNN `0.5913`, GraphSAGE `0.5230`, GATv2 `0.4800`, GCN `0.4625`). RQ2 XAI Transferability hoàn thiện **6 explainers × 5 MPNN checkpoints** trên **1.200 đồ thị La Liga** (`PGExplainer` fit thuần trên 500 EPL Train) + Adebayo + Robustness 5 chế độ nhiễu (`Last-edge +0.2539`, `Edge-gradient +0.2350`, `PGExplainer +0.2193` với `58,43%` mask rỗng, `GNNExplainer +0.1528`, `Progressive-pass -0.0182` FAIL). Xem `results/cross_league/official_5seed/` và [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md) |
 
 ---
 
@@ -168,11 +168,10 @@ python scripts/06_train_baselines.py --config configs/data.yaml
 # Bước 6: Đánh giá mô hình và đối sánh (tự động phân luồng: partial -> partial_model_comparison.csv)
 python scripts/07_evaluate.py --config configs/data.yaml
 
-# Bước 7: Chạy giải thích XAI (ví dụ trên mô hình tốt nhất MPNN)
-python scripts/08_explain.py --model-config configs/model/mpnn.yaml --method gnnexplainer --split test
-
-# Bước 8: Tổng hợp và đánh giá chất lượng XAI (BẮT BUỘC chỉ định run_id hoặc xai-dir)
-python scripts/09_evaluate_xai.py --run-id 20261017_091540 --allow-historical
+# Bước 7-8: Chạy giải thích 6 phương pháp trên checkpoint chọn theo Validation (seed 456) và kiểm định độ tin cậy 5-seed
+python scripts/08_explain.py --model-config configs/model/mpnn.yaml --checkpoint models/paper_mpnn_5seed/456/best_model.pt --explainer all --split test
+python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id official_test
+python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 ```
 
 ### 5.3. Khảo sát bằng Jupyter Notebooks
@@ -219,8 +218,9 @@ python scripts/01_download_data.py --config configs/data_cross_league_laliga.yam
 python scripts/03_preprocess.py --config configs/data_cross_league_laliga.yaml
 python scripts/04_build_graphs.py --config configs/data_cross_league_laliga.yaml
 
-# Kiểm thử 4 GNN x 5 seed: tự kiểm chứng 20 checkpoint trên test EPL trước, rồi chấm trên La Liga
+# Kiểm thử 4 GNN x 5 seed (RQ1) & Đánh giá 6 explainers x 5 MPNN checkpoints + Robustness trên La Liga (RQ2)
 python scripts/16_evaluate_cross_league_all_seeds.py
+python scripts/14_evaluate_cross_league_laliga.py --rq2-only --force-xai --workers 8 --output-dir results/cross_league/official_5seed/script14
 ```
 
 - Kết quả và cách kiểm chứng: [`results/cross_league/official_5seed/README.md`](results/cross_league/official_5seed/README.md)

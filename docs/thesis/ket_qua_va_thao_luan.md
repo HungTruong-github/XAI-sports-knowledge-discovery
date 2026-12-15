@@ -54,28 +54,30 @@ Nhằm tìm hiểu xem cơ chế gộp biểu diễn đồ thị có thể nâng
 
 ## 4.3. ĐÁNH GIÁ CHẤT LƯỢNG GIẢI THÍCH MÔ HÌNH XAI (RQ2)
 
-### 4.3.1. Đối sánh chất lượng giải thích và Cổng kiểm soát Gate D17
-Chất lượng giải thích của 4 thuật toán (`gnn_explainer`, `pg_explainer`, `random`, `last_edge`) được đánh giá chính thức trên **1.222 đồ thị** thuộc tập Test (611 đồ thị có cú sút, 611 đồ thị không có cú sút, phủ trọn vẹn 57 trận đấu test, $\ge 4$ cạnh) thông qua các chỉ số:
-- **Fidelity+:** Độ sụt giảm xác suất khi loại bỏ top-k cạnh quan trọng (càng cao chứng tỏ cạnh bị loại thực sự quan trọng).
-- **Fidelity-:** Độ sụt giảm xác suất khi chỉ giữ lại top-k cạnh quan trọng (càng âm chứng tỏ tập cạnh giữ lại bảo toàn đầy đủ dự đoán).
+### 4.3.1. Đối sánh chất lượng giải thích 5-Seed và Cổng kiểm soát Gate D17
+Chất lượng giải thích của đủ 6 phương pháp (`last_edge`, `edge_gradient`, `pg_explainer`, `gnn_explainer`, `progressive_pass`, `random`) được xác nhận cấu hình trên 200 đồ thị Validation (`seed 456`, `val_auc_pr = 0.5866`) trước khi đánh giá chính thức qua **toàn bộ 5 checkpoint MPNN** (`42, 123, 456, 789, 1024`) trên **1.222 đồ thị Test EPL** (611 đồ thị có cú sút, 611 đồ thị không có cú sút, phủ trọn vẹn 57 trận đấu test, $\ge 4$ cạnh) thông qua các chỉ số:
+- **Fidelity+:** Độ sụt giảm xác suất khi loại bỏ top-k cạnh quan trọng.
+- **Fidelity-:** Độ sụt giảm xác suất khi chỉ giữ lại top-k cạnh quan trọng.
 - **Sparsity:** Tỷ lệ nén của mặt nạ (trung bình 0.6939).
-- **Stability:** Độ ổn định của giải thích khi lặp lại trên cùng đồ thị.
+- **Zero-mask Fraction & Độ tin cậy mở rộng:** Theo dõi tỉ lệ suy biến mask ($\max w_e \le 10^{-8}$), kiểm định Adebayo Parameter Randomization (200 đồ thị × 5 seeds), và Robustness 5 chế độ nhiễu.
 
-**Bảng 4.3: Đối sánh định lượng các phương pháp XAI và Kiểm định Gate D17 trên 1.222 đồ thị Test**
+**Bảng 4.3: Đối sánh định lượng 6 phương pháp XAI (Mean ± SD qua 5 MPNN Checkpoints) và Gate D17 trên 1.222 đồ thị Test**
 
-| Phương pháp giải thích | Fidelity+ (Mean ± Std) | Fidelity- (Mean ± Std) | $\Delta\text{Fidelity}$ | Stability | Gate D17 (Paired Clustered 95% CI vs Random) | Kết luận D17 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `gnn_explainer` | 0.0492 ± 0.1563 | -0.1116 ± 0.2296 | +0.1608 | 0.2851 | **$[+0.0939, +0.1286]$** | **PASS** (Hoàn toàn > 0) |
-| `pg_explainer` | -0.0125 ± 0.1266 | -0.0493 ± 0.2429 | +0.0368 | **0.9872** | $[-0.0306, +0.0049]$ | **FAIL** (Vắt qua 0) |
-| `random` (Baseline) | 0.0000 ± 0.1518 | -0.0496 ± 0.2219 | +0.0496 | — | Baseline so sánh | — |
-| `last_edge` (Heuristic)| **0.1237 ± 0.2329** | **-0.1542 ± 0.1407** | **+0.2779** | — | **$[+0.2077, +0.2502]$** | **PASS** (Hoàn toàn > 0) |
+| Phương pháp giải thích | Fidelity+ (5-seed) | Fidelity- (5-seed) | $\Delta\text{Fidelity}$ | Zero-Mask Frac | Noise / Stability | Gate D17 (95% CI trung bình vs Random) | Kết luận D17 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `last_edge` (Heuristic) | **0.1859 ± 0.0304** | -0.0774 ± 0.0193 | **+0.2633** | 0.0000 | — | **$[+0.2032, +0.2629]$** (`+0.2337`) | **PASS (5/5)** |
+| `edge_gradient` (Gradient) | 0.1435 ± 0.0364 | **-0.0968 ± 0.0335** | +0.2403 | 0.0000 | **0.9568** | **$[+0.1828, +0.2380]$** (`+0.2106`) | **PASS (5/5)** |
+| `pg_explainer` (Learned) | 0.1592 ± 0.0236 | -0.0671 ± 0.0195 | +0.2264 | **0.5962** | 1.0000 | **$[+0.1677, +0.2270]$** (`+0.1967`) | **PASS (5/5, *suy biến 59,6%*)** |
+| `gnn_explainer` (Learned) | 0.0772 ± 0.0150 | -0.0992 ± 0.0709 | +0.1764 | 0.0000 | 0.3450 | **$[+0.1236, +0.1697]$** (`+0.1468`) | **PASS (5/5)** |
+| `progressive_pass` (Heuristic) | 0.0014 ± 0.0297 | -0.0081 ± 0.0490 | +0.0095 | 0.0000 | — | $[-0.0439, +0.0042]$ (`-0.0201`) | **FAIL (0/5)** |
+| `random` (Baseline) | 0.0154 ± 0.0133 | -0.0142 ± 0.0606 | +0.0296 | 0.0000 | — | Baseline so sánh | **REF** |
 
-*Nguồn: `results/tables/official/xai_comparison.csv` và `results/tables/official/xai_comparison_manifest.json`*
+*Nguồn: `results/paper/xai_gate_d17_extended.csv`, `results/paper/xai_5seed_by_checkpoint.csv`, `results/paper/xai_perturbation_reliability.csv`, và `results/tables/official/xai_comparison.csv` (`official_test`, `seed=456`, `OFFICIAL_VERIFIED`).*
 
 **Thảo luận khoa học về RQ2:**
-1. **Kiểm định Paired Clustered Bootstrap theo trận đấu:** Để giải quyết triệt để tương quan phụ thuộc giữa các tình huống bóng trong cùng trận đấu, Gate D17 áp dụng phương pháp lấy mẫu lại phân cụm theo `match_id` (57 cụm trận, 1.000 lần resample) và tính trực tiếp hiệu số theo cặp $\Delta\text{Fid}_{\text{expl}} - \Delta\text{Fid}_{\text{rand}}$ trên từng đồ thị. Kết quả chứng minh cả heuristic `last_edge` ($+0.2282$, CI $[0.2077, 0.2502]$) lẫn `gnn_explainer` ($+0.1111$, CI $[0.0939, 0.1286]$) đều vượt qua Cổng kiểm soát Gate D17 với mức ý nghĩa thống kê cao.
-2. **Vai trò then chốt của đường chuyền quyết định:** Heuristic `last_edge` tiếp tục đạt hiệu năng giải thích cao nhất ($\Delta\text{Fidelity} = +0.2779$). Khi đường chuyền cuối cùng bị loại bỏ, xác suất dự đoán cú sút giảm mạnh nhất ($\text{Fidelity}^+ = 0.1237$), trong khi chỉ giữ lại đường chuyền này giúp duy trì tối đa độ tự tin dự đoán ($\text{Fidelity}^- = -0.1542$).
-3. **Độ ổn định, tốc độ suy luận và lý do PGExplainer trượt Gate D17:** PGExplainer sở hữu độ ổn định qua các lần chạy gần như tuyệt đối (**0.9872** so với 0.2851 của GNNExplainer) cùng tốc độ suy luận nhanh gấp hàng trăm lần nhờ mạng nơ-ron tham số hóa. Tuy nhiên, PGExplainer không vượt qua Cổng kiểm soát Gate D17 vì $\Delta\text{Fidelity}$ của mô hình chỉ đạt $+0.0368$, thấp hơn baseline ngẫu nhiên Random ($+0.0496$), và khoảng tin cậy phân cụm theo cặp 95% Bootstrap CI $[-0.0306, +0.0049]$ vắt qua giá trị 0. Điều này chỉ ra rằng mặt nạ giải thích của PGExplainer chưa phân biệt được các cạnh then chốt tốt hơn việc lựa chọn cạnh ngẫu nhiên ở cấp độ từng tình huống possession đơn lẻ.
+1. **Kiểm định Paired Clustered Bootstrap theo trận đấu qua 5 MPNN checkpoints:** Gate D17 lấy mẫu lại 1.000 lần theo cụm `match_id` (57 trận) cho từng checkpoint MPNN. Kết quả cho thấy 4/5 phương pháp đều PASS 5/5 seeds (`last_edge` `+0.2337`, `edge_gradient` `+0.2106`, `pg_explainer` `+0.1967`, `gnn_explainer` `+0.1468`), trong khi `progressive_pass` trượt Gate D17 trên cả 5 seeds (`-0.0201`).
+2. **Tách biệt giữa Fidelity theo thứ hạng và độ tin cậy của mặt nạ:** Dù `pg_explainer` đạt Gate D17 5/5 seeds khi huấn luyện trên 500 đồ thị Train phân tầng, trung bình **59.62% ± 8.86%** đồ thị có mặt nạ suy biến về 0 ($\max w_e \le 10^{-8}$), khiến độ ổn định danh nghĩa đạt `1.0000` dù trọng số rỗng. Tương tự, `gnn_explainer` giữ cosine `0.8334` khi ngẫu nhiên hóa tham số Adebayo và chỉ đạt stability nhiễu `0.3450`.
+3. **Tính chuẩn mực của `edge_gradient` & kiểm chứng Robustness đa nhiễu:** `edge_gradient` tất định, không suy biến, đạt Gate D17 5/5 seeds, sụt mạnh nhất khi ngẫu nhiên hóa mô hình Adebayo (Spearman `0.1033`, $\Delta\text{Fid}$ drop `+0.2600`) và phản ứng rõ khi cấu trúc đồ thị bị xáo trộn (`structure_rewiring` Jaccard `0.5400`).
 
 ---
 

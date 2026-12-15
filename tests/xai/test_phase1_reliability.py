@@ -121,3 +121,51 @@ def test_player_ranking_stability_and_spatial_audit():
     audit = compute_spatial_bias_audit(spatial_df, xai_col="xai_score", targets=("key_passes_per_90",))
     assert audit["r2_explained_by_spatial"] > 0.20
     assert audit["residual_spearman_key_passes_per_90"] > 0.90
+
+
+def test_multi_perturbation_reliability_suite(mpnn_and_graph):
+    from xai_football.xai.reliability import (
+        PERTURBATION_MODES,
+        evaluate_multi_perturbation_reliability,
+        perturb_graph_variant,
+    )
+
+    model, graph = mpnn_and_graph
+    rng = np.random.default_rng(42)
+
+    g_coord, keep_none = perturb_graph_variant(graph, "pass_coord_perturbation", rng)
+    assert keep_none is None
+    assert torch.all(g_coord.edge_attr[:, 0:4] >= 0.0) and torch.all(g_coord.edge_attr[:, 0:4] <= 1.0)
+    # sin^2 + cos^2 == 1 preserved after recalculation
+    unit_circle = g_coord.edge_attr[:, 5] ** 2 + g_coord.edge_attr[:, 6] ** 2
+    assert torch.allclose(unit_circle, torch.ones_like(unit_circle), atol=1e-5)
+
+    g_rem, keep_idx = perturb_graph_variant(graph, "edge_removal", rng)
+    assert keep_idx is not None and len(keep_idx) == graph.edge_index.shape[1] - 1
+    assert g_rem.edge_index.shape[1] == len(keep_idx)
+    assert g_rem.edge_attr.shape[0] == len(keep_idx)
+
+    g_rewire, _ = perturb_graph_variant(graph, "structure_rewiring", rng)
+    assert torch.equal(g_rewire.x, graph.x)
+    assert torch.equal(g_rewire.edge_attr, graph.edge_attr)
+    assert g_rewire.edge_index.shape == graph.edge_index.shape
+
+    expls = {
+        "edge_gradient": build_explainer("edge_gradient", model=model),
+        "last_edge": build_explainer("last_edge", model=model),
+    }
+    df = evaluate_multi_perturbation_reliability(
+        model=model,
+        explainer_builders=expls,
+        graphs=[graph],
+        modes=PERTURBATION_MODES,
+        n_repeats=2,
+        seed=42,
+    )
+    assert len(df) == len(expls) * len(PERTURBATION_MODES) * 2
+    assert {"cosine_sim", "jaccard_topk", "spearman_rho", "abs_pred_prob_shift", "pert_zero_mask"}.issubset(
+        df.columns
+    )
+    # Last-edge is invariant to edge-attribute perturbations (jaccard == 1.0)
+    le_coord = df[(df["explainer"] == "last_edge") & (df["perturbation_mode"] == "pass_coord_perturbation")]
+    assert (le_coord["jaccard_topk"] == 1.0).all()

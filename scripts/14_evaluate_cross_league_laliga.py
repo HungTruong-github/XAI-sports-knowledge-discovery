@@ -53,11 +53,16 @@ from torch_geometric.loader import DataLoader
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+import copy  # noqa: E402
+import json  # noqa: E402
+from concurrent.futures import ProcessPoolExecutor  # noqa: E402
+
 from xai_football.centrality.calculator import (  # noqa: E402
     apply_xai_shrinkage,
     compute_match_traditional_centrality,
     percentile_rank,
 )
+from xai_football.data.splits import load_match_splits  # noqa: E402
 from xai_football.graphs.dataset import load_graphs  # noqa: E402
 from xai_football.modeling.gnn import build_gnn_model  # noqa: E402
 from xai_football.reference.expected_threat import ExpectedThreatModel  # noqa: E402
@@ -67,13 +72,20 @@ from xai_football.reference.player_stats import (  # noqa: E402
 )
 from xai_football.utils.io import load_yaml, save_atomic_csv, save_atomic_json  # noqa: E402
 from xai_football.utils.logging import get_logger  # noqa: E402
-from xai_football.utils.provenance import get_git_info  # noqa: E402
-from xai_football.xai.explainers import build_explainer  # noqa: E402
+from xai_football.utils.provenance import compute_file_sha256, get_git_info  # noqa: E402
+from xai_football.utils.seed import seed_everything  # noqa: E402
+from xai_football.xai.explainers import FootballPGExplainer, build_explainer  # noqa: E402
 from xai_football.xai.metrics import (  # noqa: E402
     compute_gate_d17_cluster_bootstrap,
     evaluate_explanation_quality,
     resolve_top_k,
 )
+from xai_football.xai.reliability import (  # noqa: E402
+    PERTURBATION_MODES,
+    compute_mask_pair_similarity,
+    evaluate_multi_perturbation_reliability,
+)
+from xai_football.xai.sampling import stratified_sample  # noqa: E402
 
 logger = get_logger("cross_league_eval")
 
@@ -181,42 +193,255 @@ def cluster_bootstrap_model_metrics(
 # ==============================================================================
 
 
+LALIGA_CANONICAL_EXPLAINERS: tuple[str, ...] = (
+    "gnn_explainer",
+    "pg_explainer",
+    "edge_gradient",
+    "progressive_pass",
+    "last_edge",
+    "random",
+)
+
+
+def _worker_laliga_explain_chunk(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Worker song song tính mask và metrics XAI cho tập đồ thị La Liga."""
+    torch.set_num_threads(1)
+    model = build_gnn_model(
+        payload["model_cfg"],
+        node_in_dim=payload["node_in_dim"],
+        edge_in_dim=payload["edge_in_dim"],
+    )
+    model.load_state_dict(payload["state_dict"])
+    model.to(torch.device("cpu"))
+    model.eval()
+
+    expl_name = str(payload["explainer_name"])
+    seed = int(payload["seed"])
+    xai_cfg = copy.deepcopy(payload["xai_cfg"])
+    xai_cfg.setdefault("sampling", {})["seed"] = seed
+    explainer = build_explainer(expl_name, model=model, xai_cfg=xai_cfg, device="cpu", seed=seed)
+
+    out_rows: list[dict[str, Any]] = []
+    for idx, g in payload["items"]:
+        mid = int(getattr(g, "match_id", 0))
+        pid = int(getattr(g, "possession_id", 0))
+        per_graph_seed = (seed * 1000003 + mid * 1009 + pid * 37 + idx) & 0x7FFFFFFF
+        seed_everything(per_graph_seed)
+        res = explainer.explain_graph(g, graph_index=idx, target_class=1)
+        k_val = resolve_top_k(res.num_edges)
+        met = evaluate_explanation_quality(
+            model=model,
+            graph=g,
+            edge_mask=res.edge_mask,
+            top_k=k_val,
+            device="cpu",
+        )
+        max_val = float(np.max(res.edge_mask)) if res.edge_mask.size else 0.0
+        out_rows.append({
+            "graph_index": idx,
+            "match_id": mid,
+            "possession_id": pid,
+            "explainer": expl_name,
+            "num_edges": res.num_edges,
+            "max_edge_importance": max_val,
+            "is_zero_collapsed": bool(max_val <= 1e-8),
+            "edge_mask": res.edge_mask,
+            **met,
+        })
+    return out_rows
+
+
+def _worker_laliga_pg_seed(payload: dict[str, Any]) -> dict[str, Any]:
+    """Huấn luyện PGExplainer thuần trên EPL Train và suy luận zero-shot trên La Liga."""
+    torch.set_num_threads(1)
+    seed = int(payload["seed"])
+    seed_everything(seed)
+    model = build_gnn_model(
+        payload["model_cfg"],
+        node_in_dim=payload["node_in_dim"],
+        edge_in_dim=payload["edge_in_dim"],
+    )
+    model.load_state_dict(payload["state_dict"])
+    model.to(torch.device("cpu"))
+    model.eval()
+
+    xai_cfg = copy.deepcopy(payload["xai_cfg"])
+    explainer = build_explainer("pg_explainer", model=model, xai_cfg=xai_cfg, device="cpu", seed=seed)
+    assert isinstance(explainer, FootballPGExplainer)
+    explainer.train_on_graphs(payload["train_graphs"], max_graphs=len(payload["train_graphs"]))
+
+    masks: list[np.ndarray] = []
+    metric_rows: list[dict[str, Any]] = []
+    for idx, g in enumerate(payload["eval_graphs"]):
+        mid = int(getattr(g, "match_id", 0))
+        pid = int(getattr(g, "possession_id", 0))
+        res = explainer.explain_graph(g, graph_index=idx, target_class=1)
+        masks.append(res.edge_mask)
+        k_val = resolve_top_k(res.num_edges)
+        met = evaluate_explanation_quality(
+            model=model,
+            graph=g,
+            edge_mask=res.edge_mask,
+            top_k=k_val,
+            device="cpu",
+        )
+        max_val = float(np.max(res.edge_mask)) if res.edge_mask.size else 0.0
+        metric_rows.append({
+            "graph_index": idx,
+            "match_id": mid,
+            "possession_id": pid,
+            "explainer": "pg_explainer",
+            "num_edges": res.num_edges,
+            "max_edge_importance": max_val,
+            "is_zero_collapsed": bool(max_val <= 1e-8),
+            **met,
+        })
+    return {"tag": payload["tag"], "masks": masks, "metric_rows": metric_rows}
+
+
+def _worker_laliga_perturbation(payload: dict[str, Any]) -> pd.DataFrame:
+    """Worker kiểm định Robustness đa nhiễu 5 chế độ cho 1 checkpoint × 1 explainer trên La Liga."""
+    torch.set_num_threads(1)
+    eval_seed = int(payload["eval_seed"])
+    seed_everything(eval_seed)
+    model = build_gnn_model(
+        payload["model_cfg"],
+        node_in_dim=payload["node_in_dim"],
+        edge_in_dim=payload["edge_in_dim"],
+    )
+    ckpt = torch.load(Path(payload["ckpt_path"]), map_location="cpu", weights_only=False)
+    model.load_state_dict(ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt)
+    model.to(torch.device("cpu"))
+    model.eval()
+
+    expl_name = str(payload["explainer_name"])
+    xai_cfg = copy.deepcopy(payload["xai_cfg"])
+    expl_obj = build_explainer(expl_name, model=model, xai_cfg=xai_cfg, device="cpu", seed=eval_seed)
+    if isinstance(expl_obj, FootballPGExplainer):
+        expl_obj.train_on_graphs(payload["train_graphs"], max_graphs=len(payload["train_graphs"]))
+
+    df = evaluate_multi_perturbation_reliability(
+        model=model,
+        explainer_builders={expl_name: expl_obj},
+        graphs=payload["eval_graphs"],
+        modes=tuple(payload["modes"]),
+        n_repeats=int(payload["n_repeats"]),
+        seed=int(payload["pert_seed"]),
+        node_noise_std=float(payload["node_noise_std"]),
+        coord_noise_std=float(payload["coord_noise_std"]),
+        edge_noise_std=float(payload["edge_noise_std"]),
+        device="cpu",
+    )
+    df.insert(0, "scope", str(payload["scope"]))
+    df.insert(1, "checkpoint_seed", int(payload["ckpt_seed"]))
+    return df
+
+
+def _run_laliga_parallel_explain(
+    expl_name: str,
+    model: nn.Module,
+    model_cfg: dict[str, Any],
+    xai_cfg: dict[str, Any],
+    graphs: list[Data],
+    *,
+    seed: int = 42,
+    workers: int = 8,
+) -> list[dict[str, Any]]:
+    sample_g = graphs[0]
+    node_in_dim = int(sample_g.x.shape[1])
+    edge_in_dim = int(sample_g.edge_attr.shape[1]) if getattr(sample_g, "edge_attr", None) is not None else 12
+    sd = {k: v.detach().cpu() for k, v in model.state_dict().items()}
+    indexed = list(enumerate(graphs))
+    if workers <= 1 or len(indexed) < 20:
+        return _worker_laliga_explain_chunk({
+            "model_cfg": model_cfg,
+            "xai_cfg": xai_cfg,
+            "explainer_name": expl_name,
+            "state_dict": sd,
+            "node_in_dim": node_in_dim,
+            "edge_in_dim": edge_in_dim,
+            "seed": seed,
+            "items": indexed,
+        })
+    n_w = min(workers, len(indexed))
+    chunks = [indexed[i::n_w] for i in range(n_w)]
+    payloads = [
+        {
+            "model_cfg": model_cfg,
+            "xai_cfg": xai_cfg,
+            "explainer_name": expl_name,
+            "state_dict": sd,
+            "node_in_dim": node_in_dim,
+            "edge_in_dim": edge_in_dim,
+            "seed": seed,
+            "items": ch,
+        }
+        for ch in chunks
+        if ch
+    ]
+    rows: list[dict[str, Any]] = []
+    with ProcessPoolExecutor(max_workers=len(payloads)) as ex:
+        for ch_rows in ex.map(_worker_laliga_explain_chunk, payloads):
+            rows.extend(ch_rows)
+    rows.sort(key=lambda r: int(r["graph_index"]))
+    return rows
+
+
+def _randomize_mpnn_params(model: nn.Module, seed: int) -> nn.Module:
+    seed_everything(seed)
+    rand_m = copy.deepcopy(model)
+    for mod in rand_m.modules():
+        if hasattr(mod, "reset_parameters") and callable(mod.reset_parameters):
+            mod.reset_parameters()
+    for p in rand_m.parameters():
+        if p.ndim >= 2:
+            nn.init.xavier_uniform_(p)
+        else:
+            nn.init.normal_(p, mean=0.0, std=0.1)
+    rand_m.eval()
+    return rand_m
+
+
 def evaluate_xai_cross_league(
     model: nn.Module,
     sample_graphs: list[Data],
     device: torch.device,
     xai_cfg: dict[str, Any],
+    *,
+    epl_train_graphs: list[Data] | None = None,
+    workers: int = 8,
+    seed: int = 42,
 ) -> pd.DataFrame:
-    """Đánh giá Fidelity+, Fidelity-, Sparsity trên mẫu đồ thị La Liga."""
-    rows = []
-    explainers_to_eval = ["gnn_explainer", "last_edge", "random"]
+    """Đánh giá đủ 6 explainers trên mẫu đồ thị La Liga (tương thích backward & full 6-method)."""
+    model_cfg = load_yaml(PROJECT_ROOT / "configs/model/mpnn.yaml")
+    rows: list[dict[str, Any]] = []
+    for expl_name in ["gnn_explainer", "edge_gradient", "progressive_pass", "last_edge", "random"]:
+        w = workers if expl_name in ("gnn_explainer", "edge_gradient") else 1
+        part = _run_laliga_parallel_explain(
+            expl_name, model, model_cfg, xai_cfg, sample_graphs, seed=seed, workers=w
+        )
+        for r in part:
+            r.pop("edge_mask", None)
+            r["graph_idx"] = r["graph_index"]
+        rows.extend(part)
 
-    for expl_name in explainers_to_eval:
-        logger.info("Đang chạy explainer: %s trên %d đồ thị La Liga...", expl_name, len(sample_graphs))
-        explainer = build_explainer(expl_name, model=model, xai_cfg=xai_cfg, device=device)
-
-        for idx, g in enumerate(sample_graphs):
-            num_edges = g.edge_index.shape[1] if g.edge_index is not None else 0
-            k_val = resolve_top_k(num_edges)
-            exp_res = explainer.explain_graph(g, graph_index=idx, target_class=1)
-            metrics = evaluate_explanation_quality(
-                model=model,
-                graph=g,
-                edge_mask=exp_res.edge_mask,
-                top_k=k_val,
-                device=device,
-            )
-            rows.append(
-                {
-                    "graph_idx": idx,
-                    "match_id": int(getattr(g, "match_id", 0)),
-                    "possession_id": int(getattr(g, "possession_id", 0)),
-                    "explainer": expl_name,
-                    "fidelity_plus": metrics["fidelity_plus"],
-                    "fidelity_minus": metrics["fidelity_minus"],
-                    "sparsity": metrics["sparsity"],
-                }
-            )
+    if epl_train_graphs:
+        sample_g = sample_graphs[0]
+        sd = {k: v.detach().cpu() for k, v in model.state_dict().items()}
+        pg_res = _worker_laliga_pg_seed({
+            "tag": "single",
+            "seed": seed,
+            "model_cfg": model_cfg,
+            "xai_cfg": xai_cfg,
+            "state_dict": sd,
+            "node_in_dim": int(sample_g.x.shape[1]),
+            "edge_in_dim": int(sample_g.edge_attr.shape[1]) if getattr(sample_g, "edge_attr", None) is not None else 12,
+            "train_graphs": epl_train_graphs,
+            "eval_graphs": sample_graphs,
+        })
+        for r in pg_res["metric_rows"]:
+            r["graph_idx"] = r["graph_index"]
+            rows.append(r)
 
     return pd.DataFrame(rows)
 
@@ -354,11 +579,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/data_cross_league_laliga.yaml")
     parser.add_argument("--epl-models-dir", default="models/official")
+    parser.add_argument("--mpnn-5seed-dir", default="models/paper_mpnn_5seed")
+    parser.add_argument("--seeds", nargs="+", type=int, default=[42, 123, 456, 789, 1024])
+    parser.add_argument("--pg-train-processed", default="data/processed/official")
+    parser.add_argument("--pg-train-splits", default="data/splits")
     parser.add_argument("--events-path", default="data/interim/cross_league_laliga/events.parquet")
     parser.add_argument("--processed-dir", default="data/processed/cross_league_laliga")
     parser.add_argument("--lineups-dir", default="data/raw/11/27")
     parser.add_argument("--output-dir", default="results/cross_league")
-    parser.add_argument("--n-xai-samples", type=int, default=150)
+    parser.add_argument("--n-xai-samples", type=int, default=1200)
+    parser.add_argument(
+        "--n-gnn-seed-samples",
+        type=int,
+        default=300,
+        help="Số đồ thị La Liga cho GNNExplainer ở 4 seed phụ (seed 456 chạy đủ --n-xai-samples)",
+    )
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--rq2-only", action="store_true", help="Chỉ chạy phần RQ2 XAI & Reliability trên La Liga")
+    parser.add_argument("--force-xai", action="store_true", help="Chạy lại toàn bộ RQ2 XAI kể cả khi đã có file CSV cũ")
     parser.add_argument("--device", default=None)
     args = parser.parse_args()
 
@@ -391,187 +629,599 @@ def main() -> int:
     # ==========================================================================
     # RQ1: ZERO-SHOT MODEL TRANSFER EVALUATION
     # ==========================================================================
-    logger.info("\n" + "=" * 60)
-    logger.info("THỰC HIỆN RQ1: ĐÁNH GIÁ ZERO-SHOT GNN PREDICTION TRANSFER TỪ EPL SANG LA LIGA")
-    logger.info("=" * 60)
-
     sample_g = graphs[0]
     node_in_dim = sample_g.x.shape[1]
     edge_in_dim = sample_g.edge_attr.shape[1] if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None else 12
     models_dir = Path(args.epl_models_dir)
 
-    model_transfer_csv = out_dir / "model_transfer_metrics.csv"
-    if model_transfer_csv.exists():
-        logger.info("Đã tìm thấy kết quả RQ1 tại %s, nạp trực tiếp...", model_transfer_csv)
-        transfer_df = pd.read_csv(model_transfer_csv)
-        print("\n=== BẢNG CHUYỂN GIAO MÔ HÌNH EPL -> LA LIGA (RQ1) ===")
-        print(transfer_df[["model", "epl_test_auc_pr", "laliga_zero_shot_auc_pr", "delta_auc_pr", "degradation_pct", "epl_test_auc_roc", "laliga_zero_shot_auc_roc"]].to_string(index=False))
-    else:
-        model_configs = {
-            "mpnn": "configs/model/mpnn.yaml",
-            "gcn": "configs/model/gcn.yaml",
-            "gatv2": "configs/model/gatv2.yaml",
-            "graphsage": "configs/model/graphsage.yaml",
-        }
+    if not args.rq2_only:
+        logger.info("\n" + "=" * 60)
+        logger.info("THỰC HIỆN RQ1: ĐÁNH GIÁ ZERO-SHOT GNN PREDICTION TRANSFER TỪ EPL SANG LA LIGA")
+        logger.info("=" * 60)
 
-        model_transfer_rows = []
+        model_transfer_csv = out_dir / "model_transfer_metrics.csv"
+        if model_transfer_csv.exists():
+            logger.info("Đã tìm thấy kết quả RQ1 tại %s, nạp trực tiếp...", model_transfer_csv)
+            transfer_df = pd.read_csv(model_transfer_csv)
+            print("\n=== BẢNG CHUYỂN GIAO MÔ HÌNH EPL -> LA LIGA (RQ1) ===")
+            print(transfer_df[["model", "epl_test_auc_pr", "laliga_zero_shot_auc_pr", "delta_auc_pr", "degradation_pct", "epl_test_auc_roc", "laliga_zero_shot_auc_roc"]].to_string(index=False))
+        else:
+            model_configs = {
+                "mpnn": "configs/model/mpnn.yaml",
+                "gcn": "configs/model/gcn.yaml",
+                "gatv2": "configs/model/gatv2.yaml",
+                "graphsage": "configs/model/graphsage.yaml",
+            }
 
+            model_transfer_rows = []
 
-        for m_key, cfg_rel_path in model_configs.items():
-            ckpt_path = models_dir / f"{m_key}_best.pt"
-            if not ckpt_path.exists():
-                logger.warning("Không tìm thấy checkpoint %s, bỏ qua", ckpt_path)
-                continue
+            for m_key, cfg_rel_path in model_configs.items():
+                ckpt_path = models_dir / f"{m_key}_best.pt"
+                if not ckpt_path.exists():
+                    logger.warning("Không tìm thấy checkpoint %s, bỏ qua", ckpt_path)
+                    continue
 
-            cfg_path = PROJECT_ROOT / cfg_rel_path
-            m_cfg = load_yaml(cfg_path)
-            model = build_gnn_model(m_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
-            ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
-            state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
-            model.load_state_dict(state_dict)
-            model.to(device)
-            model.eval()
+                cfg_path = PROJECT_ROOT / cfg_rel_path
+                m_cfg = load_yaml(cfg_path)
+                model = build_gnn_model(m_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
+                ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
+                state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
+                model.load_state_dict(state_dict)
+                model.to(device)
+                model.eval()
 
-            logger.info("Chạy inference zero-shot cho mô hình: %s...", m_key.upper())
-            probs, targets, mids = predict_graphs_batch(model, graphs, device=device)
+                logger.info("Chạy inference zero-shot cho mô hình: %s...", m_key.upper())
+                probs, targets, mids = predict_graphs_batch(model, graphs, device=device)
 
-            # Ngưỡng chọn từ EPL validation set
-            threshold = epl_metrics_map.get(m_key, {}).get("threshold", 0.5)
-            preds = (probs >= threshold).astype(int)
+                # Ngưỡng chọn từ EPL validation set
+                threshold = epl_metrics_map.get(m_key, {}).get("threshold", 0.5)
+                preds = (probs >= threshold).astype(int)
 
-            ll_auc_pr = float(average_precision_score(targets, probs))
-            ll_auc_roc = float(roc_auc_score(targets, probs))
-            ll_brier = float(brier_score_loss(targets, probs))
-            ll_acc = float(accuracy_score(targets, preds))
-            ll_prec = float(precision_score(targets, preds, zero_division=0))
-            ll_rec = float(recall_score(targets, preds, zero_division=0))
-            ll_f1 = float(f1_score(targets, preds, zero_division=0))
+                ll_auc_pr = float(average_precision_score(targets, probs))
+                ll_auc_roc = float(roc_auc_score(targets, probs))
+                ll_brier = float(brier_score_loss(targets, probs))
+                ll_acc = float(accuracy_score(targets, preds))
+                ll_prec = float(precision_score(targets, preds, zero_division=0))
+                ll_rec = float(recall_score(targets, preds, zero_division=0))
+                ll_f1 = float(f1_score(targets, preds, zero_division=0))
 
-            # Clustered Bootstrap 95% CI trên La Liga
-            pred_df = pd.DataFrame({"match_id": mids, "target": targets, "prob": probs})
-            cis = cluster_bootstrap_model_metrics(pred_df, threshold=threshold, n_bootstraps=1000)
+                # Clustered Bootstrap 95% CI trên La Liga
+                pred_df = pd.DataFrame({"match_id": mids, "target": targets, "prob": probs})
+                cis = cluster_bootstrap_model_metrics(pred_df, threshold=threshold, n_bootstraps=1000)
 
-            # Đối sánh với EPL
-            epl_info = epl_metrics_map.get(m_key, {})
-            epl_auc_pr = epl_info.get("auc_pr", np.nan)
-            epl_auc_roc = epl_info.get("auc_roc", np.nan)
-            epl_brier = epl_info.get("brier", np.nan)
+                # Đối sánh với EPL
+                epl_info = epl_metrics_map.get(m_key, {})
+                epl_auc_pr = epl_info.get("auc_pr", np.nan)
+                epl_auc_roc = epl_info.get("auc_roc", np.nan)
+                epl_brier = epl_info.get("brier", np.nan)
 
-            delta_pr = ll_auc_pr - epl_auc_pr if pd.notna(epl_auc_pr) else np.nan
-            degradation_pct = (delta_pr / epl_auc_pr * 100) if pd.notna(epl_auc_pr) and epl_auc_pr > 0 else np.nan
-            delta_roc = ll_auc_roc - epl_auc_roc if pd.notna(epl_auc_roc) else np.nan
+                delta_pr = ll_auc_pr - epl_auc_pr if pd.notna(epl_auc_pr) else np.nan
+                degradation_pct = (delta_pr / epl_auc_pr * 100) if pd.notna(epl_auc_pr) and epl_auc_pr > 0 else np.nan
+                delta_roc = ll_auc_roc - epl_auc_roc if pd.notna(epl_auc_roc) else np.nan
 
-            model_transfer_rows.append(
-                {
-                    "model": m_key.upper(),
-                    "epl_test_auc_pr": round(epl_auc_pr, 4),
-                    "laliga_zero_shot_auc_pr": round(ll_auc_pr, 4),
-                    "auc_pr_ci_95": f"[{cis['auc_pr']['ci_lower']:.4f}, {cis['auc_pr']['ci_upper']:.4f}]",
-                    "delta_auc_pr": round(delta_pr, 4),
-                    "degradation_pct": round(degradation_pct, 2),
-                    "epl_test_auc_roc": round(epl_auc_roc, 4),
-                    "laliga_zero_shot_auc_roc": round(ll_auc_roc, 4),
-                    "auc_roc_ci_95": f"[{cis['auc_roc']['ci_lower']:.4f}, {cis['auc_roc']['ci_upper']:.4f}]",
-                    "delta_auc_roc": round(delta_roc, 4),
-                    "epl_test_brier": round(epl_brier, 4),
-                    "laliga_zero_shot_brier": round(ll_brier, 4),
-                    "brier_ci_95": f"[{cis['brier_score']['ci_lower']:.4f}, {cis['brier_score']['ci_upper']:.4f}]",
-                    "threshold_applied": round(threshold, 4),
-                    "accuracy": round(ll_acc, 4),
-                    "precision": round(ll_prec, 4),
-                    "recall": round(ll_rec, 4),
-                    "f1": round(ll_f1, 4),
-                }
-            )
+                model_transfer_rows.append(
+                    {
+                        "model": m_key.upper(),
+                        "epl_test_auc_pr": round(epl_auc_pr, 4),
+                        "laliga_zero_shot_auc_pr": round(ll_auc_pr, 4),
+                        "auc_pr_ci_95": f"[{cis['auc_pr']['ci_lower']:.4f}, {cis['auc_pr']['ci_upper']:.4f}]",
+                        "delta_auc_pr": round(delta_pr, 4),
+                        "degradation_pct": round(degradation_pct, 2),
+                        "epl_test_auc_roc": round(epl_auc_roc, 4),
+                        "laliga_zero_shot_auc_roc": round(ll_auc_roc, 4),
+                        "auc_roc_ci_95": f"[{cis['auc_roc']['ci_lower']:.4f}, {cis['auc_roc']['ci_upper']:.4f}]",
+                        "delta_auc_roc": round(delta_roc, 4),
+                        "epl_test_brier": round(epl_brier, 4),
+                        "laliga_zero_shot_brier": round(ll_brier, 4),
+                        "brier_ci_95": f"[{cis['brier_score']['ci_lower']:.4f}, {cis['brier_score']['ci_upper']:.4f}]",
+                        "threshold_applied": round(threshold, 4),
+                        "accuracy": round(ll_acc, 4),
+                        "precision": round(ll_prec, 4),
+                        "recall": round(ll_rec, 4),
+                        "f1": round(ll_f1, 4),
+                    }
+                )
 
-        transfer_df = pd.DataFrame(model_transfer_rows)
-        save_atomic_csv(transfer_df, out_dir / "model_transfer_metrics.csv")
-        logger.info("Đã ghi bảng kết quả chuyển giao mô hình vào %s", out_dir / "model_transfer_metrics.csv")
-        print("\n=== BẢNG CHUYỂN GIAO MÔ HÌNH EPL -> LA LIGA (RQ1) ===")
-        print(transfer_df[["model", "epl_test_auc_pr", "laliga_zero_shot_auc_pr", "delta_auc_pr", "degradation_pct", "epl_test_auc_roc", "laliga_zero_shot_auc_roc"]].to_string(index=False))
+            transfer_df = pd.DataFrame(model_transfer_rows)
+            save_atomic_csv(transfer_df, out_dir / "model_transfer_metrics.csv")
+            logger.info("Đã ghi bảng kết quả chuyển giao mô hình vào %s", out_dir / "model_transfer_metrics.csv")
+            print("\n=== BẢNG CHUYỂN GIAO MÔ HÌNH EPL -> LA LIGA (RQ1) ===")
+            print(transfer_df[["model", "epl_test_auc_pr", "laliga_zero_shot_auc_pr", "delta_auc_pr", "degradation_pct", "epl_test_auc_roc", "laliga_zero_shot_auc_roc"]].to_string(index=False))
 
     # ==========================================================================
-    # RQ2: XAI TRANSFERABILITY & SANITY CHECK (GATE D17)
+    # RQ2: XAI TRANSFERABILITY & SANITY CHECK (6 METHODS × 5 SEEDS + ROBUSTNESS)
     # ==========================================================================
     logger.info("\n" + "=" * 60)
-    logger.info("THỰC HIỆN RQ2: ĐÁNH GIÁ XAI TRANSFERABILITY & KIỂM ĐỊNH GATE D17 TRÊN LA LIGA")
+    logger.info("THỰC HIỆN RQ2: ĐÁNH GIÁ XAI TRANSFERABILITY (6 PHƯƠNG PHÁP × 5 SEEDS) TRÊN LA LIGA")
     logger.info("=" * 60)
 
     xai_csv_path = out_dir / "xai_transfer_metrics.csv"
-    if xai_csv_path.exists():
+    if xai_csv_path.exists() and not args.force_xai:
         logger.info("Đã tìm thấy kết quả RQ2 tại %s, nạp trực tiếp...", xai_csv_path)
         xai_summary_df = pd.read_csv(xai_csv_path)
         print("\n=== BẢNG ĐỐI SÁNH XAI & KIỂM ĐỊNH GATE D17 TRÊN LA LIGA (RQ2) ===")
         print(xai_summary_df.to_string(index=False))
     else:
-        # Chọn mô hình MPNN làm backbone giải thích
         mpnn_cfg = load_yaml(PROJECT_ROOT / "configs/model/mpnn.yaml")
-        mpnn_model = build_gnn_model(mpnn_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
-        mpnn_ckpt = torch.load(models_dir / "mpnn_best.pt", map_location=device, weights_only=False)
-        mpnn_model.load_state_dict(mpnn_ckpt["model_state_dict"] if "model_state_dict" in mpnn_ckpt else mpnn_ckpt)
-        mpnn_model.to(device)
-        mpnn_model.eval()
-
-        # Chọn mẫu phân tầng cân bằng (20 dương, 20 âm, >= 4 cạnh)
-        pos_graphs = [g for g in graphs if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 1 and g.edge_index.shape[1] >= 4]
-        neg_graphs = [g for g in graphs if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 0 and g.edge_index.shape[1] >= 4]
-
-        rng = np.random.default_rng(42)
-        n_sample_each = min(args.n_xai_samples // 2, len(pos_graphs), len(neg_graphs))
-        pos_idx = rng.choice(len(pos_graphs), size=n_sample_each, replace=False)
-        neg_idx = rng.choice(len(neg_graphs), size=n_sample_each, replace=False)
-        sampled_pos = [pos_graphs[i] for i in pos_idx]
-        sampled_neg = [neg_graphs[i] for i in neg_idx]
-        eval_graphs = sampled_pos + sampled_neg
-        rng.shuffle(eval_graphs)
-
-        logger.info("Đã chọn %d đồ thị La Liga để đánh giá XAI (%d dương, %d âm)", len(eval_graphs), len(sampled_pos), len(sampled_neg))
-
         xai_cfg = load_yaml(PROJECT_ROOT / "configs/xai.yaml")
-        xai_results_df = evaluate_xai_cross_league(
-            model=mpnn_model,
-            sample_graphs=eval_graphs,
-            device=device,
-            xai_cfg=xai_cfg,
+        min_edges = int(xai_cfg.get("min_edges", 4))
+        eval_seed = int(xai_cfg.get("sampling", {}).get("seed", 42))
+
+        # 1. Chọn mẫu phân tầng cân bằng trên La Liga (mặc định 600 pos + 600 neg = 1.200 đồ thị)
+        n_half = max(1, args.n_xai_samples // 2)
+        eval_graphs = stratified_sample(
+            graphs, n_pos=n_half, n_neg=args.n_xai_samples - n_half, seed=eval_seed, min_edges=min_edges
+        )
+        n_pos_eval = int(sum(1 for g in eval_graphs if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 1))
+        n_neg_eval = len(eval_graphs) - n_pos_eval
+        logger.info("Đã chọn %d đồ thị La Liga phân tầng (%d dương, %d âm)", len(eval_graphs), n_pos_eval, n_neg_eval)
+
+        # 2. Tải 500 đồ thị EPL Train (tuyệt đối không chạm La Liga khi fit PGExplainer)
+        epl_graphs_all, _, _ = load_graphs(Path(args.pg_train_processed))
+        epl_splits = load_match_splits(Path(args.pg_train_splits))
+        epl_train_mids = {int(m) for m in epl_splits["train"]}
+        epl_train_pool = [g for g in epl_graphs_all if int(getattr(g, "match_id", 0)) in epl_train_mids]
+        pg_train_n = int(xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500))
+        epl_train_500 = stratified_sample(
+            epl_train_pool, n_pos=pg_train_n // 2, n_neg=pg_train_n - (pg_train_n // 2),
+            seed=eval_seed, min_edges=min_edges,
         )
 
-        # Tính kiểm định Gate D17 bằng Paired Clustered Bootstrap
-        gate_d17_results = compute_gate_d17_cluster_bootstrap(xai_results_df, n_bootstraps=1000, seed=42)
+        # 3. Nạp 5 checkpoint MPNN chính thức của EPL
+        five_seed_root = PROJECT_ROOT / args.mpnn_5seed_dir
+        ckpt_metas: list[dict[str, Any]] = []
+        for s in args.seeds:
+            ckpt_p = five_seed_root / str(s) / "best_model.pt"
+            man_p = five_seed_root / str(s) / "run_manifest.json"
+            if not ckpt_p.exists():
+                raise FileNotFoundError(f"Thiếu checkpoint MPNN seed={s} tại {ckpt_p}")
+            val_auc = 0.0
+            if man_p.exists():
+                m_json = json.loads(man_p.read_text(encoding="utf-8"))
+                val_m = m_json.get("validation_metrics", m_json.get("val_metrics", {}))
+                val_auc = float(val_m.get("auc_pr", 0.0))
+            ckpt_metas.append({
+                "seed": int(s),
+                "ckpt_path": ckpt_p,
+                "sha256": compute_file_sha256(ckpt_p),
+                "val_auc_pr": val_auc,
+            })
+        best_val_seed = int(max(ckpt_metas, key=lambda item: item["val_auc_pr"])["seed"])
 
-        xai_summary_rows = []
-        for expl in xai_results_df["explainer"].unique():
-            sub = xai_results_df[xai_results_df["explainer"] == expl]
-            fid_plus_mean = float(sub["fidelity_plus"].mean())
-            fid_plus_std = float(sub["fidelity_plus"].std())
-            fid_minus_mean = float(sub["fidelity_minus"].mean())
-            fid_minus_std = float(sub["fidelity_minus"].std())
-            sparsity_mean = float(sub["sparsity"].mean())
+        adebayo_graphs = stratified_sample(
+            graphs, n_pos=100, n_neg=100, seed=eval_seed, min_edges=min_edges
+        )
+        pg_eval_payloads = []
+        pg_adb_payloads = []
+        loaded_models: dict[int, nn.Module] = {}
+        rand_models: dict[int, nn.Module] = {}
+        for meta in ckpt_metas:
+            s = int(meta["seed"])
+            m_s = build_gnn_model(mpnn_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
+            ck = torch.load(meta["ckpt_path"], map_location="cpu", weights_only=False)
+            m_s.load_state_dict(ck["model_state_dict"] if "model_state_dict" in ck else ck)
+            m_s.eval()
+            r_s = _randomize_mpnn_params(m_s, seed=999 + s)
+            loaded_models[s] = m_s
+            rand_models[s] = r_s
+            sd_tr = {k: v.detach().cpu() for k, v in m_s.state_dict().items()}
+            sd_rd = {k: v.detach().cpu() for k, v in r_s.state_dict().items()}
+            pg_eval_payloads.append({
+                "tag": s,
+                "seed": eval_seed,
+                "model_cfg": mpnn_cfg,
+                "xai_cfg": xai_cfg,
+                "state_dict": sd_tr,
+                "node_in_dim": node_in_dim,
+                "edge_in_dim": edge_in_dim,
+                "train_graphs": epl_train_500,
+                "eval_graphs": eval_graphs,
+            })
+            pg_adb_payloads.append({
+                "tag": s,
+                "seed": eval_seed,
+                "model_cfg": mpnn_cfg,
+                "xai_cfg": xai_cfg,
+                "state_dict": sd_tr,
+                "node_in_dim": node_in_dim,
+                "edge_in_dim": edge_in_dim,
+                "train_graphs": epl_train_500,
+                "eval_graphs": adebayo_graphs,
+            })
+            pg_adb_payloads.append({
+                "tag": -s,
+                "seed": eval_seed,
+                "model_cfg": mpnn_cfg,
+                "xai_cfg": xai_cfg,
+                "state_dict": sd_rd,
+                "node_in_dim": node_in_dim,
+                "edge_in_dim": edge_in_dim,
+                "train_graphs": epl_train_500,
+                "eval_graphs": adebayo_graphs,
+            })
 
-            d17_info = gate_d17_results.get(expl, {})
-            d17_status = "PASS" if d17_info.get("gate_d17_pass", False) else ("REF" if expl == "random" else "FAIL")
-            d17_diff = d17_info.get("mean_paired_diff", 0.0)
-            d17_ci = f"[{d17_info.get('ci_lower', 0.0):.4f}, {d17_info.get('ci_upper', 0.0):.4f}]" if "ci_lower" in d17_info else "N/A"
+        with ProcessPoolExecutor(max_workers=min(len(pg_eval_payloads), args.workers)) as ex:
+            pg_eval_map = {int(r["tag"]): r for r in ex.map(_worker_laliga_pg_seed, pg_eval_payloads)}
+        with ProcessPoolExecutor(max_workers=min(len(pg_adb_payloads), args.workers)) as ex:
+            pg_adb_map = {int(r["tag"]): r for r in ex.map(_worker_laliga_pg_seed, pg_adb_payloads)}
 
-            xai_summary_rows.append(
-                {
-                    "explainer": expl,
-                    "n_graphs": len(sub),
-                    "fidelity_plus_mean": round(fid_plus_mean, 4),
-                    "fidelity_plus_std": round(fid_plus_std, 4),
-                    "fidelity_minus_mean": round(fid_minus_mean, 4),
-                    "fidelity_minus_std": round(fid_minus_std, 4),
-                    "sparsity_mean": round(sparsity_mean, 4),
-                    "gate_d17_delta_fid_diff": round(d17_diff, 4) if expl != "random" else "REF",
-                    "gate_d17_ci_95": d17_ci,
-                    "gate_d17_status": d17_status,
+        # Subset 300 đồ thị (nằm trong eval_graphs) dùng đồng bộ cho GNNExplainer qua 5 seeds & Adebayo 5 seeds
+        n_gnn_half = max(1, min(args.n_gnn_seed_samples, len(eval_graphs)) // 2)
+        eval_gnn_sub = (
+            eval_graphs
+            if args.n_gnn_seed_samples <= 0 or args.n_gnn_seed_samples >= len(eval_graphs)
+            else stratified_sample(eval_graphs, n_pos=n_gnn_half, n_neg=n_gnn_half, seed=eval_seed, min_edges=min_edges)
+        )
+        gnn_sub_keys = {
+            (int(getattr(g, "match_id", 0)), int(getattr(g, "possession_id", 0)))
+            for g in eval_gnn_sub
+        }
+        adebayo_gnn_sub = stratified_sample(
+            adebayo_graphs, n_pos=50, n_neg=50, seed=eval_seed, min_edges=min_edges
+        )
+
+        per_ckpt_rows: list[dict[str, Any]] = []
+        adebayo_seed_rows: list[dict[str, Any]] = []
+        masks_by_expl_seed: dict[str, dict[int, dict[tuple[int, int], np.ndarray]]] = {
+            e: {} for e in LALIGA_CANONICAL_EXPLAINERS
+        }
+
+        for meta in ckpt_metas:
+            s = int(meta["seed"])
+            m_s = loaded_models[s]
+            r_s = rand_models[s]
+            logger.info("[La Liga RQ2 — Seed %d] Đánh giá 6 explainers trên %d đồ thị...", s, len(eval_graphs))
+            seed_rows: list[dict[str, Any]] = []
+            for expl_name in ["gnn_explainer", "edge_gradient", "progressive_pass", "last_edge", "random"]:
+                w = args.workers if expl_name in ("gnn_explainer", "edge_gradient") else 1
+                g_target = (
+                    eval_graphs
+                    if (expl_name != "gnn_explainer" or s == best_val_seed)
+                    else eval_gnn_sub
+                )
+                part = _run_laliga_parallel_explain(
+                    expl_name, m_s, mpnn_cfg, xai_cfg, g_target, seed=eval_seed, workers=w
+                )
+                masks_by_expl_seed[expl_name][s] = {
+                    (int(r["match_id"]), int(r["possession_id"])): r.pop("edge_mask")
+                    for r in part
                 }
+                seed_rows.extend(part)
+            pg_r = pg_eval_map[s]
+            masks_by_expl_seed["pg_explainer"][s] = {
+                (int(mr["match_id"]), int(mr["possession_id"])): mk
+                for mr, mk in zip(pg_r["metric_rows"], pg_r["masks"], strict=True)
+            }
+            seed_rows.extend(pg_r["metric_rows"])
+
+            df_s = pd.DataFrame(seed_rows)
+            gate_full = compute_gate_d17_cluster_bootstrap(
+                df_s[df_s["explainer"] != "gnn_explainer"] if s != best_val_seed else df_s,
+                n_bootstraps=1000,
+                seed=42,
             )
+            if s != best_val_seed:
+                df_gnn_paired = df_s[
+                    df_s["explainer"].isin(["gnn_explainer", "random"])
+                    & df_s.apply(lambda r: (int(r["match_id"]), int(r["possession_id"])) in gnn_sub_keys, axis=1)
+                ].copy()
+                gate_gnn = compute_gate_d17_cluster_bootstrap(df_gnn_paired, n_bootstraps=1000, seed=42)
+                gate_s = {**gate_full, "gnn_explainer": gate_gnn.get("gnn_explainer", {})}
+            else:
+                gate_s = gate_full
+
+            # Adebayo: 200 đồ thị cho fast explainers, 100 đồ thị (200 cho seed 456) cho gnn_explainer
+            for expl_name in ["gnn_explainer", "pg_explainer", "edge_gradient", "progressive_pass", "last_edge"]:
+                if expl_name == "pg_explainer":
+                    res_tr = [{"edge_mask": m, **mr} for m, mr in zip(pg_adb_map[s]["masks"], pg_adb_map[s]["metric_rows"], strict=True)]
+                    res_rd = [{"edge_mask": m, **mr} for m, mr in zip(pg_adb_map[-s]["masks"], pg_adb_map[-s]["metric_rows"], strict=True)]
+                    adb_used = adebayo_graphs
+                else:
+                    adb_used = adebayo_graphs if (expl_name != "gnn_explainer" or s == best_val_seed) else adebayo_gnn_sub
+                    w = args.workers if expl_name in ("gnn_explainer", "edge_gradient") else 1
+                    res_tr = _run_laliga_parallel_explain(expl_name, m_s, mpnn_cfg, xai_cfg, adb_used, seed=eval_seed, workers=w)
+                    res_rd = _run_laliga_parallel_explain(expl_name, r_s, mpnn_cfg, xai_cfg, adb_used, seed=eval_seed, workers=w)
+                sims = [compute_mask_pair_similarity(a["edge_mask"], b["edge_mask"]) for a, b in zip(res_tr, res_rd, strict=True)]
+                tr_df = float(np.mean([r["fidelity_plus"] - r["fidelity_minus"] for r in res_tr]))
+                rd_df = float(np.mean([r["fidelity_plus"] - r["fidelity_minus"] for r in res_rd]))
+                adebayo_seed_rows.append({
+                    "ckpt_seed": s,
+                    "explainer": expl_name,
+                    "n_graphs": len(adb_used),
+                    "mask_cosine_sim": round(float(np.mean([it["cosine"] for it in sims])), 4),
+                    "mask_spearman_sim": round(float(np.mean([it["spearman"] for it in sims])), 4),
+                    "mask_jaccard_topk": round(float(np.mean([it["jaccard"] for it in sims])), 4),
+                    "trained_delta_fid": round(tr_df, 4),
+                    "randomized_delta_fid": round(rd_df, 4),
+                    "delta_fid_drop": round(tr_df - rd_df, 4),
+                })
+
+            for expl_name in LALIGA_CANONICAL_EXPLAINERS:
+                sub = df_s[df_s["explainer"] == expl_name]
+                d17_i = gate_s.get(expl_name, {})
+                per_ckpt_rows.append({
+                    "ckpt_seed": s,
+                    "checkpoint_sha256": meta["sha256"][:12],
+                    "explainer": expl_name,
+                    "n_graphs": len(sub),
+                    "fidelity_plus_mean": round(float(sub["fidelity_plus"].mean()), 4),
+                    "fidelity_plus_std": round(float(sub["fidelity_plus"].std(ddof=1)), 4),
+                    "fidelity_minus_mean": round(float(sub["fidelity_minus"].mean()), 4),
+                    "fidelity_minus_std": round(float(sub["fidelity_minus"].std(ddof=1)), 4),
+                    "delta_fidelity_mean": round(float((sub["fidelity_plus"] - sub["fidelity_minus"]).mean()), 4),
+                    "sparsity_mean": round(float(sub["sparsity"].mean()), 4),
+                    "deletion_auc_mean": round(float(sub["deletion_auc"].mean()), 4),
+                    "insertion_auc_mean": round(float(sub["insertion_auc"].mean()), 4),
+                    "zero_mask_fraction": round(float(sub["is_zero_collapsed"].mean()), 4),
+                    "mean_max_mask": round(float(sub["max_edge_importance"].mean()), 4),
+                    "gate_d17_delta_fid_diff": round(float(d17_i.get("mean_paired_diff", 0.0)), 4) if expl_name != "random" else 0.0,
+                    "gate_d17_ci_lo": round(float(d17_i.get("ci_lower", 0.0)), 4) if expl_name != "random" else None,
+                    "gate_d17_ci_hi": round(float(d17_i.get("ci_upper", 0.0)), 4) if expl_name != "random" else None,
+                    "gate_d17_status": ("REF" if expl_name == "random" else ("PASS" if d17_i.get("gate_d17_pass", False) else "FAIL")),
+                })
+
+        by_ckpt_df = pd.DataFrame(per_ckpt_rows)
+        save_atomic_csv(by_ckpt_df, out_dir / "xai_transfer_by_checkpoint.csv")
+
+        adb_df = pd.DataFrame(adebayo_seed_rows)
+        adb_summary_rows = []
+        adb_map: dict[str, dict[str, Any]] = {}
+        for expl_name in ["gnn_explainer", "pg_explainer", "edge_gradient", "progressive_pass", "last_edge"]:
+            sub = adb_df[adb_df["explainer"] == expl_name]
+            r_a = {
+                "explainer": expl_name,
+                "n_graphs": len(adebayo_graphs),
+                "n_checkpoints": len(ckpt_metas),
+                "mask_cosine_sim": round(float(sub["mask_cosine_sim"].mean()), 4),
+                "mask_spearman_sim": round(float(sub["mask_spearman_sim"].mean()), 4),
+                "mask_jaccard_topk": round(float(sub["mask_jaccard_topk"].mean()), 4),
+                "delta_fid_drop": round(float(sub["delta_fid_drop"].mean()), 4),
+                "delta_fid_drop_seed_std": round(float(sub["delta_fid_drop"].std(ddof=1)), 4) if len(sub) > 1 else 0.0,
+            }
+            adb_summary_rows.append(r_a)
+            adb_map[expl_name] = r_a
+        save_atomic_csv(pd.DataFrame(adb_summary_rows), out_dir / "xai_transfer_adebayo.csv")
+
+        # Cross-seed similarity trên tập đồ thị chung qua cả 5 seeds (1.200 cho fast explainers, 300 cho GNNExplainer)
+        cross_sim_ll: dict[str, dict[str, float]] = {}
+        for expl_name in LALIGA_CANONICAL_EXPLAINERS:
+            common_keys = sorted(set.intersection(*(set(masks_by_expl_seed[expl_name][int(s)].keys()) for s in args.seeds)))
+            cos_l, sp_l, jac_l = [], [], []
+            for i, s1 in enumerate(args.seeds):
+                for s2 in args.seeds[i + 1 :]:
+                    m1_map = masks_by_expl_seed[expl_name][int(s1)]
+                    m2_map = masks_by_expl_seed[expl_name][int(s2)]
+                    for k in common_keys:
+                        sim = compute_mask_pair_similarity(m1_map[k], m2_map[k])
+                        cos_l.append(sim["cosine"])
+                        sp_l.append(sim["spearman"])
+                        jac_l.append(sim["jaccard"])
+            cross_sim_ll[expl_name] = {
+                "cosine": round(float(np.mean(cos_l)), 4) if cos_l else 0.0,
+                "spearman": round(float(np.mean(sp_l)), 4) if sp_l else 0.0,
+                "jaccard": round(float(np.mean(jac_l)), 4) if jac_l else 0.0,
+            }
+
+        # Tổng hợp bảng RQ2 La Liga (tương thích schema cũ + thêm thống kê 5-seed)
+        xai_summary_rows = []
+        for expl_name in LALIGA_CANONICAL_EXPLAINERS:
+            sub = by_ckpt_df[by_ckpt_df["explainer"] == expl_name]
+            ref_r = sub[sub["ckpt_seed"] == best_val_seed].iloc[0]
+            adb_r = adb_map.get(expl_name, {})
+            cs = cross_sim_ll[expl_name]
+            if expl_name == "random":
+                d17_status = "REF"
+                d17_diff: Any = "REF"
+                d17_ci = "N/A"
+                pass_rate = None
+            else:
+                pass_rate = round(float((sub["gate_d17_status"] == "PASS").mean()), 4)
+                d17_status = "PASS" if pass_rate == 1.0 else ("PARTIAL" if pass_rate > 0.0 else "FAIL")
+                d17_diff = round(float(sub["gate_d17_delta_fid_diff"].mean()), 4)
+                d17_ci = f"[{float(sub['gate_d17_ci_lo'].mean()):.4f}, {float(sub['gate_d17_ci_hi'].mean()):.4f}]"
+
+            xai_summary_rows.append({
+                "explainer": expl_name,
+                "n_graphs": len(eval_graphs),
+                "n_checkpoints": len(ckpt_metas),
+                "fidelity_plus_mean": round(float(sub["fidelity_plus_mean"].mean()), 4),
+                "fidelity_plus_seed_std": round(float(sub["fidelity_plus_mean"].std(ddof=1)), 4) if len(sub) > 1 else 0.0,
+                "fidelity_plus_std": float(ref_r["fidelity_plus_std"]),
+                "fidelity_minus_mean": round(float(sub["fidelity_minus_mean"].mean()), 4),
+                "fidelity_minus_seed_std": round(float(sub["fidelity_minus_mean"].std(ddof=1)), 4) if len(sub) > 1 else 0.0,
+                "fidelity_minus_std": float(ref_r["fidelity_minus_std"]),
+                "delta_fidelity_mean": round(float(sub["delta_fidelity_mean"].mean()), 4),
+                "delta_fidelity_seed_std": round(float(sub["delta_fidelity_mean"].std(ddof=1)), 4) if len(sub) > 1 else 0.0,
+                "sparsity_mean": round(float(sub["sparsity_mean"].mean()), 4),
+                "deletion_auc_mean": round(float(sub["deletion_auc_mean"].mean()), 4),
+                "insertion_auc_mean": round(float(sub["insertion_auc_mean"].mean()), 4),
+                "zero_mask_fraction": round(float(sub["zero_mask_fraction"].mean()), 4),
+                "mean_max_mask": round(float(sub["mean_max_mask"].mean()), 4),
+                "gate_d17_delta_fid_diff": d17_diff,
+                "gate_d17_ci_95": d17_ci,
+                "gate_d17_pass_rate": pass_rate,
+                "gate_d17_status": d17_status,
+                "cross_seed_mask_cosine": cs["cosine"],
+                "cross_seed_mask_spearman": cs["spearman"],
+                "cross_seed_mask_jaccard": cs["jaccard"],
+                "adebayo_mask_cosine": adb_r.get("mask_cosine_sim"),
+                "adebayo_delta_fid_drop": adb_r.get("delta_fid_drop"),
+            })
 
         xai_summary_df = pd.DataFrame(xai_summary_rows)
         save_atomic_csv(xai_summary_df, out_dir / "xai_transfer_metrics.csv")
-        logger.info("Đã ghi kết quả đánh giá XAI vào %s", out_dir / "xai_transfer_metrics.csv")
+
+        # Robustness đa nhiễu 5 chế độ trên La Liga (ref 100g + 5-seed 50g)
+        stab_cfg = xai_cfg.get("stability", {})
+        modes = tuple(stab_cfg.get("perturbations", PERTURBATION_MODES))
+        node_std = float(stab_cfg.get("noise_std", 0.01))
+        coord_std = float(stab_cfg.get("coord_noise_std", 0.02))
+        edge_std = float(stab_cfg.get("edge_noise_std", 0.02))
+        n_rep = int(stab_cfg.get("n_repeats", 3))
+        pert_100 = stratified_sample(eval_graphs, n_pos=50, n_neg=50, seed=eval_seed, min_edges=min_edges)
+        pert_50 = stratified_sample(eval_graphs, n_pos=25, n_neg=25, seed=eval_seed, min_edges=min_edges)
+        non_random = ["gnn_explainer", "pg_explainer", "edge_gradient", "progressive_pass", "last_edge"]
+        ref_ckpt_path = next(m["ckpt_path"] for m in ckpt_metas if int(m["seed"]) == best_val_seed)
+
+        pert_payloads: list[dict[str, Any]] = []
+        for expl_name in non_random:
+            if expl_name == "gnn_explainer":
+                n_chunks = max(1, min(args.workers, 4))
+                for ci_chunk in range(n_chunks):
+                    ch_g = pert_100[ci_chunk::n_chunks]
+                    if not ch_g:
+                        continue
+                    pert_payloads.append({
+                        "scope": f"ref_seed{best_val_seed}_100g",
+                        "ckpt_seed": best_val_seed,
+                        "ckpt_path": str(ref_ckpt_path),
+                        "eval_seed": eval_seed + ci_chunk,
+                        "pert_seed": 42 + ci_chunk,
+                        "model_cfg": mpnn_cfg,
+                        "xai_cfg": xai_cfg,
+                        "node_in_dim": node_in_dim,
+                        "edge_in_dim": edge_in_dim,
+                        "explainer_name": expl_name,
+                        "train_graphs": [],
+                        "eval_graphs": ch_g,
+                        "modes": modes,
+                        "n_repeats": n_rep,
+                        "node_noise_std": node_std,
+                        "coord_noise_std": coord_std,
+                        "edge_noise_std": edge_std,
+                    })
+            else:
+                pert_payloads.append({
+                    "scope": f"ref_seed{best_val_seed}_100g",
+                    "ckpt_seed": best_val_seed,
+                    "ckpt_path": str(ref_ckpt_path),
+                    "eval_seed": eval_seed,
+                    "pert_seed": 42,
+                    "model_cfg": mpnn_cfg,
+                    "xai_cfg": xai_cfg,
+                    "node_in_dim": node_in_dim,
+                    "edge_in_dim": edge_in_dim,
+                    "explainer_name": expl_name,
+                    "train_graphs": epl_train_500 if expl_name == "pg_explainer" else [],
+                    "eval_graphs": pert_100,
+                    "modes": modes,
+                    "n_repeats": n_rep,
+                    "node_noise_std": node_std,
+                    "coord_noise_std": coord_std,
+                    "edge_noise_std": edge_std,
+                })
+        for meta in ckpt_metas:
+            for expl_name in ["gnn_explainer", "pg_explainer", "edge_gradient"]:
+                if expl_name == "gnn_explainer":
+                    for ci_chunk in range(2):
+                        ch_g = pert_50[ci_chunk::2]
+                        if not ch_g:
+                            continue
+                        pert_payloads.append({
+                            "scope": "5seed_50g",
+                            "ckpt_seed": int(meta["seed"]),
+                            "ckpt_path": str(meta["ckpt_path"]),
+                            "eval_seed": eval_seed + ci_chunk,
+                            "pert_seed": 42 + ci_chunk,
+                            "model_cfg": mpnn_cfg,
+                            "xai_cfg": xai_cfg,
+                            "node_in_dim": node_in_dim,
+                            "edge_in_dim": edge_in_dim,
+                            "explainer_name": expl_name,
+                            "train_graphs": [],
+                            "eval_graphs": ch_g,
+                            "modes": modes,
+                            "n_repeats": 2,
+                            "node_noise_std": node_std,
+                            "coord_noise_std": coord_std,
+                            "edge_noise_std": edge_std,
+                        })
+                else:
+                    pert_payloads.append({
+                        "scope": "5seed_50g",
+                        "ckpt_seed": int(meta["seed"]),
+                        "ckpt_path": str(meta["ckpt_path"]),
+                        "eval_seed": eval_seed,
+                        "pert_seed": 42,
+                        "model_cfg": mpnn_cfg,
+                        "xai_cfg": xai_cfg,
+                        "node_in_dim": node_in_dim,
+                        "edge_in_dim": edge_in_dim,
+                        "explainer_name": expl_name,
+                        "train_graphs": epl_train_500 if expl_name == "pg_explainer" else [],
+                        "eval_graphs": pert_50,
+                        "modes": modes,
+                        "n_repeats": 2,
+                        "node_noise_std": node_std,
+                        "coord_noise_std": coord_std,
+                        "edge_noise_std": edge_std,
+                    })
+
+        with ProcessPoolExecutor(max_workers=min(len(pert_payloads), args.workers)) as ex:
+            raw_pert_ll = pd.concat(list(ex.map(_worker_laliga_perturbation, pert_payloads)), ignore_index=True)
+
+        pert_by_seed = (
+            raw_pert_ll.groupby(["scope", "checkpoint_seed", "explainer", "perturbation_mode"], as_index=False)
+            .agg(
+                n_obs=("cosine_sim", "count"),
+                cosine_sim_mean=("cosine_sim", "mean"),
+                jaccard_topk_mean=("jaccard_topk", "mean"),
+                spearman_rho_mean=("spearman_rho", "mean"),
+                mean_abs_mask_diff=("mean_abs_mask_diff", "mean"),
+                abs_pred_prob_shift=("abs_pred_prob_shift", "mean"),
+                base_zero_frac=("base_zero_mask", "mean"),
+                pert_zero_frac=("pert_zero_mask", "mean"),
+                mean_pert_max_mask=("pert_max_mask", "mean"),
+            )
+        )
+        pert_sum_rows = []
+        for sc in sorted(pert_by_seed["scope"].unique()):
+            sc_df = pert_by_seed[pert_by_seed["scope"] == sc]
+            for expl_name in non_random:
+                for mode in modes:
+                    sub = sc_df[(sc_df["explainer"] == expl_name) & (sc_df["perturbation_mode"] == mode)]
+                    if sub.empty:
+                        continue
+                    pert_sum_rows.append({
+                        "scope": sc,
+                        "explainer": expl_name,
+                        "perturbation_mode": mode,
+                        "n_checkpoints": int(sub["checkpoint_seed"].nunique()),
+                        "cosine_sim_mean": round(float(sub["cosine_sim_mean"].mean()), 4),
+                        "cosine_sim_seed_std": round(float(sub["cosine_sim_mean"].std(ddof=1)), 4) if len(sub) > 1 else 0.0,
+                        "jaccard_topk_mean": round(float(sub["jaccard_topk_mean"].mean()), 4),
+                        "spearman_rho_mean": round(float(sub["spearman_rho_mean"].mean()), 4),
+                        "mean_abs_mask_diff": round(float(sub["mean_abs_mask_diff"].mean()), 4),
+                        "abs_pred_prob_shift": round(float(sub["abs_pred_prob_shift"].mean()), 4),
+                        "pert_zero_frac": round(float(sub["pert_zero_frac"].mean()), 4),
+                    })
+        save_atomic_csv(pd.DataFrame(pert_sum_rows), out_dir / "xai_transfer_reliability.csv")
+
+        save_atomic_json(
+            {
+                "league": "La Liga 2015/16 (zero-shot transfer from EPL MPNN 5-seed ensemble)",
+                "n_laliga_eval_graphs": len(eval_graphs),
+                "n_pos_eval": n_pos_eval,
+                "n_neg_eval": n_neg_eval,
+                "pg_explainer_train_source": f"EPL train split ({len(epl_train_500)} graphs, zero La Liga leakage)",
+                "val_selected_seed": best_val_seed,
+                "checkpoints": [
+                    {"seed": int(m["seed"]), "sha256": m["sha256"], "val_auc_pr": round(m["val_auc_pr"], 4)}
+                    for m in ckpt_metas
+                ],
+                "explainers": list(LALIGA_CANONICAL_EXPLAINERS),
+                "perturbation_modes": list(modes),
+                "git": get_git_info(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            },
+            out_dir / "xai_transfer_manifest.json",
+        )
+        logger.info("Đã ghi toàn bộ kết quả RQ2 La Liga 6 phương pháp × 5 seeds vào %s", out_dir)
         print("\n=== BẢNG ĐỐI SÁNH XAI & KIỂM ĐỊNH GATE D17 TRÊN LA LIGA (RQ2) ===")
         print(xai_summary_df.to_string(index=False))
+
+    if args.rq2_only:
+        return 0
 
     # ==========================================================================
     # RQ3: HYBRID CENTRALITY GENERALIZATION & TOP PLAYER RANKINGS

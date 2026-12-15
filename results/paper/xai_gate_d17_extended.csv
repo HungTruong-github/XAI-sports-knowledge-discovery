@@ -1,7 +1,7 @@
-﻿explainer,n_graphs,fidelity_plus_mean,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_std,delta_fidelity_mean,sparsity_mean,deletion_auc_mean,insertion_auc_mean,stability_mean,zero_mask_fraction,gate_d17_delta_fid_diff,gate_d17_ci_lo,gate_d17_ci_hi,gate_d17_status,adebayo_mask_cosine,adebayo_mask_spearman,adebayo_delta_fid_drop
-gnn_explainer,1222,0.0431,0.1495,-0.0996,0.2385,0.1427,0.6939,0.4078,0.4853,0.262,0.0,0.0931,0.076,0.1101,PASS,0.8227,0.7929,0.1133
-pg_explainer,1222,0.117,0.2295,-0.1456,0.1429,0.2626,0.6939,0.4225,0.4619,1.0,0.7103,0.213,0.1934,0.2332,PASS,0.655,0.655,0.2605
-edge_gradient,1222,0.0966,0.236,-0.1551,0.1303,0.2517,0.6939,0.3968,0.5023,1.0,0.0,0.2021,0.1851,0.2207,PASS,0.5242,0.1031,0.2537
-progressive_pass,1222,0.0065,0.1447,-0.0772,0.2292,0.0836,0.6939,0.435,0.4656,,0.0,0.034,0.0182,0.0489,PASS,1.0,1.0,0.0813
-last_edge,1222,0.1237,0.2329,-0.1542,0.1407,0.2779,0.6939,0.4054,0.48,,0.0,0.2282,0.2072,0.2482,PASS,1.0,1.0,0.2703
-random,1222,0.0,0.1518,-0.0496,0.2219,0.0496,0.6939,0.4451,0.4447,,0.0,0.0,,,REF,,,
+﻿explainer,n_graphs,n_checkpoints,ref_ckpt_seed,fidelity_plus_mean,fidelity_plus_seed_std,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_seed_std,fidelity_minus_std,delta_fidelity_mean,delta_fidelity_seed_std,sparsity_mean,deletion_auc_mean,deletion_auc_seed_std,insertion_auc_mean,insertion_auc_seed_std,stability_mean,zero_mask_fraction,zero_mask_fraction_seed_std,mean_max_mask,gate_d17_delta_fid_diff,gate_d17_delta_fid_diff_seed_std,gate_d17_ci_lo,gate_d17_ci_hi,gate_d17_pass_rate,gate_d17_status,cross_seed_mask_cosine,cross_seed_mask_spearman,cross_seed_mask_jaccard,adebayo_mask_cosine,adebayo_mask_spearman,adebayo_delta_fid_drop
+gnn_explainer,1222,5,456,0.0772,0.015,0.1908,-0.0992,0.0709,0.2706,0.1764,0.0614,0.6939,0.4311,0.0309,0.5437,0.0392,0.345,0.0,0.0,1.0,0.1468,0.0145,0.1236,0.1697,1.0,PASS,0.873,0.7379,0.6528,0.8334,0.7485,0.1523
+pg_explainer,1222,5,456,0.1592,0.0236,0.2761,-0.0671,0.0195,0.1395,0.2264,0.0272,0.6939,0.4096,0.0236,0.5304,0.0319,1.0,0.5962,0.0886,0.4038,0.1967,0.0539,0.1677,0.227,1.0,PASS,0.8156,0.8138,0.9206,0.553,0.556,0.2305
+edge_gradient,1222,5,456,0.1435,0.0364,0.2831,-0.0968,0.0335,0.1268,0.2403,0.044,0.6939,0.4227,0.0446,0.5336,0.0318,0.9568,0.0,0.0,1.0,0.2106,0.0614,0.1828,0.238,1.0,PASS,0.872,0.658,0.6519,0.5168,0.1033,0.26
+progressive_pass,1222,5,456,0.0014,0.0297,0.1863,-0.0081,0.049,0.2588,0.0095,0.0196,0.6939,0.4946,0.0435,0.4778,0.028,,0.0,0.0,1.0,-0.0201,0.0308,-0.0439,0.0042,0.0,FAIL,1.0,1.0,1.0,1.0,1.0,0.0355
+last_edge,1222,5,456,0.1859,0.0304,0.2899,-0.0774,0.0193,0.1353,0.2633,0.04,0.6939,0.4211,0.0304,0.5336,0.0247,,0.0,0.0,1.0,0.2337,0.0567,0.2032,0.2629,1.0,PASS,1.0,1.0,1.0,1.0,1.0,0.2656
+random,1222,5,456,0.0154,0.0133,0.1865,-0.0142,0.0606,0.2598,0.0296,0.0497,0.6939,0.4825,0.0317,0.4815,0.0326,,0.0,0.0,1.0,0.0,0.0,,,,REF,1.0,1.0,1.0,,,

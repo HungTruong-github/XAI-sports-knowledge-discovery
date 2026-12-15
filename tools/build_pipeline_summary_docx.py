@@ -300,7 +300,8 @@ readout = read("tables/official/readout_comparison.csv").set_index("readout")
 cal = read("tables/official/calibration_comparison.csv").set_index("model")
 fair = read("tables/official/training_fairness_audit.csv").set_index("model")
 gate = read("paper/xai_gate_d17_extended.csv").set_index("explainer")
-gate_old = json.loads((RES / "tables/official/xai_comparison_manifest.json").read_text(encoding="utf-8"))["gate_d17_evaluation"]["results"]
+pert_epl = read("paper/xai_perturbation_reliability.csv")
+val_dev = read("paper/xai_dev_validation.csv").set_index("explainer")
 det = read("paper/xai_benchmark_and_determinism.csv").set_index(["section", "explainer"])
 rnd = read("paper/xai_parameter_randomization.csv").set_index("explainer")
 hyb = read("paper/hybrid_by_explainer_comparison.csv").set_index("variant")
@@ -560,35 +561,38 @@ table(
     [3.2, 4.4, 9.0], size=10,
     caption="**Bảng 6.** Các phương pháp giải thích, luôn tính cho lớp dương (có sút).",
 )
-h2("6.2. Độ đo và cổng chất lượng D17")
+h2("6.2. Độ đo, Validation Dev và cổng chất lượng D17 qua 5 MPNN Checkpoints")
 bullets([
     "Chọn k = max(1, round(0,3 × số cạnh)) cạnh có trọng số cao nhất. **Fidelity+** là mức giảm xác suất khi xóa các cạnh đó; "
     "**Fidelity−** là mức giảm khi chỉ giữ lại các cạnh đó; **ΔFidelity** = Fidelity+ − Fidelity−. Đặc trưng nút giữ nguyên.",
-    "**Cổng D17.** So sánh ghép cặp ΔFidelity với đối chứng Random trên cùng đồ thị, khoảng tin cậy 95% bằng bootstrap theo cụm trận "
-    "(1.000 lần). Đạt khi cận dưới lớn hơn 0.",
+    "**Validation Dev (không rò rỉ Test):** Kiểm định trên 200 đồ thị Validation bằng checkpoint chọn theo Validation (`seed = 456`, `val_auc_pr = 0,5866`). "
+    f"PGExplainer (`lr = 0,003, epochs = 30`, fit trên 500 đồ thị Train) đạt ΔFid vs Random `{vn(val_dev.loc['pg_explainer', 'gate_d17_delta_fid_diff'], 3, True)}` "
+    f"(tỉ lệ suy biến `{pc(val_dev.loc['pg_explainer', 'zero_mask_fraction'], 1)}`) nhỉnh hơn cấu hình thử nghiệm `lr = 0,001, epochs = 50` "
+    f"(`{vn(val_dev.loc['pg_explainer_lr001_ep50', 'gate_d17_delta_fid_diff'], 3, True)}`, suy biến `{pc(val_dev.loc['pg_explainer_lr001_ep50', 'zero_mask_fraction'], 1)}`).",
+    "**Cổng D17 (5 seeds chính thức):** So sánh ghép cặp ΔFidelity với đối chứng Random trên cùng 1.222 đồ thị Test qua từng checkpoint trong 5 MPNN checkpoints, "
+    "khoảng tin cậy 95% bằng bootstrap theo cụm trận (1.000 lần). Đạt khi cận dưới lớn hơn 0.",
     "Phép thử này chỉ phụ thuộc **thứ tự** trọng số trong một đồ thị, không phụ thuộc **độ lớn**. Điều đó quan trọng ở Mục 7.",
 ])
 rows = []
-for e in ["last_edge", "pg_explainer", "edge_gradient", "gnn_explainer", "progressive_pass", "random"]:
+for e in ["last_edge", "edge_gradient", "pg_explainer", "gnn_explainer", "progressive_pass", "random"]:
     r = gate.loc[e]
     rows.append([EXPL[e], vn(r["fidelity_plus_mean"]), vn(r["fidelity_minus_mean"]),
                  "mốc so sánh" if e == "random" else vn(r["gate_d17_delta_fid_diff"], 3, True),
                  "—" if e == "random" else ci(r["gate_d17_ci_lo"], r["gate_d17_ci_hi"]),
-                 pc(r["zero_mask_fraction"], 0), "—" if e == "random" else "Đạt"])
-first_run = read("tables/official/xai_comparison.csv").set_index("explainer")
-for e in ["gnn_explainer", "pg_explainer"]:
-    g = gate_old[e]
-    rows.append([f"{EXPL[e]} (lần chạy trước)", vn(first_run.loc[e, "fidelity_plus_mean"]), vn(first_run.loc[e, "fidelity_minus_mean"]),
-                 vn(g["mean_paired_diff"], 3, True), ci(g["ci_lower"], g["ci_upper"]),
-                 "không ghi", "Đạt" if g["gate_d17_pass"] else "Không đạt"])
+                 pc(r["zero_mask_fraction"], 1),
+                 "—" if e == "random" else f"{int(round(5 * float(r['gate_d17_pass_rate'])))}/5 " + ("Đạt" if float(r["gate_d17_pass_rate"]) > 0 else "Không đạt")])
 table(
-    ["Phương pháp", "Fid+", "Fid−", "Hơn Random", "KTC 95%", "Mặt nạ bão hòa", "Cổng D17"],
-    rows, [4.6, 1.5, 1.5, 2.1, 2.9, 2.0, 2.0], size=9.5, num_cols=(1, 2, 3, 4, 5, 6),
-    caption="**Bảng 7.** Chất lượng giải thích trên 1.222 đồ thị kiểm tra. Hai dòng cuối là lần chạy trước trên cùng mẫu, "
-            "khi PGExplainer được huấn luyện trên 100 đồ thị huấn luyện đầu tiên.",
+    ["Phương pháp", "Fid+ (5-seed)", "Fid− (5-seed)", "Hơn Random", "KTC 95% TB", "Mặt nạ bão hòa", "Cổng D17"],
+    rows, [3.6, 2.0, 2.0, 2.1, 2.8, 2.0, 2.1], size=9.5, num_cols=(1, 2, 3, 4, 5, 6),
+    caption="**Bảng 7.** Chất lượng giải thích trên 1.222 đồ thị kiểm tra qua toàn bộ 5 MPNN checkpoints (`42, 123, 456, 789, 1024`), "
+            "đồng bộ với `official_test` (`seed = 456`).",
 )
 figure("fig3_rq2_fidelity_stability.png", 16.2,
-       "Hình 3. (a) Mức hơn Random của ΔFidelity. (b) Độ trùng của k cạnh quan trọng nhất giữa hai lời giải thích khi đổi một yếu tố.")
+       "Hình 3. (a) Mức hơn Random của ΔFidelity qua 5 MPNN seeds. (b) Độ trùng của k cạnh quan trọng nhất giữa hai lời giải thích khi đổi một yếu tố.")
+
+
+def jac_model_seed(key: str) -> str:
+    return vn(gate.loc[key, "cross_seed_mask_jaccard"], 2) if key in gate.index else "—"
 
 
 def jac(section: str, key: str) -> str:
@@ -597,9 +601,9 @@ def jac(section: str, key: str) -> str:
 
 rows = []
 for key, seed_txt, model_txt, rand_txt in [
-    ("gnn_explainer", jac("tier1_determinism", "gnn_explainer_unseeded"), jac("tier3_cross_gnn", "gnn_explainer"), vn(rnd.loc["gnn_explainer", "mask_jaccard_topk"], 2)),
-    ("pg_explainer", jac("tier2_train_seed", "pg_explainer"), jac("tier3_cross_gnn", "pg_explainer"), vn(rnd.loc["pg_explainer", "mask_jaccard_topk"], 2)),
-    ("edge_gradient", "tất định", jac("tier3_cross_gnn", "edge_gradient"), vn(rnd.loc["edge_gradient", "mask_jaccard_topk"], 2)),
+    ("gnn_explainer", jac("tier1_determinism", "gnn_explainer_unseeded"), jac_model_seed("gnn_explainer"), vn(rnd.loc["gnn_explainer", "mask_jaccard_topk"], 2)),
+    ("pg_explainer", jac("tier2_train_seed", "pg_explainer"), jac_model_seed("pg_explainer"), vn(rnd.loc["pg_explainer", "mask_jaccard_topk"], 2)),
+    ("edge_gradient", "tất định", jac_model_seed("edge_gradient"), vn(rnd.loc["edge_gradient", "mask_jaccard_topk"], 2)),
     ("progressive_pass", "tất định", "không dùng mô hình", "không dùng mô hình"),
     ("last_edge", "tất định", "không dùng mô hình", "không dùng mô hình"),
 ]:
@@ -610,17 +614,21 @@ for key, seed_txt, model_txt, rand_txt in [
     rows.append([EXPL[key] + (" *" if key == "pg_explainer" else ""), seed_txt, model_txt, rand_txt,
                  vn(b["mean_ms_per_graph"], 1), vn(total / 60, 1) + " phút"])
 table(
-    ["Phương pháp", "Đổi seed explainer", "Đổi seed mô hình", "Mô hình ngẫu nhiên", "ms / đồ thị", "11.400 đồ thị"],
+    ["Phương pháp", "Đổi seed explainer", "Đổi seed mô hình (1.222g)", "Mô hình ngẫu nhiên", "ms / đồ thị", "11.400 đồ thị"],
     rows, [3.4, 2.8, 2.8, 3.0, 2.2, 2.4], size=9.5, num_cols=(1, 2, 3, 4, 5),
     caption="**Bảng 8.** Độ trùng Jaccard của k cạnh quan trọng nhất giữa hai lần giải thích cùng đồ thị khi đổi một yếu tố, và chi phí trên một luồng CPU. "
-            "* Phần lớn mặt nạ PGExplainer bão hòa nên độ trùng bị thổi phồng; thời gian đã gồm huấn luyện mạng sinh mặt nạ.",
+            "* Khoảng 60% mặt nạ PGExplainer bão hòa nên độ trùng bị thổi phồng; thời gian đã gồm huấn luyện mạng sinh mặt nạ.",
 )
-note("Điểm cần nhớ.",
-     f"Qua cổng D17 là điều kiện dễ: heuristic Last-edge, vốn không nhìn mô hình, đạt mức cao nhất. Với GNNExplainer, đổi seed trên cùng mô hình "
-     f"chỉ giữ được độ trùng {jac('tier1_determinism', 'gnn_explainer_unseeded')}, trong khi thay mô hình bằng trọng số ngẫu nhiên (giữ seed) vẫn trùng "
-     f"{vn(rnd.loc['gnn_explainer', 'mask_jaccard_topk'], 2)}: mặt nạ phụ thuộc seed nhiều hơn phụ thuộc mô hình. Edge-gradient là phương pháp có căn cứ nhất: "
-     f"tất định, đạt cổng, thay đổi mạnh khi mô hình bị ngẫu nhiên hóa, và rẻ hơn GNNExplainer khoảng "
-     f"{round(float(det.loc[('benchmark', 'gnn_explainer'), 'mean_ms_per_graph']) / float(det.loc[('benchmark', 'edge_gradient'), 'mean_ms_per_graph']), -1):.0f} lần.")
+p5 = pert_epl[pert_epl["scope"] == "5seed_50g"].set_index(["explainer", "perturbation_mode"])
+pr = pert_epl[pert_epl["scope"].str.startswith("ref_seed")].set_index(["explainer", "perturbation_mode"])
+note("Điểm cần nhớ (bao gồm Robustness 5 chế độ nhiễu).",
+     f"Qua cổng D17 5/5 lần là điều kiện dễ: heuristic Last-edge đạt mức cao nhất ({vn(gate.loc['last_edge', 'gate_d17_delta_fid_diff'], 3, True)}), "
+     f"còn Progressive-pass trượt cả 5 seeds ({vn(gate.loc['progressive_pass', 'gate_d17_delta_fid_diff'], 3, True)}). "
+     f"Với GNNExplainer, đổi seed explainer chỉ giữ độ trùng {jac('tier1_determinism', 'gnn_explainer_unseeded')}, "
+     f"trong khi thay mô hình bằng trọng số ngẫu nhiên vẫn trùng {vn(rnd.loc['gnn_explainer', 'mask_jaccard_topk'], 2)} (cosine {vn(rnd.loc['gnn_explainer', 'mask_cosine_sim'], 2)}), "
+     f"và giảm xuống {vn(p5.loc[('gnn_explainer', 'edge_removal'), 'jaccard_topk_mean'], 2)} khi xóa cạnh. "
+     f"Edge-gradient tất định, đạt cổng 5/5, sụt mạnh nhất khi ngẫu nhiên hóa mô hình (Jaccard {vn(rnd.loc['edge_gradient', 'mask_jaccard_topk'], 2)}, Spearman {vn(rnd.loc['edge_gradient', 'mask_spearman_sim'], 2)}) "
+     f"lẫn khi xáo trộn cạnh ({vn(p5.loc[('edge_gradient', 'structure_rewiring'), 'jaccard_topk_mean'], 2)} so với bất biến {vn(pr.loc[('progressive_pass', 'structure_rewiring'), 'jaccard_topk_mean'], 2)} của Progressive-pass).")
 
 # --------------------------------------------------------------------------- #
 h1("7. Điểm cầu thủ và Hybrid Centrality (Bước 9 và 10): RQ3")
@@ -709,10 +717,10 @@ bullets([
     "Không mô hình nào có hiệu số AUC-PR khác 0 có ý nghĩa; thứ tự bốn mô hình được giữ nguyên.",
     f"Tỉ lệ dương ở La Liga thấp hơn ({pc(transfer.loc['mpnn', 'laliga_prevalence'], 1)} so với {pc(transfer.loc['mpnn', 'epl_test_prevalence'], 1)}), "
     "nên con số AUC-PR ở La Liga nếu có lệch thì lệch về phía thận trọng.",
-    f"**Giới hạn của RQ2 và RQ3 trên La Liga.** Fidelity mới chạy trên 150 đồ thị cho GNNExplainer ({vn(ll_xai.loc['gnn_explainer', 'gate_d17_delta_fid_diff'], 3, True)}) "
-    f"và Last-edge ({vn(ll_xai.loc['last_edge', 'gate_d17_delta_fid_diff'], 3, True)}). Hybrid Centrality trên La Liga dùng heuristic Last-edge và tính trong mẫu "
-    f"(ρ với xT/90 là {vn(ll_hc.loc['xt_per_90', 'hybrid_centrality_spearman'])} so với {vn(ll_hc.loc['xt_per_90', 'pure_centrality_spearman'])} của betweenness), "
-    "nên chưa kiểm định được explainer học được ở giải thứ hai.",
+    f"**Chuyển giao RQ2 sang La Liga đủ 6 phương pháp × 5 seeds.** Đã hoàn thành trên 1.200 đồ thị La Liga (Last-edge {vn(ll_xai.loc['last_edge', 'gate_d17_delta_fid_diff'], 3, True)}, "
+    f"Edge-gradient {vn(ll_xai.loc['edge_gradient', 'gate_d17_delta_fid_diff'], 3, True)}, PGExplainer {vn(ll_xai.loc['pg_explainer', 'gate_d17_delta_fid_diff'], 3, True)} "
+    f"nhưng {pc(ll_xai.loc['pg_explainer', 'zero_mask_fraction'], 1)} mặt nạ rỗng, GNNExplainer {vn(ll_xai.loc['gnn_explainer', 'gate_d17_delta_fid_diff'], 3, True)}). "
+    f"Hybrid Centrality trên La Liga (RQ3) vẫn dùng heuristic Last-edge trong mẫu (ρ với xT/90 là {vn(ll_hc.loc['xt_per_90', 'hybrid_centrality_spearman'])} so với {vn(ll_hc.loc['xt_per_90', 'pure_centrality_spearman'])} của betweenness).",
     "Một lần chạy nội bộ trước đó cho thấy các GNN không dùng đặc trưng cạnh sụp 25 đến 36% AUC-PR; con số đó không tái lập được với "
     "checkpoint đã kiểm chứng, không được dùng và đã được thay thế hoàn toàn bằng số liệu 20 checkpoint trong `docs/research/CROSS_LEAGUE_EVALUATION.md`.",
 ])
@@ -729,7 +737,7 @@ table(
     [
         ["`paper/main.tex`", "Thân bài: tóm tắt, 8 mục chính, 7 phụ lục."],
         ["`paper/references.bib`", "53 tài liệu tham khảo."],
-        ["`paper/make_tables.py`", "Sinh 18 bảng LaTeX từ CSV và JSON trong `results/`."],
+        ["`paper/make_tables.py`", "Sinh 20 bảng LaTeX từ CSV và JSON trong `results/`."],
         ["`paper/make_figures.py`", "Sinh 6 hình (PDF và PNG) từ CSV trong `results/`."],
         ["`paper/check_manuscript.py`", "Kiểm tra cú pháp, tham chiếu, trích dẫn và đối chiếu số trong thân bài với `results/`."],
     ],
@@ -768,7 +776,7 @@ bullets([
     "**So sánh Hybrid Centrality** với PageRank, Eigenvector, Degree, Closeness và với các hybrid đơn giản (betweenness + progressive passes/90), "
     "partial correlation, VIF, độ nhạy hai chiều theo α và m. `scripts/18_hybrid_independent_validation.py` chưa tồn tại.",
     "**Kiểm chứng chiến thuật độc lập** (chỉ số không dùng để dựng đồ thị, đội hình tiêu biểu PFA, case study 2 × 2, chuyên gia).",
-    "**Explainer học được và giao thức A/B trên La Liga.** `scripts/14_…` vẫn dùng Last-edge và 150 đồ thị.",
+    "**Tách biệt RQ3 La Liga.** `scripts/14_…` đã hoàn thiện 6 explainers × 5 checkpoints + Robustness cho RQ2 La Liga; phần RQ3 Hybrid Centrality ngoài giải vẫn chưa áp dụng giao thức A/B độc lập.",
     "**Tổng quan tài liệu có hệ thống.** `docs/research/literature_matrix.csv` chưa có.",
 ])
 h2("11.2. Hạn chế của kết quả hiện có")
@@ -779,9 +787,8 @@ bullets([
     "Khoảng tin cậy của ΔR² lấy mẫu lại cầu thủ Set B với hệ số hồi quy cố định, chưa tính bất định khi khớp trên Set A.",
     "xT vừa là mục tiêu để chọn α vừa là biến phụ thuộc của hồi quy; Key Passes và xA gắn với nhãn theo định nghĩa.",
     "Kết quả PGExplainer phụ thuộc mạnh vào cách huấn luyện mạng sinh mặt nạ; hai cấu hình cho hai kết luận khác nhau ở cổng D17.",
-    f"**Hash checkpoint MPNN chưa nhất quán.** Manifest huấn luyện ghi `{manifest_train_sha[:8]}…`, còn manifest của Bước 8 và Phase 1 ghi "
-    f"`{manifest_xai_sha[:8]}…`. Chưa xác định được hai tệp có cùng trọng số hay không, nên chưa khẳng định được các thí nghiệm XAI "
-    "giải thích đúng checkpoint huấn luyện chính thức.",
+    f"**Đồng bộ 5 checkpoint MPNN cho Bước 7–8.** Toàn bộ thực nghiệm XAI Bước 7–8 (`official_test`, Gate D17 5-seed, Adebayo, Robustness đa nhiễu và La Liga RQ2) "
+    f"đều chạy trên bộ 5 checkpoint chính thức tại `models/paper_mpnn_5seed/` (checkpoint đại diện Validation `seed = 456`, SHA-256 `{manifest_xai_sha[:8]}…`, đồng bộ `official_test`).",
 ])
 h2("11.3. Đối chiếu với checklist nghiệm thu trong kế hoạch")
 table(
@@ -819,10 +826,10 @@ table(
         ["4", "`python scripts/05_make_splits.py --config configs/data.yaml`"],
         ["5", "`python scripts/06_train.py --model-config configs/model/mpnn.yaml --seeds 42,123,456,789,1024` (lặp lại cho gcn, gatv2, graphsage); `python scripts/06_train_baselines.py --config configs/data.yaml`"],
         ["6", "`python scripts/07_evaluate.py --config configs/data.yaml`; `python scripts/06e_graph_ablation.py --variants all --epochs 50 --patience 15 --lr-patience 7 --n-boot 10000`"],
-        ["8", "`python scripts/08_explain.py --model-config configs/model/mpnn.yaml --split test`; `python scripts/09_evaluate_xai.py --run-id <run_id>`"],
+        ["8", "`python scripts/08_explain.py --model-config configs/model/mpnn.yaml --checkpoint models/paper_mpnn_5seed/456/best_model.pt --explainer all --split test`; `python scripts/09_evaluate_xai.py --run-id official_test`"],
         ["9", "`scripts/06d_crossfit_train.py`, `scripts/10_crossfit_explain.py`, `scripts/11_run_hybrid_experiment.py`, `scripts/audit_phase0_leakage.py`"],
-        ["10", "`python scripts/17_xai_reliability_and_benchmark.py`"],
-        ["11", "`python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4`; bước 2 và 3 với `configs/data_cross_league_laliga.yaml`; `python scripts/16_evaluate_cross_league_all_seeds.py`"],
+        ["10", "`python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8`"],
+        ["11", "`python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4`; bước 2–3 với La Liga; `python scripts/16_evaluate_cross_league_all_seeds.py`; `python scripts/14_evaluate_cross_league_laliga.py --rq2-only --force-xai`"],
         ["12", "`python paper/make_tables.py`; `python paper/make_figures.py`; `python paper/check_manuscript.py`"],
         ["Tài liệu này", "`python tools/build_pipeline_summary_docx.py`"],
     ],

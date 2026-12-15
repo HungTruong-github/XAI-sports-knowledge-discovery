@@ -70,14 +70,15 @@ def load_best_model_for_xai(
     model_cfg: dict[str, Any],
     sample_graph: Any,
     device: torch.device,
+    checkpoint_path: str | Path | None = None,
 ) -> tuple[torch.nn.Module, Path, str]:
     """Tải checkpoint mô hình đã kiểm chứng tốt nhất để giải thích."""
-    models_dir = Path("models") / run_name
-    exp_dir = Path("experiments") / run_name / model_name
-
-    ckpt_path = models_dir / f"{model_name}_best.pt"
-    if not ckpt_path.exists():
-        ckpt_path = exp_dir / "best_model.pt"
+    if checkpoint_path is not None:
+        ckpt_path = Path(checkpoint_path)
+    else:
+        ckpt_path = Path("models") / run_name / f"{model_name}_best.pt"
+        if not ckpt_path.exists():
+            ckpt_path = Path("experiments") / run_name / model_name / "best_model.pt"
 
     if not ckpt_path.exists():
         raise FileNotFoundError(
@@ -147,6 +148,7 @@ def main() -> int:
     parser.add_argument("--num-shards", type=int, default=1, help="Tổng số shards song song")
     parser.add_argument("--resume", action="store_true", help="Tiếp tục chạy và bỏ qua đồ thị đã có")
     parser.add_argument("--device", default=None)
+    parser.add_argument("--checkpoint", default=None, help="Đường dẫn checkpoint cụ thể (mặc định tự tìm theo --run-name)")
     parser.add_argument("--min-edges", type=int, default=4, help="Số cạnh tối thiểu của đồ thị XAI (D2: min_edges=4)")
     parser.add_argument("--output-dir", default=None, help="Ghi đè thư mục kết quả")
     args = parser.parse_args()
@@ -235,7 +237,7 @@ def main() -> int:
     # 2. Tải mô hình
     sample_g = selected_graphs[0]
     model, ckpt_path, ckpt_sha = load_best_model_for_xai(
-        model_name, run_name, model_cfg, sample_g, device
+        model_name, run_name, model_cfg, sample_g, device, checkpoint_path=args.checkpoint
     )
 
     # 3. Khởi tạo Explainers
@@ -243,10 +245,10 @@ def main() -> int:
         explainers_to_run = [
             "gnn_explainer",
             "pg_explainer",
-            "random",
-            "last_edge",
-            "progressive_pass",
             "edge_gradient",
+            "progressive_pass",
+            "last_edge",
+            "random",
         ]
     else:
         explainers_to_run = [args.explainer]
@@ -316,7 +318,10 @@ def main() -> int:
                 all_player_rows.append(player_df)
 
             # Đánh giá chất lượng giải thích (Fidelity, Sparsity, Stability)
-            run_stab = (idx < n_stab_samples) and (expl_name in ("gnn_explainer", "pg_explainer"))
+            noise_std = float(stab_cfg.get("noise_std", 0.01))
+            run_stab = (idx < n_stab_samples) and (
+                expl_name in ("gnn_explainer", "pg_explainer", "edge_gradient")
+            )
             metrics = evaluate_explanation_quality(
                 model=model,
                 graph=g,
@@ -325,7 +330,10 @@ def main() -> int:
                 device=device,
                 explainer_func=(explainer.explain_graph if run_stab else None),
                 n_stability_repeats=n_stab_repeats,
+                noise_std=noise_std,
             )
+            mask_max = float(exp_res.edge_mask.max()) if exp_res.edge_mask.size else 0.0
+            is_zero_col = bool(mask_max <= 1e-8)
 
             # Phân loại TP/FP/FN/TN
             pred_prob = exp_res.pred_prob
@@ -356,6 +364,8 @@ def main() -> int:
                 "play_pattern": play_pattern,
                 "num_edges": exp_res.num_edges,
                 "top_k": k_val,
+                "max_edge_importance": mask_max,
+                "is_zero_collapsed": is_zero_col,
                 **metrics,
             }
             all_metrics_rows.append(metric_row)
@@ -419,6 +429,10 @@ def main() -> int:
             row_s["stability_std"] = (
                 round(float(stab_vals.std(ddof=1)), 4) if len(stab_vals) > 1 else 0.0
             )
+        if "is_zero_collapsed" in sub:
+            row_s["zero_mask_fraction"] = round(float(sub["is_zero_collapsed"].mean()), 4)
+        if "max_edge_importance" in sub:
+            row_s["mean_max_mask"] = round(float(sub["max_edge_importance"].mean()), 4)
         summary_rows.append(row_s)
 
     summary_df = pd.DataFrame(summary_rows)

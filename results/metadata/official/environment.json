@@ -24,7 +24,7 @@
   "cuda_device_name": "CPU only",
   "git": {
     "branch": "paper-test",
-    "commit_sha": "cda92860ba92c3edb0542c3df375f6e3188678bf",
+    "commit_sha": "9b38b0ab0e5bc373ec337a719e366feb5464e150",
     "clean_working_tree": false
   },
   "config_hashes": {
@@ -43,7 +43,7 @@
     "configs/model/mpnn_max.yaml": "46a664fba7fc4ba8fb3be766d1f2b9a89bddc86cb7dcae6537567399e2868bb9",
     "configs/split.yaml": "2e82c44e092ac5b74a74b0fc28f1e86ff3b3ef3e5c75c161337fc00b6512c8f2",
     "configs/train.yaml": "a22475773b83a12ea7c414b76b418761cdfea2588518385fe9075728c6948d10",
-    "configs/xai.yaml": "9648dff0fab91738f0338d73cdce7c9584d5b6c2d7dfc133a032ce197ed734a3"
+    "configs/xai.yaml": "6b9ea9422c9dffcb0cf1b2343babc0d9edfc29b5930e0f7683aa7f0a73759ad6"
   },
   "requirements_lock_sha256": "8985ff320b5e903f4e0a71593f214cc9888edcabca68add06e6bca44603479fd"
 }

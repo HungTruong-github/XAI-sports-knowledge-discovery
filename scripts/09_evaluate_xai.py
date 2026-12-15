@@ -1,9 +1,11 @@
 """Bước 8 — Đối sánh chất lượng các phương pháp giải thích (XAI Evaluation & Comparison).
 
 Tham chiếu: docs/Quy_trinh_XAI_Football.md, mục 8 và configs/xai.yaml.
-So sánh:
-    - GNNExplainer vs PGExplainer vs Random Baseline
-    - Các độ đo: Fidelity+, Fidelity-, Sparsity, Stability, Deletion AUC, Insertion AUC.
+So sánh đồng bộ 6 phương pháp:
+    - Học được / Gradient: GNNExplainer, PGExplainer, Edge-Gradient
+    - Heuristic / Baseline: Progressive-Pass, Last-Edge, Random
+    - Các độ đo: Fidelity+, Fidelity-, Sparsity, Stability, Deletion AUC, Insertion AUC,
+      tỉ lệ suy biến mask (zero_mask_fraction), và Gate D17 (Paired Cluster Bootstrap).
 
 QUY TẮC BẢO VỆ DỮ LIỆU & TRUY XUẤT PROVENANCE:
     - Bắt buộc chỉ định rõ --xai-dir hoặc --run-id. Nghiêm cấm tự động chọn thư mục "mới nhất" theo tên.
@@ -15,9 +17,9 @@ Cách dùng:
     # 1. Liệt kê các run khả dụng (nếu không truyền --run-id hay --xai-dir):
     python scripts/09_evaluate_xai.py --config configs/data.yaml
 
-    # 2. Đối sánh run cụ thể:
-    python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id 20261017_091540 --allow-historical
-    python scripts/09_evaluate_xai.py --config configs/data.yaml --xai-dir results/xai/official/mpnn/<run_id>
+    # 2. Đối sánh run chuẩn hóa:
+    python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id official_test
+    python scripts/09_evaluate_xai.py --config configs/data.yaml --xai-dir results/xai/official/mpnn/official_test
 
 Đầu ra:
     results/tables/<run_name>/xai_comparison.csv (chỉ khi run official hợp lệ vượt qua kiểm tra)
@@ -125,7 +127,7 @@ def main() -> int:
             "Hệ thống không tự động chọn run mới nhất theo tên thư mục nhằm ngăn chặn rò rỉ hoặc lấy nhầm số liệu cũ.\n\n"
             "DANH SÁCH CÁC RUN XAI KHẢ DỤNG TRÊN ĐĨA:\n%s\n\n"
             "Ví dụ:\n"
-            "    python scripts/09_evaluate_xai.py --run-id 20261017_091540 --allow-historical\n",
+            "    python scripts/09_evaluate_xai.py --run-id official_test\n",
             format_run_table(available_runs),
         )
         return 1
@@ -172,7 +174,7 @@ def main() -> int:
     is_historical = False
     historical_reasons = []
 
-    if status != "complete":
+    if status not in ("complete", "completed"):
         is_historical = True
         historical_reasons.append(f"Trạng thái run là '{status}' (chưa hoàn thành)")
 
@@ -181,7 +183,7 @@ def main() -> int:
         is_historical = True
         historical_reasons.append("Run thuộc cấu hình pilot (data_pilot.yaml)")
 
-    # Nhận diện run kích thước mẫu nhỏ / thử nghiệm (vd: run 20261017_091540 chỉ có 5 graphs)
+    # Nhận diện run kích thước mẫu nhỏ / thử nghiệm (< 50 đồ thị)
     if n_graphs < 50:
         is_historical = True
         historical_reasons.append(

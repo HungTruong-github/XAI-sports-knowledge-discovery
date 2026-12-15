@@ -244,18 +244,15 @@ def tab_calibration() -> None:
 # --------------------------------------------------------------------------- #
 def tab_gate() -> None:
     g = read("paper/xai_gate_d17_extended.csv").set_index("explainer")
-    first = read("tables/official/xai_comparison.csv").set_index("explainer")
-    man = json.loads((RES / "tables/official/xai_comparison_manifest.json").read_text(encoding="utf-8"))
-    first_gate = man["gate_d17_evaluation"]["results"]
 
     lines = [
         "\\begin{tabular}{llccccccc}",
         "\\toprule",
         "Explainer & Type & Fid$^{+}$ & Fid$^{-}$ & $\\Delta$Fid & Gain over Random & 95\\% CI & Saturated & Noise \\\\",
-        " & & & & & (paired) & & masks & Jaccard \\\\",
+        " & & (5 seeds) & (5 seeds) & (5 seeds) & (5-seed mean) & (avg.\\ cluster) & masks & Jaccard \\\\",
         "\\midrule",
     ]
-    for e in ["last_edge", "pg_explainer", "edge_gradient", "gnn_explainer", "progressive_pass", "random"]:
+    for e in ["last_edge", "edge_gradient", "pg_explainer", "gnn_explainer", "progressive_pass", "random"]:
         r = g.loc[e]
         stab = "---" if pd.isna(r["stability_mean"]) else f"${r['stability_mean']:.2f}$"
         gain = "reference" if e == "random" else num(r["gate_d17_delta_fid_diff"], 3, sign=True)
@@ -264,24 +261,50 @@ def tab_gate() -> None:
             f"{EXPL[e]} & {EXPL_KIND[e]} & {num(r['fidelity_plus_mean'])} & {num(r['fidelity_minus_mean'])} & "
             f"{num(r['delta_fidelity_mean'])} & {gain} & {cint} & {pct(r['zero_mask_fraction'], 0)} & {stab} \\\\"
         )
-    lines.append("\\midrule")
-    lines.append("\\multicolumn{9}{l}{\\emph{Earlier run on the same 1{,}222 graphs (PGExplainer fitted on the first 100 training graphs)}} \\\\")
-    for e in ["gnn_explainer", "pg_explainer"]:
-        r = first.loc[e]
-        fg = first_gate[e]
-        dfid = float(r["fidelity_plus_mean"]) - float(r["fidelity_minus_mean"])
-        lines.append(
-            f"{EXPL[e]} & {EXPL_KIND[e]} & {num(r['fidelity_plus_mean'])} & {num(r['fidelity_minus_mean'])} & "
-            f"{num(dfid)} & {num(fg['mean_paired_diff'], 3, sign=True)} & {ci(fg['ci_lower'], fg['ci_upper'])} & n/r & "
-            f"${float(r['stability_mean']):.2f}$ \\\\"
-        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_gate", lines)
 
 
 # --------------------------------------------------------------------------- #
+def tab_robustness() -> None:
+    p = read("paper/xai_perturbation_reliability.csv")
+    s5 = p[p["scope"] == "5seed_50g"].set_index(["explainer", "perturbation_mode"])
+    sr = p[p["scope"].str.startswith("ref_seed")].set_index(["explainer", "perturbation_mode"])
+    modes = [
+        ("node_gaussian_noise", "Node noise"),
+        ("pass_coord_perturbation", "Coord noise"),
+        ("edge_attr_gaussian_noise", "Edge noise"),
+        ("edge_removal", "Edge drop"),
+        ("structure_rewiring", "Rewiring"),
+    ]
+    order = [
+        ("gnn_explainer", "GNNExplainer (5 seeds)"),
+        ("pg_explainer", "PGExplainer$^{\\dagger}$ (5 seeds)"),
+        ("edge_gradient", "Edge-gradient (5 seeds)"),
+        ("progressive_pass", "Progressive-pass (ref)"),
+        ("last_edge", "Last-edge (ref)"),
+    ]
+    lines = [
+        "\\begin{tabular}{l" + "c" * len(modes) + "}",
+        "\\toprule",
+        "Explainer & " + " & ".join(lbl for _, lbl in modes) + " \\\\",
+        "\\midrule",
+    ]
+    for expl, label in order:
+        src = s5 if expl in ("gnn_explainer", "pg_explainer", "edge_gradient") else sr
+        cells = []
+        for mode, _ in modes:
+            r = src.loc[(expl, mode)]
+            cells.append(f"${r['cosine_sim_mean']:.2f}$ / ${r['jaccard_topk_mean']:.2f}$")
+        lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_robustness", lines)
+
+
+# --------------------------------------------------------------------------- #
 def tab_stability() -> None:
     d = read("paper/xai_benchmark_and_determinism.csv").set_index(["section", "explainer"])
+    g = read("paper/xai_gate_d17_extended.csv").set_index("explainer")
     rnd = read("paper/xai_parameter_randomization.csv").set_index("explainer")
 
     def trio(sec: str, key: str) -> str:
@@ -290,6 +313,12 @@ def tab_stability() -> None:
         r = d.loc[(sec, key)]
         return f"${r['cosine_sim_mean']:.2f}$ / ${r['jaccard_topk_mean']:.2f}$ / ${r['spearman_mean']:.2f}$"
 
+    def mtrio(key: str) -> str:
+        if key not in g.index:
+            return "---"
+        r = g.loc[key]
+        return f"${r['cross_seed_mask_cosine']:.2f}$ / ${r['cross_seed_mask_jaccard']:.2f}$ / ${r['cross_seed_mask_spearman']:.2f}$"
+
     def rtrio(key: str) -> str:
         if key not in rnd.index:
             return "---"
@@ -297,9 +326,9 @@ def tab_stability() -> None:
         return f"${r['mask_cosine_sim']:.2f}$ / ${r['mask_jaccard_topk']:.2f}$ / ${r['mask_spearman_sim']:.2f}$"
 
     rows = [
-        ("GNNExplainer", trio("tier1_determinism", "gnn_explainer_unseeded"), trio("tier3_cross_gnn", "gnn_explainer"), rtrio("gnn_explainer"), "gnn_explainer"),
-        ("PGExplainer$^{\\dagger}$", trio("tier2_train_seed", "pg_explainer"), trio("tier3_cross_gnn", "pg_explainer"), rtrio("pg_explainer"), "pg_explainer"),
-        ("Edge-gradient", "deterministic", trio("tier3_cross_gnn", "edge_gradient"), rtrio("edge_gradient"), "edge_gradient"),
+        ("GNNExplainer", trio("tier1_determinism", "gnn_explainer_unseeded"), mtrio("gnn_explainer"), rtrio("gnn_explainer"), "gnn_explainer"),
+        ("PGExplainer$^{\\dagger}$", trio("tier2_train_seed", "pg_explainer"), mtrio("pg_explainer"), rtrio("pg_explainer"), "pg_explainer"),
+        ("Edge-gradient", "deterministic", mtrio("edge_gradient"), rtrio("edge_gradient"), "edge_gradient"),
         ("Progressive-pass", "deterministic", "model-free", "model-free", "progressive_pass"),
         ("Last-edge", "deterministic", "model-free", "model-free", "last_edge"),
     ]
@@ -458,6 +487,35 @@ def tab_transfer() -> None:
 
 
 # --------------------------------------------------------------------------- #
+def tab_transfer_xai() -> None:
+    x = read("cross_league/official_5seed/script14/xai_transfer_metrics.csv").set_index("explainer")
+    adb = read("cross_league/official_5seed/script14/xai_transfer_adebayo.csv").set_index("explainer")
+    lines = [
+        "\\begin{tabular}{llccccccc}",
+        "\\toprule",
+        "Explainer & Type & Fid$^{+}$ & Fid$^{-}$ & $\\Delta$Fid & Gain over Random & 95\\% CI & Saturated & Randomised \\\\",
+        " & & (5 seeds) & (5 seeds) & (5 seeds) & (5-seed mean) & (avg.\\ cluster) & masks & Jaccard \\\\",
+        "\\midrule",
+    ]
+    for e in ["last_edge", "edge_gradient", "pg_explainer", "gnn_explainer", "progressive_pass", "random"]:
+        r = x.loc[e]
+        gain = "reference" if e == "random" else num(float(r["gate_d17_delta_fid_diff"]), 3, sign=True)
+        if e == "random":
+            cint = "---"
+            rj = "---"
+        else:
+            lo, hi = ast.literal_eval(str(r["gate_d17_ci_95"]))
+            cint = ci(lo, hi)
+            rj = "---" if e not in adb.index else f"${float(adb.loc[e, 'mask_jaccard_topk']):.2f}$"
+        lines.append(
+            f"{EXPL[e]} & {EXPL_KIND[e]} & {num(r['fidelity_plus_mean'])} & {num(r['fidelity_minus_mean'])} & "
+            f"{num(r['delta_fidelity_mean'])} & {gain} & {cint} & {pct(r['zero_mask_fraction'], 0)} & {rj} \\\\"
+        )
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_transfer_xai", lines)
+
+
+# --------------------------------------------------------------------------- #
 def tab_alpha_top5() -> None:
     lines = ["\\begin{tabular}{lcccc}", "\\toprule",
              " & & \\multicolumn{3}{c}{Set A, at $\\alpha^{*}$ unless stated} \\\\", "\\cmidrule(lr){3-5}",
@@ -558,9 +616,11 @@ if __name__ == "__main__":
     tab_calibration()
     tab_graph_ablation()
     tab_gate()
+    tab_robustness()
     tab_stability()
     tab_hybrid()
     tab_spatial()
     tab_tier4()
     tab_transfer()
+    tab_transfer_xai()
     tab_alpha_top5()

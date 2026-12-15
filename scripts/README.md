@@ -26,12 +26,13 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `06f_training_audit_and_calibration.py` | 5/6 | Kiểm định công bằng giao thức ANN (sklearn vs PyTorch `AdamW`/`weighted_bce`/`val_auc_pr`) và hiệu chỉnh hậu kiểm calibration (ECE, Brier decomposition, Temperature/Platt scaling fit trên Val) | `graphs.pt`, `splits/`, `experiments/official/mpnn_*`, `models/official/` | `results/tables/official/{training_fairness_audit,training_fairness_significance,calibration_comparison}.csv` |
 | `07_evaluate.py` | 6 | Tổng hợp đối sánh mô hình, kiểm định bootstrap theo trận | Checkpoints & Predictions | `results/tables/official/model_comparison.csv`, `significance_tests.csv` |
 | `evaluate_readouts.py` | 7 | Khảo sát 4 biến thể Readout Pooling MPNN (`mean`, `max`, `attention`, `mean_lastedge`) | `graphs.pt`, `configs/model/mpnn_*.yaml` | `results/tables/official/readout_comparison.csv` |
-| `08_explain.py` | 8 | Giải thích mô hình bằng GNNExplainer, PGExplainer, Random, Last-edge | Checkpoints MPNN, `graphs.pt` | `results/xai/official/mpnn/official_test/` |
-| `09_evaluate_xai.py` | 8 | Đánh giá đối sánh chất lượng XAI (Fidelity+, Fidelity-, Sparsity, Gate D17) | Thư mục XAI output | `results/tables/official/xai_comparison.csv` |
+| `08_explain.py` | 7 | Giải thích mô hình bằng 6 phương pháp (GNNExplainer, PGExplainer, Edge-Gradient, Progressive-Pass, Last-Edge, Random) | Checkpoint MPNN, `graphs.pt` | `results/xai/official/mpnn/official_test/` |
+| `09_evaluate_xai.py` | 8 | Kiểm định provenance & Gate D17 cho run XAI (`official_test`) | Thư mục XAI output | `results/tables/official/xai_comparison.csv` |
+| `17_xai_reliability_and_benchmark.py` | 7/8/9 | Khảo sát XAI trên Validation (`V`), đánh giá XAI chính thức 5 MPNN checkpoints (`M5`), Robustness 5 chế độ nhiễu (`P`), Adebayo, Benchmark & Độ ổn định cầu thủ (`A`, `B`, `C`) | Checkpoints MPNN 5 seeds, `graphs.pt`, `xai.yaml` | `results/paper/{xai_dev_validation,xai_5seed_summary,xai_gate_d17_extended,xai_perturbation_reliability,xai_parameter_randomization}.csv` |
 | `10_crossfit_explain.py` | 9 | Trích xuất giải thích OOF nội bộ Set A và chuyển giao độc lập sang Set B | `models/crossfit_set_a/` | `results/xai/paper_clean/<explainer>/` |
 | `11_run_hybrid_experiment.py` | 9/10 | Thực nghiệm chính thức Hybrid Centrality A/B, OLS ngoại mẫu và phân tích độ nhạy | `results/xai/paper_clean/`, events, lineups | `results/tables/official/hybrid_centrality_*.csv` |
 | `12_generate_all_figures.py` | 10 | Tự động sinh 7 bộ biểu đồ chính thức (PNG 300 DPI + SVG vector) | Các bảng kết quả official | `results/figures/official/*.png`, `*.svg` |
-| `14_evaluate_cross_league_laliga.py` | 11 | RQ1 (1 checkpoint/mô hình), RQ2 (XAI, Gate D17), RQ3 (Hybrid Centrality) trên La Liga. Chỉ định `--output-dir` mới để không nạp lại kết quả cũ | `models/official/`, đồ thị La Liga | `<output-dir>/*_metrics.csv`, `hybrid_centrality_top_players.csv` |
+| `14_evaluate_cross_league_laliga.py` | 11 | RQ1 (4 GNN), RQ2 (6 explainers × 5 MPNN checkpoints + Adebayo + Robustness 5 nhiễu trên La Liga), RQ3 (Hybrid Centrality). Hỗ trợ `--rq2-only --force-xai` | `models/paper_mpnn_5seed/`, đồ thị EPL train & La Liga | `<output-dir>/xai_transfer_*.csv`, `hybrid_centrality_*.csv` |
 | `15_plot_cross_league.py` | 11 | Vẽ hình kết quả xuyên giải đấu | `results/cross_league/*.csv` | `results/figures/12_*.png`, `13_*.png` |
 | `16_evaluate_cross_league_all_seeds.py` | 11 | Kiểm thử ngoài chính thức: 4 GNN × 5 seed, tự kiểm chứng 20 checkpoint trên test EPL, ngưỡng từ validation EPL, KTC bootstrap theo trận | `experiments/official/`, đồ thị EPL + La Liga | `results/cross_league/official_5seed/` |
 | `run_pipeline_0_6.py` | Runner | Thực thi chuỗi tự động từ Bước 0 đến Bước 6 | Toàn bộ pipeline | Các artifacts bước 0–6 |
@@ -61,10 +62,11 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
    python scripts/evaluate_readouts.py
    ```
 
-3. **Giải thích XAI & Cổng kiểm soát Gate D17 (Bước 8):**
+3. **Giải thích XAI, Kiểm định Validation & Độ tin cậy 5-seed (Bước 7–8):**
    ```bash
-   python scripts/08_explain.py
-   python scripts/09_evaluate_xai.py
+   python scripts/08_explain.py --model-config configs/model/mpnn.yaml --checkpoint models/paper_mpnn_5seed/456/best_model.pt --explainer all --split test
+   python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id official_test
+   python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
    ```
 
 4. **Cross-Fitting Set A/B & Thực nghiệm Hybrid Centrality (Bước 9–10):**
@@ -83,6 +85,6 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 2. **Bảo vệ bảng official**:
    - Run `pilot`, `smoke-test`, `partial` hoặc `historical` tuyệt đối không được tự động ghi đè lên các bảng canonical trong `results/tables/official/`.
    - Trong `scripts/07_evaluate.py`, khi chạy với `--allow-partial`, kết quả được lưu riêng vào `partial_model_comparison.csv` để bảo vệ bảng chính thức.
-   - Trong `scripts/09_evaluate_xai.py`, run lịch sử (ví dụ run `20261017_091540` gồm 5 đồ thị) chỉ được đọc khi có cờ `--allow-historical` và được xuất ra bảng riêng `xai_comparison_historical_<run_id>.csv`.
+   - Trong `scripts/09_evaluate_xai.py`, chỉ những run được kiểm định đầy đủ mới được xuất thành `results/tables/official/xai_comparison.csv` (`OFFICIAL_VERIFIED`); run lịch sử hoặc thử nghiệm nhỏ nếu kiểm tra bằng `--allow-historical` sẽ luôn bị tách riêng ra `xai_comparison_historical_<run_id>.csv`.
 3. **Ghi file an toàn (Atomic Write)**:
    - Toàn bộ kết quả bảng biểu và manifest đều sử dụng ghi file nguyên tử (`save_atomic_csv`, `save_atomic_json`) để loại bỏ hoàn toàn nguy cơ sinh file dở dang khi gặp sự cố giữa chừng.

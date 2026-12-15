@@ -76,37 +76,42 @@ def plot_readout_comparison() -> None:
 
 
 def plot_xai_fidelity() -> None:
-    csv_path = Path("results/tables/official/xai_comparison.csv")
+    gate_path = Path("results/paper/xai_gate_d17_extended.csv")
+    csv_path = gate_path if gate_path.exists() else Path("results/tables/official/xai_comparison.csv")
     if not csv_path.exists():
         return
     df = pd.read_csv(csv_path)
 
-    fig, ax = plt.subplots(figsize=(8.5, 4.8))
+    fig, ax = plt.subplots(figsize=(10.0, 5.0))
     x = np.arange(len(df))
     width = 0.35
 
-    ax.bar(x - width/2, df["fidelity_plus_mean"], width, yerr=df["fidelity_plus_std"] / np.sqrt(150),
+    n_col = df["n_graphs"].astype(float).clip(lower=1.0) if "n_graphs" in df else 1222.0
+    sem_p = df["fidelity_plus_std"] / np.sqrt(n_col)
+    sem_m = df["fidelity_minus_std"] / np.sqrt(n_col)
+    ax.bar(x - width/2, df["fidelity_plus_mean"], width, yerr=sem_p,
            label="Fidelity+ (Càng cao càng tốt)", color="#1b9e77", capsize=4, alpha=0.9)
-    ax.bar(x + width/2, df["fidelity_minus_mean"], width, yerr=df["fidelity_minus_std"] / np.sqrt(150),
+    ax.bar(x + width/2, df["fidelity_minus_mean"], width, yerr=sem_m,
            label="Fidelity- (Càng âm càng tốt)", color="#e7298a", capsize=4, alpha=0.9)
 
     ax.set_ylabel("Giá trị Fidelity (± S.E.M.)")
-    ax.set_title("Đối sánh chất lượng giải thích giữa các Explainer và Gate D17")
+    ax.set_title("Đối sánh chất lượng giải thích 6 Explainer qua 5 MPNN Seeds & Gate D17")
     ax.set_xticks(x)
-    ax.set_xticklabels(df["explainer"])
+    ax.set_xticklabels(df["explainer"], rotation=15, ha="right")
     ax.axhline(0.0, color="gray", linestyle="-", linewidth=0.8)
     ax.grid(axis="y", linestyle="--", alpha=0.5)
     ax.legend(frameon=True, loc="upper left")
 
-    # Annotate Gate D17 status
+    # Annotate Gate D17 status directly from CSV
     for i, row in df.iterrows():
         delta = row["fidelity_plus_mean"] - row["fidelity_minus_mean"]
-        status = "PASS (D17)" if row["explainer"] == "last_edge" else "FAIL (D17)"
-        color = "darkgreen" if "PASS" in status else "darkred"
-        ax.text(i, max(row["fidelity_plus_mean"], 0.0) + 0.04, f"Δ={delta:+.3f}\n[{status}]",
-                ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=color)
+        raw_status = str(row.get("gate_d17_status", "N/A"))
+        status_label = f"{raw_status} (D17)" if raw_status in ("PASS", "FAIL") else raw_status
+        color = "darkgreen" if raw_status == "PASS" else ("#555555" if raw_status == "REF" else "darkred")
+        ax.text(i, max(row["fidelity_plus_mean"], 0.0) + 0.035, f"Δ={delta:+.3f}\n[{status_label}]",
+                ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=color)
 
-    ax.set_ylim(-0.25, 0.30)
+    ax.set_ylim(-0.22, 0.35)
     plt.tight_layout()
     fig.savefig(FIG_DIR / "08_xai_fidelity_comparison.png")
     fig.savefig(FIG_DIR / "08_xai_fidelity_comparison.svg")
@@ -115,31 +120,36 @@ def plot_xai_fidelity() -> None:
 
 
 def plot_sparsity_fidelity_curves() -> None:
-    csv_path = Path("results/xai/pilot/mpnn/pilot_150/sparsity_fidelity_curves.csv")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
+    csv_path = Path("results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv")
+    if not csv_path.exists():
+        raise FileNotFoundError(
+            f"Thiếu tệp đường cong chuẩn hóa: {csv_path}. Hãy chạy Step 7-8 (Module REF/M5) trước."
+        )
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6))
 
-    if csv_path.exists():
-        df = pd.read_csv(csv_path)
-        explainers = df["explainer"].unique()
-        colors = {"gnn_explainer": "#2b5c8f", "pg_explainer": "#d95f02", "random": "#7570b3", "last_edge": "#1b9e77"}
+    df = pd.read_csv(csv_path)
+    df["sparsity_bin"] = (df["sparsity"].astype(float) * 10.0).round() / 10.0
+    grouped = (
+        df.groupby(["explainer", "sparsity_bin"], as_index=False)
+        .agg(fidelity_plus=("fidelity_plus", "mean"), fidelity_minus=("fidelity_minus", "mean"))
+    )
+    colors = {
+        "gnn_explainer": "#2b5c8f",
+        "pg_explainer": "#d95f02",
+        "edge_gradient": "#e7298a",
+        "progressive_pass": "#a6761d",
+        "last_edge": "#1b9e77",
+        "random": "#7570b3",
+    }
+    order = [e for e in colors if e in set(grouped["explainer"])] + [
+        e for e in sorted(grouped["explainer"].unique()) if e not in colors
+    ]
 
-        for exp in explainers:
-            sub = df[df["explainer"] == exp].sort_values(by="sparsity")
-            c = colors.get(exp, "#333333")
-            ax1.plot(sub["sparsity"], sub["fidelity_plus"], marker="o", label=exp, color=c, linewidth=2)
-            ax2.plot(sub["sparsity"], sub["fidelity_minus"], marker="s", label=exp, color=c, linewidth=2)
-    else:
-        # Fallback synthetic visualization from summary metrics
-        sparsities = [0.3, 0.5, 0.7, 0.9]
-        ax1.plot(sparsities, [0.005, 0.008, 0.010, 0.015], marker="o", label="gnn_explainer", color="#2b5c8f")
-        ax1.plot(sparsities, [-0.012, -0.010, -0.008, 0.002], marker="^", label="pg_explainer", color="#d95f02")
-        ax1.plot(sparsities, [0.002, 0.005, 0.008, 0.012], marker="x", label="random", color="#7570b3")
-        ax1.plot(sparsities, [0.08, 0.11, 0.149, 0.19], marker="s", label="last_edge", color="#1b9e77")
-
-        ax2.plot(sparsities, [-0.02, -0.035, -0.050, -0.07], marker="o", label="gnn_explainer", color="#2b5c8f")
-        ax2.plot(sparsities, [-0.015, -0.025, -0.035, -0.05], marker="^", label="pg_explainer", color="#d95f02")
-        ax2.plot(sparsities, [-0.01, -0.02, -0.035, -0.045], marker="x", label="random", color="#7570b3")
-        ax2.plot(sparsities, [-0.06, -0.10, -0.142, -0.18], marker="s", label="last_edge", color="#1b9e77")
+    for exp in order:
+        sub = grouped[grouped["explainer"] == exp].sort_values(by="sparsity_bin")
+        c = colors.get(exp, "#333333")
+        ax1.plot(sub["sparsity_bin"], sub["fidelity_plus"], marker="o", label=exp, color=c, linewidth=2)
+        ax2.plot(sub["sparsity_bin"], sub["fidelity_minus"], marker="s", label=exp, color=c, linewidth=2)
 
     ax1.set_xlabel("Độ thưa (Sparsity)")
     ax1.set_ylabel("Fidelity+ (Loại bỏ các cạnh quan trọng)")

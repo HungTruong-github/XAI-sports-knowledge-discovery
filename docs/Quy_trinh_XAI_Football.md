@@ -130,28 +130,37 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 
 ---
 
-## 7. Áp dụng XAI (Bài toán 2 – Explainability)
+## 7. Áp dụng XAI (Bài toán 2 – Explainability, `scripts/08_explain.py`, `17_xai_reliability_and_benchmark.py`)
 
-### 7.1. Phương pháp
-- **GNNExplainer**: học một mask riêng cho từng possession (instance-level), xác định tập cạnh (đường chuyền) và node (cầu thủ) quan trọng nhất đối với dự đoán của mô hình cho possession đó.
-- **PGExplainer**: học một mạng giải thích chung (parameterized) trên toàn bộ tập possession, cho phép giải thích nhanh hơn và có tính khái quát (generalizable) hơn khi áp dụng cho possession mới.
-- Nhóm dùng cả hai để vừa có giải thích chi tiết theo từng possession (GNNExplainer), vừa có giải thích tổng quát theo mẫu hình chung của mô hình (PGExplainer), đồng thời đối sánh hai phương pháp với nhau (Tầng 3(b) baseline).
+### 7.1. Chọn mô hình XAI & Phân tầng Validation / Test
+- Chọn **MPNN** làm kiến trúc GNN giải thích dựa hoàn toàn trên kết quả **Validation** (`auc_pr = 0,5847 ± 0,0015`, `auc_roc = 0,8799 ± 0,0042`, `brier = 0,1236 ± 0,0105`, dẫn đầu nhóm GNN; trong 5 checkpoint `models/paper_mpnn_5seed/{42,123,456,789,1024}/best_model.pt`, `seed = 456` đạt `val_auc_pr = 0,5866` làm checkpoint tham chiếu `official_test`). Không dùng kết quả Test để chọn mô hình.
+- **Validation Dev (`--modules V`):** Kiểm định và khóa cấu hình explainer trên 200 đồ thị Validation (`PGExplainer` fit thuần trên 500 đồ thị Train phân tầng) trước khi đánh giá Test.
+- **Official Test (`--modules M5`):** Giải thích đồng bộ 1.222 đồ thị Test EPL (611 dương, 611 âm, $E \ge 4$, phủ trọn 57 trận Test) trên **toàn bộ 5 checkpoint MPNN chính thức**.
 
-### 7.2. Đầu ra của bước XAI
-- Với mỗi possession, thu được một **subgraph quan trọng**: tập con cạnh (đường chuyền) có trọng số importance cao nhất, kèm điểm importance cho từng cầu thủ tham gia (tổng hợp từ trọng số các cạnh liên quan đến cầu thủ đó).
+### 7.2. Sáu phương pháp giải thích đồng bộ (`configs/xai.yaml`)
+- **Học được / Gradient:**
+  1. **GNNExplainer**: tối ưu mặt nạ cạnh mềm theo từng possession (`phenomenon`, `target=1`, 50 epochs, `lr=0,02`).
+  2. **PGExplainer**: mạng MLP tham số hóa sinh mặt nạ cạnh, huấn luyện 30 epochs trên 500 đồ thị Train phân tầng (`lr=0,003`) cho từng checkpoint MPNN.
+  3. **Edge-Gradient**: baseline tất định phụ thuộc mô hình dựa trên chuẩn $L_2$ của gradient logit theo `edge_attr`.
+- **Heuristic & Baseline đối chứng:**
+  4. **Progressive-Pass**: heuristic bóng đá dựa trên độ tiến bóng dọc sân (`end_x - start_x`).
+  5. **Last-Edge**: heuristic gán trọng số 1,0 cho đường chuyền cuối cùng.
+  6. **Random Baseline**: mặt nạ ngẫu nhiên phân bố đều (trung bình 5 lần chạy) làm mốc chuẩn cho Gate D17.
+- Baseline phi đồ thị bổ trợ: **SHAP TreeExplainer** trên Random Forest (`shap_feature_importance.csv`).
 
-### 7.3. Trực quan hóa
-- Vẽ lại possession gốc trên sân, tô đậm các đường chuyền/cầu thủ thuộc subgraph quan trọng — phục vụ minh họa trực quan trong báo cáo và kiểm tra định tính (sanity check) xem subgraph có hợp lý về mặt bóng đá hay không.
+### 7.3. Đầu ra & Trực quan hóa
+- Mỗi possession xuất subgraph top-$k$ (`k = max(1, round(0,3 * E))`), đường cong `sparsity_fidelity_curves.csv`, bảng gán điểm cầu thủ, và `xai_run_manifest.json` khóa SHA-256 checkpoint & commit Git.
 
 ---
 
-## 8. Đánh giá chất lượng XAI
+## 8. Đánh giá chất lượng & Độ tin cậy XAI (`scripts/09_evaluate_xai.py`, `17_xai_reliability_and_benchmark.py`)
 
-- **Fidelity+/Fidelity−**: đo mức thay đổi của xác suất dự đoán khi chỉ giữ lại (hoặc chỉ loại bỏ) subgraph được xác định là quan trọng.
-- **Sparsity**: subgraph giải thích càng gọn (ít cạnh/node) mà vẫn giữ fidelity cao thì càng tốt.
-- **Stability/Robustness**: chạy lại XAI nhiều lần hoặc thêm nhiễu nhẹ vào input, kiểm tra subgraph quan trọng có ổn định không.
-- **ROAR / Insertion-Deletion curve**: xóa hoặc thêm dần các cạnh theo thứ tự importance, quan sát đường cong suy giảm/tăng hiệu năng dự đoán để đánh giá gián tiếp chất lượng giải thích.
-- So sánh GNNExplainer vs PGExplainer trên chính bộ độ đo này để chọn phương pháp (hoặc kết hợp cả hai) đưa vào bước tính Hybrid Centrality.
+- **Faithfulness & Cổng Gate D17:** Đo `Fidelity+`, `Fidelity−`, `ΔFidelity`, `Sparsity`, `Deletion AUC`, `Insertion AUC`; kiểm định vượt chuẩn **Gate D17** bằng Paired Clustered Bootstrap 1.000 lần theo `match_id` đối chứng với `Random`.
+- **Kiểm soát suy biến mask:** Theo dõi tường minh `zero_mask_fraction` ($\max w_e \le 10^{-8}$) và `mean_max_mask` để phát hiện hiện tượng bão hòa mặt nạ của `PGExplainer`.
+- **Adebayo Parameter Randomization:** So sánh mask và `ΔFidelity` giữa mô hình đã huấn luyện và mô hình khởi tạo ngẫu nhiên trọng số (200 đồ thị × 5 checkpoints).
+- **Stability & Cross-seed Consistency:** Độ ổn định qua seed explainer (`tier1_determinism`), seed huấn luyện PG (`tier2`), và độ đồng nhất mask qua 5 MPNN checkpoints trên 1.222 đồ thị Test.
+- **Multi-Perturbation Robustness (`--modules P`):** Đánh giá 5 chế độ nhiễu (`node_gaussian_noise`, `pass_coord_perturbation`, `edge_attr_gaussian_noise`, `edge_removal`, `structure_rewiring`) trên 100 đồ thị × 3 lần lặp (checkpoint `seed = 456`) và 50 đồ thị × 2 lần lặp qua cả 5 MPNN checkpoints.
+- **Chuyển giao XAI ngoài giải (La Liga RQ2, `scripts/14_evaluate_cross_league_laliga.py --rq2-only`):** Chạy đủ 6 explainers (`PGExplainer` fit thuần trên 500 đồ thị Train EPL, zero leakage) + Adebayo + Robustness 5 nhiễu qua 5 MPNN checkpoints trên La Liga 2015/16.
 
 ---
 
