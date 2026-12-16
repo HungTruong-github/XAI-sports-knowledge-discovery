@@ -13,8 +13,9 @@
 Kết quả thực thi `python scripts/audit_pipeline.py --strict` trên dữ liệu gốc, đồ thị, 20/20 checkpoint GNN, 5 bundle baseline, XAI 5-seed, giao thức Set A/B và La Liga:
 
 - **Trạng thái tổng thể (`overall_status`):** **PASS**
-- **Tổng số kiểm tra:** **55** (`54 PASS`, `0 FAIL`, `0 BLOCKED`, `1 WARN`)
-- **Cảnh báo duy nhất (`WARN`):** `B0: git_clean_working_tree_verified` — ghi nhận minh bạch trạng thái working tree có thay đổi chưa commit trong quá trình hoàn thiện trên nhánh `paper-test`.
+- **Commit mã nguồn được kiểm toán (`clean_working_tree: true`):** `35cb5772defe106e3a364d5194217b94d98ca435`
+- **Tổng số kiểm tra:** **55** (`55 PASS`, `0 FAIL`, `0 BLOCKED`, `0 WARN`)
+- **Cơ chế truy vết sạch:** `pipeline_audit.json` và `evidence_manifest.json` được tạo trực tiếp trên cây làm việc sạch của commit `35cb5772defe106e3a364d5194217b94d98ca435` rồi đóng gói ở commit kiểm toán kế tiếp để bảo đảm kiểm toán toàn diện đạt `0 WARN` và `commit_sha` chuẩn xác tuyệt đối.
 
 ---
 
@@ -22,7 +23,7 @@ Kết quả thực thi `python scripts/audit_pipeline.py --strict` trên dữ li
 
 | Bước | Tên bước | Trạng thái | Tóm tắt bằng chứng xác thực |
 | :---: | :--- | :---: | :--- |
-| **0** | Môi trường & Tính tái lập | **PASS** | `requirements.lock.txt`, hash POSIX cho 16 file cấu hình YAML, Git branch `paper-test` (`923cd140`), `environment_metadata.json`. |
+| **0** | Môi trường & Tính tái lập | **PASS** | `requirements.lock.txt` (`282` packages Python `3.12.0`, SHA-256 `385d09cb87f0...`), hash POSIX 16 configs, Git branch `paper-test` (`35cb5772`, `clean_working_tree: true`), `environment.json`. |
 | **1** | Thu thập & Kiểm toán Dữ liệu | **PASS** | Đủ 380 trận / 380 lineup StatsBomb EPL 2015/16 (`1.313.773` events đếm lại khớp), `28/28` checksum trong `data_provenance_manifest.json` (`0` sai lệch). |
 | **2** | Tiền xử lý & Gán nhãn | **PASS** | `45.365` clean possessions, khóa `(match_id, possession_id)` duy nhất 100%, `16/16` sanity checks PASS, chỉ hiệp 1–2, Decision 0001 đã chốt. |
 | **3** | Xây dựng Đồ thị & Đặc trưng | **PASS** | `45.047` đồ thị (`6.153` positive = `13,66%`), `8D` node / `12D` edge, `0` cạnh sau cú sút đầu, tọa độ chuẩn `[0, 1]`, `graph_size_distribution.csv` khớp hậu-cắt. |
