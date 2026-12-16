@@ -22,14 +22,28 @@
     "final_x",
     "final_y"
   ],
-  "training_time_total_seconds": 91.37,
+  "training_time_total_seconds": 380.33,
   "git": {
-    "branch": "main",
-    "commit_sha": "fc18a929b82914cea6c9ff1bb54d89550597f12e",
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
     "clean_working_tree": false,
     "is_git_repo": true
   },
-  "config_hash": "e4a331310742e3583700590d8cf6e3305c1591ff51b07de9c3c1406d1441cef1",
+  "dataset_provenance": {
+    "run_name": "official",
+    "source": "StatsBomb Open Data",
+    "statsbombpy_version": "1.22.0",
+    "provenance_manifest_path": "results/metadata/official/data_provenance_manifest.json",
+    "provenance_manifest_sha256": "df675c7424f5fac5a922f448d5f8288f8aeac69e35fd60f70b6ca3aa249b3270",
+    "raw_tree_sha256": "d2177b611d9ed86a9c79c54315b925413b9184ff668d6bd98a626604cf85f677",
+    "possessions_parquet_sha256": "3ce77622dcadf8be1387beb616c742386096dabb7736428a20ed42b7905198dc",
+    "graphs_pt_sha256": "6dc528fd1b0e497d7e1baa029af5f6208ffcdf27c080c14d52f7a4c49433728a",
+    "graph_index_parquet_sha256": "7a07f557203b284b36bb321cf9df5134ec57a0fdaa37c5784a1e1b9c5623b2c5",
+    "feature_names_json_sha256": "39437cb3fc259617a147cab70a183488219a7c35112eb5b8825d3f566d915116",
+    "matches_provenance_manifest": true,
+    "labeling_status": "Approved — Decision 0001 (possession_level, shot)"
+  },
+  "config_hash": "40802750e762ac75a7a61e59ce17cdf60bf4d8f7d5cc215b4a653c28172f64b3",
   "test_metrics_summary": [
     {
       "model": "logistic_regression",

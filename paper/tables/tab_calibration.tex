@@ -1,0 +1,20 @@
+\begin{tabular}{llccccc}
+\toprule
+Model & Weighting & AUC-PR & Brier (raw) & ECE (raw) & Brier (Platt) & ECE (Platt) \\
+\midrule
+Random Forest & balanced & $0.620$ & $0.087 \pm 0.000$ & $0.071$ & $0.078 \pm 0.000$ & $0.008$ \\
+Logistic regression & balanced & $0.338$ & $0.185 \pm 0.000$ & $0.248$ & $0.100 \pm 0.000$ & $0.020$ \\
+ANN (sklearn official) & unweighted & $0.612$ & $0.079 \pm 0.001$ & $0.011$ & $0.079 \pm 0.001$ & $0.009$ \\
+ANN (PyTorch matched) & unweighted & $0.615$ & $0.078 \pm 0.001$ & $0.011$ & $0.078 \pm 0.000$ & $0.006$ \\
+ANN (PyTorch matched) & weighted BCE & $0.616$ & $0.139 \pm 0.006$ & $0.197$ & $0.078 \pm 0.000$ & $0.009$ \\
+\midrule
+MPNN (mean, official) & weighted BCE & $0.595$ & $0.126 \pm 0.007$ & $0.137$ & $0.081 \pm 0.002$ & $0.018$ \\
+GraphSAGE (official) & weighted BCE & $0.516$ & $0.146 \pm 0.005$ & $0.182$ & $0.089 \pm 0.000$ & $0.015$ \\
+GATv2 (official) & weighted BCE & $0.460$ & $0.157 \pm 0.011$ & $0.208$ & $0.094 \pm 0.001$ & $0.019$ \\
+GCN (official) & weighted BCE & $0.453$ & $0.169 \pm 0.006$ & $0.225$ & $0.095 \pm 0.000$ & $0.011$ \\
+\midrule
+MPNN max readout & weighted BCE & $0.585$ & $0.142 \pm 0.016$ & $0.195$ & $0.081 \pm 0.000$ & $0.010$ \\
+MPNN attention readout & weighted BCE & $0.582$ & $0.134 \pm 0.011$ & $0.182$ & $0.082 \pm 0.001$ & $0.009$ \\
+MPNN last-receiver & weighted BCE & $0.597$ & $0.126 \pm 0.014$ & $0.164$ & $0.080 \pm 0.001$ & $0.010$ \\
+\bottomrule
+\end{tabular}

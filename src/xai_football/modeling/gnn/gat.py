@@ -14,7 +14,7 @@ from xai_football.modeling.gnn.readout import GlobalReadout
 
 
 class GATv2Model(nn.Module):
-    """Mô hình phân loại possession bằng GATv2 với multi-head attention."""
+    """Mô hình phân loại possession bằng GATv2 với multi-head attention (tùy chọn edge_attr)."""
 
     def __init__(
         self,
@@ -25,11 +25,13 @@ class GATv2Model(nn.Module):
         dropout: float = 0.3,
         readout: str = "mean",
         head_hidden_dim: int = 32,
+        edge_dim: int | None = None,
         **kwargs,
     ) -> None:
         super().__init__()
         self.num_layers = num_layers
         self.dropout_p = dropout
+        self.edge_dim = edge_dim
 
         # Mỗi head có số chiều = hidden_dim // heads
         head_dim = max(1, hidden_dim // heads)
@@ -37,11 +39,15 @@ class GATv2Model(nn.Module):
 
         self.convs = nn.ModuleList()
         # Lớp đầu tiên
-        self.convs.append(GATv2Conv(node_in_dim, head_dim, heads=heads, dropout=dropout))
+        self.convs.append(
+            GATv2Conv(node_in_dim, head_dim, heads=heads, dropout=dropout, edge_dim=edge_dim)
+        )
 
         # Các lớp tiếp theo
         for _ in range(num_layers - 1):
-            self.convs.append(GATv2Conv(out_dim, head_dim, heads=heads, dropout=dropout))
+            self.convs.append(
+                GATv2Conv(out_dim, head_dim, heads=heads, dropout=dropout, edge_dim=edge_dim)
+            )
 
         self.act = nn.ELU()
         self.dropout = nn.Dropout(p=dropout)
@@ -61,7 +67,15 @@ class GATv2Model(nn.Module):
     ) -> torch.Tensor:
         h = x
         for i, conv in enumerate(self.convs):
-            h = conv(h, edge_index)
+            if self.edge_dim is not None:
+                ea = edge_attr
+                if ea is None:
+                    ea = torch.zeros(
+                        (edge_index.size(1), self.edge_dim), dtype=h.dtype, device=h.device
+                    )
+                h = conv(h, edge_index, edge_attr=ea)
+            else:
+                h = conv(h, edge_index)
             if i < len(self.convs) - 1:
                 h = self.act(h)
                 h = self.dropout(h)

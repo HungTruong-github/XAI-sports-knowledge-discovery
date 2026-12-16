@@ -1,0 +1,6 @@
+﻿variant,xt_per_90,xA_per_90,key_passes_per_90,assists_per_90
+"Pure Centrality (Betweenness, alpha=1.0)",0.5288,-0.0537,0.038,0.0307
+"Pure XAI (Full, alpha=0.0)",-0.0569,0.328,0.3728,0.2073
+"Pure XAI Control (No Last Edge, alpha=0.0)",0.1164,-0.0821,-0.0022,-0.0806
+"Hybrid Centrality (Full, alpha=0.75)",0.5166,0.0389,0.1504,0.091
+"Hybrid Control (No Last Edge, alpha=0.75)",0.4972,-0.0788,0.0259,-0.0059

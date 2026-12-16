@@ -27,7 +27,7 @@ from torch_geometric.data import Data
 
 from .features import compute_edge_features, compute_node_features
 
-SUPPORTED_MULTI_EDGE = ("keep_multi_edge",)
+SUPPORTED_MULTI_EDGE = ("keep_multi_edge", "coalesce_weighted")
 
 
 def truncate_at_shot(
@@ -83,22 +83,48 @@ def build_graph(
     local = {pid: i for i, pid in enumerate(players)}
 
     x = compute_node_features(players, passes, roles, node_cfg, pitch_length, pitch_width)
-    edge_attr = compute_edge_features(passes, edge_cfg, pitch_length, pitch_width)
-    edge_index = [
-        [local[int(p["passer_id"])] for p in passes],
-        [local[int(p["recipient_id"])] for p in passes],
-    ]
+    raw_edge_attr = compute_edge_features(passes, edge_cfg, pitch_length, pitch_width)
+
+    if strategy == "keep_multi_edge":
+        edge_index = [
+            [local[int(p["passer_id"])] for p in passes],
+            [local[int(p["recipient_id"])] for p in passes],
+        ]
+        edge_attr_tensor = torch.tensor(raw_edge_attr, dtype=torch.float32)
+        edge_event_ids = [str(p["event_id"]) for p in passes]
+        extra_kwargs: dict[str, Any] = {}
+    else:  # coalesce_weighted: gộp đa cạnh cùng cặp (passer, recipient)
+        grouped: dict[tuple[int, int], list[int]] = {}
+        for k, p in enumerate(passes):
+            pair = (local[int(p["passer_id"])], local[int(p["recipient_id"])])
+            grouped.setdefault(pair, []).append(k)
+        src_list: list[int] = []
+        dst_list: list[int] = []
+        attr_rows: list[list[float]] = []
+        weights: list[float] = []
+        edge_event_ids = []
+        raw_t = torch.tensor(raw_edge_attr, dtype=torch.float32)
+        for (u, v), idxs in grouped.items():
+            src_list.append(u)
+            dst_list.append(v)
+            attr_rows.append(raw_t[idxs].mean(dim=0).tolist())
+            weights.append(float(len(idxs)))
+            edge_event_ids.append(str(passes[idxs[0]]["event_id"]))
+        edge_index = [src_list, dst_list]
+        edge_attr_tensor = torch.tensor(attr_rows, dtype=torch.float32)
+        extra_kwargs = {"edge_weight": torch.tensor(weights, dtype=torch.float32)}
 
     return Data(
         x=torch.tensor(x, dtype=torch.float32),
         edge_index=torch.tensor(edge_index, dtype=torch.long),
-        edge_attr=torch.tensor(edge_attr, dtype=torch.float32),
+        edge_attr=edge_attr_tensor,
         y=torch.tensor([float(label)], dtype=torch.float32),
         num_nodes=len(players),
         player_ids=torch.tensor(players, dtype=torch.long),
-        edge_event_ids=[str(p["event_id"]) for p in passes],
+        edge_event_ids=edge_event_ids,
         match_id=int(possession["match_id"]),
         possession_id=int(possession["possession_id"]),
         team_id=int(possession["team_id"]),
         play_pattern=possession.get("play_pattern"),
+        **extra_kwargs,
     )

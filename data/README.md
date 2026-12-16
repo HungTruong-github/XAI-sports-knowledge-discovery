@@ -39,7 +39,7 @@ giữa các backbone ở Tầng 2 (Bước 4). File nhỏ, dạng JSON, nên đ�
 Dữ liệu tham chiếu từ nguồn ngoài dùng để kiểm chứng Hybrid Centrality ở
 Bước 9.4: key passes, assists, xA, xT...
 
-## Lưu ý về nguồn dữ liệu
+## Lưu ý về nguồn dữ liệu và Provenance
 
-StatsBomb Open Data có điều khoản sử dụng riêng — cần trích dẫn đúng
-StatsBomb trong khóa luận và bài báo.
+- StatsBomb Open Data (`statsbombpy==1.22.0`) có điều khoản sử dụng riêng — cần trích dẫn đúng StatsBomb trong khóa luận và bài báo.
+- Toàn bộ mã băm SHA-256 của dữ liệu thô (`raw/{competition_id}/{season_id}/*.json`), dữ liệu trung gian (`interim/`), đồ thị (`processed/`) và danh sách chia tập (`splits/`) được lưu và đối soát tự động tại `results/metadata/official/data_provenance_manifest.json`.

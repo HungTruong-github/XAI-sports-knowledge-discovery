@@ -1,45 +1,30 @@
-# docs/ — Tài liệu nghiên cứu
+# docs/ — Tài liệu nghiên cứu XAI-Football
 
-## Tài liệu nền
+## Tài liệu quy chuẩn chính thức
 
 | File | Nội dung |
 |---|---|
-| [`XAI-Football_Project_Content.md`](XAI-Football_Project_Content.md) | Bối cảnh đề tài: hướng nghiên cứu, khoảng trống, kiến trúc hệ thống, thuật ngữ, và **những điều KHÔNG được giả định** (mục 18) |
-| [`Quy_trinh_XAI_Football.md`](Quy_trinh_XAI_Football.md) | Quy trình triển khai chi tiết 12 bước, từ thu thập dữ liệu đến viết báo cáo |
-
-Hai file này là **baseline hiện tại của dự án**. Chỉ thay thế khi có báo cáo
-tiến độ mới hơn ghi rõ thay đổi hướng nghiên cứu.
-
-## Khảo sát chuyên đề
-
-| File | Nội dung | Bản .docx |
-|---|---|---|
-| [`Nguon_du_lieu_XAI_Football.md`](Nguon_du_lieu_XAI_Football.md) | Khảo sát và đề xuất nguồn dữ liệu (04/09/2026). **Phát hiện quan trọng:** kế hoạch dữ liệu trong báo cáo tiến độ chỉ cho ~52 trận. Đề xuất thay bằng StatsBomb Big-5 2015/16 + Wyscout/Pappalardo để kiểm chứng chéo. | [2026-09-04](meetings/2026-09-04_Khao_sat_nguon_du_lieu.docx) |
-| [`Rui_ro_va_phuong_an_XAI_Football.md`](Rui_ro_va_phuong_an_XAI_Football.md) | Phân tích **38 rủi ro** kỹ thuật và dữ liệu (05/09/2026), kèm phương án xử lý, lộ trình 5 giai đoạn và bảng kiểm trước khi code. Có mục riêng cho **rủi ro âm thầm** — loại vẫn cho ra số liệu nhưng số liệu sai. | [2026-09-05](meetings/2026-09-05_Phan_tich_rui_ro.docx) |
-
-**Khi sửa nội dung, sửa ở bản `.md` trước** rồi mới dựng lại bản `.docx`, để hai
-bản không lệch nhau.
+| [`Nguon_du_lieu_XAI_Football.md`](Nguon_du_lieu_XAI_Football.md) | Đặc tả nguồn dữ liệu chính thức (StatsBomb Open Data EPL + La Liga 2015/16, `statsbombpy==1.22.0`), schema raw/interim và manifest SHA-256 (`data_provenance_manifest.json`) |
+| [`Quy_trinh_XAI_Football.md`](Quy_trinh_XAI_Football.md) | Quy trình triển khai chi tiết 11 bước từ thu thập dữ liệu đến đánh giá, XAI và báo cáo |
+| [`XAI-Football_Project_Content.md`](XAI-Football_Project_Content.md) | Bối cảnh đề tài, kiến trúc hệ thống, thuật ngữ và phạm vi khoa học |
+| [`Tong_ket_Pipeline_XAI_Football.docx`](Tong_ket_Pipeline_XAI_Football.docx) | Bản tổng hợp đầy đủ pipeline và kết quả nghiên cứu (sinh từ `tools/build_pipeline_summary_docx.py`) |
 
 ## Các thư mục con
 
 ### `decisions/`
-Nhật ký các quyết định nghiên cứu quan trọng và lý do lựa chọn.
-Hiện có **2 quyết định chưa chốt** đang chặn việc triển khai — xem
-[`decisions/README.md`](decisions/README.md).
+Nhật ký toàn bộ **6/6 quyết định nghiên cứu đã chốt chính thức** (`0001` đến `0006`) — xem [`decisions/README.md`](decisions/README.md).
+- [`0001-quy-tac-gan-nhan.md`](decisions/0001-quy-tac-gan-nhan.md): Gán nhãn nhị phân cấp possession (`has_shot`), cơ sở khoa học so với `goal`/`xG`, và tác động lọc/cắt chuỗi.
+- [`0003-don-vi-do-thi-cho-xai.md`](decisions/0003-don-vi-do-thi-cho-xai.md): Đơn vị đồ thị ($\ge 2$ đường chuyền huấn luyện GNN, $E \ge 4$ đánh giá XAI).
+- [`0004-main-dataset-premier-league-2015-16.md`](decisions/0004-main-dataset-premier-league-2015-16.md): Bộ dữ liệu chính thức EPL 2015/16 và tập kiểm thử ngoài La Liga 2015/16.
 
-### `meetings/`
-Báo cáo tiến độ theo tuần và nhận xét của giảng viên.
-Đặt tên theo định dạng `YYYY-MM-DD_ten-file` để sắp xếp theo thời gian.
+### `reproducibility/`
+Báo cáo kiểm toán độc lập Pipeline 0–6 ([`PIPELINE_0_6_COMPLETION_AUDIT.md`](reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md)) cùng 5 báo cáo tái lập từng giai đoạn (`PHASE_1_REPORT.md` đến `PHASE_5_REPORT.md`).
 
-| Ngày | File | Nội dung chính |
-|---|---|---|
-| 2026-09-01 | `2026-09-01_Phan_hoi_gop_y_GV.docx` | Phản hồi 3 góp ý của GV buổi 25/08: xác nhận định nghĩa bài toán, chốt bộ độ đo, chốt chiến lược baseline 3 tầng |
-| 2026-09-04 | `2026-09-04_Khao_sat_nguon_du_lieu.docx` | Báo cáo khảo sát nguồn dữ liệu: kế hoạch cũ chỉ có ~52 trận, đề xuất 2 bộ dữ liệu mới và thiết kế kiểm chứng chéo |
-| 2026-09-05 | `2026-09-05_Phan_tich_rui_ro.docx` | Phân tích 38 rủi ro kỹ thuật và dữ liệu, phương án xử lý từng rủi ro, lộ trình 5 giai đoạn |
-
-### `figures/`
-Hình vẽ dùng trong tài liệu (sơ đồ pipeline, kiến trúc hệ thống).
-Khác với `results/figures/` là hình sinh ra từ kết quả thực nghiệm.
+### `research/`
+Tài liệu định hướng thực nghiệm và hoàn thiện bản thảo bài báo (`paper/`):
+- [`CROSS_LEAGUE_EVALUATION.md`](research/CROSS_LEAGUE_EVALUATION.md)
+- [`Ke_hoach_hoan_thien_paper_XAI_Football.md`](research/Ke_hoach_hoan_thien_paper_XAI_Football.md)
+- [`PAPER_EXPERIMENTAL_ROADMAP.md`](research/PAPER_EXPERIMENTAL_ROADMAP.md)
 
 ### `thesis/`
-Các chương khóa luận khi bắt đầu viết.
+Bản thảo nội dung khóa luận ([`ket_qua_va_thao_luan.md`](thesis/ket_qua_va_thao_luan.md)).

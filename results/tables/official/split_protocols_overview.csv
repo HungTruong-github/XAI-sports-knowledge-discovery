@@ -1,0 +1,6 @@
+﻿protocol,partition,n_matches,overlap_train,overlap_val,overlap_test,overlap_set_a,overlap_set_b,n_clubs,min_matches_per_club,max_matches_per_club
+Protocol 1 (RQ1/RQ2),train,266,266,0,0,118,148,20,21,30
+Protocol 1 (RQ1/RQ2),val,57,0,57,0,36,21,20,3,8
+Protocol 1 (RQ1/RQ2),test,57,0,0,57,36,21,20,3,10
+Protocol 2 (RQ3),set_a,190,118,36,36,190,0,20,12,25
+Protocol 2 (RQ3),set_b,190,148,21,21,0,190,20,13,26

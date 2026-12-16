@@ -25,6 +25,11 @@ from xai_football.xai.metrics import (
     compute_stability,
     evaluate_explanation_quality,
 )
+from xai_football.xai.reliability import (
+    PERTURBATION_MODES,
+    evaluate_multi_perturbation_reliability,
+    perturb_graph_variant,
+)
 from xai_football.xai.shap_baseline import explain_tabular_baseline_shap
 from xai_football.xai.subgraph import (
     aggregate_player_importance,
@@ -37,6 +42,7 @@ __all__ = [
     "ExplanationResult",
     "FootballGNNExplainer",
     "FootballPGExplainer",
+    "PERTURBATION_MODES",
     "aggregate_player_importance",
     "build_explainer",
     "compute_fidelity_minus",
@@ -45,7 +51,9 @@ __all__ = [
     "compute_sparsity",
     "compute_stability",
     "evaluate_explanation_quality",
+    "evaluate_multi_perturbation_reliability",
     "explain_tabular_baseline_shap",
     "map_explanation_to_passes",
+    "perturb_graph_variant",
     "select_important_edges",
 ]

@@ -33,150 +33,134 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 ## 1. Thu thập dữ liệu (Data Collection)
 
 ### 1.1. Nguồn dữ liệu
-- **StatsBomb Open Data** — nguồn duy nhất (đã chốt ở phần trao đổi trước), gồm các subset:
-  - Bundesliga 2023/24 (toàn bộ mùa giải, event data chi tiết)
-  - UEFA Champions League (các mùa có sẵn trong Open Data)
-  - Có thể mở rộng thêm La Liga / World Cup nếu cần tăng cỡ mẫu, miễn giữ cùng một nhà cung cấp.
+- **StatsBomb Open Data** — nguồn dữ liệu mở sự kiện chi tiết của StatsBomb (`https://github.com/statsbomb/open-data`), truy xuất qua `statsbombpy==1.22.0`.
+- **Tập dữ liệu chính thức (chốt theo [Quyết định 0004](decisions/0004-main-dataset-premier-league-2015-16.md)):**
+  - **Tập phát triển chính (Source Domain):** Ngoại hạng Anh (Premier League) mùa giải 2015/2016 (`competition_id: 2`, `season_id: 27`), gồm **380 trận đấu** (760 tệp JSON, 1.313.773 sự kiện thô), **45.365** pha kiểm soát bóng sạch và **45.047** đồ thị PyG sau cắt hậu-sút.
+  - **Tập kiểm thử chéo giải (External Target Domain):** La Liga mùa giải 2015/2016 (`competition_id: 11`, `season_id: 27`), gồm **380 trận đấu** (760 tệp JSON, 1.295.354 sự kiện thô), **46.720** pha kiểm soát bóng sạch và **46.480** đồ thị PyG.
+- Chi tiết kiến trúc dữ liệu xem [`docs/Nguon_du_lieu_XAI_Football.md`](Nguon_du_lieu_XAI_Football.md).
 
-### 1.2. Công cụ lấy dữ liệu
-- Thư viện `statsbombpy` (Python) hoặc gọi trực tiếp REST/JSON từ repo GitHub `statsbomb/open-data`.
-- Ba loại endpoint cần lấy:
-  1. `competitions` — danh sách giải đấu, mùa giải có sẵn.
-  2. `matches` — danh sách trận đấu theo `competition_id` + `season_id`.
-  3. `events` — toàn bộ sự kiện trong từng trận (theo `match_id`), bao gồm pass, shot, carry, dribble, duel...
-- Lấy kèm `lineups` (đội hình, vị trí xuất phát) để bổ sung node feature (vị trí thi đấu của cầu thủ).
+### 1.2. Công cụ lấy dữ liệu và kiểm soát phiên bản
+- Dùng `scripts/00_audit_data.py` kiểm kê danh sách trận đấu và `scripts/01_download_data.py` (gọi module `src/xai_football/data/collect.py`, hỗ trợ `--workers` và retry/backoff) để tải 3 thành phần: `matches`, `events` và `lineups`.
+- Mọi tệp JSON gốc được lưu nguyên bản theo cấu trúc `data/raw/{competition_id}/{season_id}/{match_id}.json` và `{match_id}.lineups.json`.
 
-### 1.3. Phạm vi trích xuất
-- Chỉ giữ lại các loại event cần thiết cho việc dựng possession graph: `Pass`, `Shot`, `Carry`, `Dribble`, `Ball Receipt`, `Dispossessed`.
-- Loại bỏ ngay từ bước này các trận thiếu dữ liệu (không có tọa độ, thiếu event 360 nếu dùng, hoặc log lỗi từ nhà cung cấp).
-
-### 1.4. Lưu trữ dữ liệu thô
-- Lưu nguyên JSON gốc theo cấu trúc `raw/{competition_id}/{season_id}/{match_id}.json` để đảm bảo có thể truy vết lại (reproducibility) và không phải gọi lại API nhiều lần.
-- Ghi log số lượng trận, số event mỗi trận, tỉ lệ trận bị loại — phục vụ phần mô tả dataset trong báo cáo/paper.
+### 1.3. Kiểm soát toàn vẹn và Checksum Manifest
+- Sau khi tải, pipeline xuất `results/tables/<run_name>/dataset_inventory.csv`, `collection_report.csv` và manifest mã băm SHA-256 thống nhất tại `results/metadata/official/data_provenance_manifest.json` (khóa `statsbombpy_version`, snapshot timestamps, SHA-256 toàn bộ 760 tệp JSON thô mỗi giải, các tệp `.parquet` trung gian, `graphs.pt` và `splits/*.csv`).
+- Toàn bộ chuỗi mã băm được liên kết trực tiếp vào manifest huấn luyện/đánh giá (`experiment_manifest.json`, `run_manifest.json`, `pipeline_audit.json`).
 
 ---
 
-## 2. Tiền xử lý dữ liệu (Data Preprocessing)
+## 2. Tiền xử lý dữ liệu và Gán nhãn (Preprocessing & Labeling)
 
-### 2.1. Trích xuất possession sequences
-- Dùng trường `possession` có sẵn trong StatsBomb event data để nhóm các event thuộc cùng một pha kiểm soát bóng của một đội.
-- Với mỗi possession, chỉ giữ lại chuỗi các event `Pass` thành công liên tiếp (loại các event không liên quan trực tiếp đến mạng chuyền như duel, pressure...).
+### 2.1. Chuẩn hóa và trích xuất possession sequences
+- Chuẩn hóa JSON thô thành bảng phẳng `data/interim/<run_name>/events.parquet` (`src/xai_football/data/canonicalize.py`), giữ toàn bộ sự kiện để suy ra vai trò cầu thủ và thống kê tham chiếu.
+- Dùng trường `possession` có sẵn trong StatsBomb để nhóm chuỗi sự kiện (`src/xai_football/data/possession.py`), chỉ giữ các đường chuyền **thành công** (`pass.outcome` rỗng hoặc `'Complete'`) và cú sút (`Shot`) của chính đội kiểm soát bóng (`team.id == possession_team.id`). Các hành động không cấu thành cạnh chuyền như `Carry`, `Dribble`, đường chuyền lỗi và sự kiện của đối phương không đưa vào cạnh đồ thị.
 
 ### 2.2. Làm sạch dữ liệu
-- Loại possession quá ngắn (ví dụ < 2 đường chuyền) vì không đủ để tạo đồ thị có ý nghĩa.
-- Loại các possession xảy ra trong hiệp phụ/luân lưu (nếu có) để tránh lệch phân phối so với thi đấu chính thức.
-- Xử lý các trường hợp thiếu tọa độ (x, y) hoặc timestamp lỗi — loại bỏ event lỗi, không suy diễn (impute) tọa độ để tránh đưa nhiễu vào đồ thị.
+- Chỉ giữ hai hiệp đấu chính (`period` 1 và 2; loại hiệp phụ/luân lưu).
+- Loại bỏ sự kiện thiếu tọa độ hoặc thiếu `recipient_id` (`impute_coordinates: false`, không suy diễn tọa độ để tránh đưa nhiễu vào đồ thị).
+- Loại bỏ possession có ít hơn **2 đường chuyền thành công** (`min_passes_per_possession: 2`), đảm bảo mỗi đồ thị có tối thiểu cấu trúc quan hệ đa cạnh/đa nút.
 
-### 2.3. Gán nhãn (labeling)
-- Nhãn nhị phân cho mỗi possession: `1` nếu possession kết thúc bằng — hoặc trong một cửa sổ thời gian ngắn sau đường chuyền cuối dẫn đến — một `Shot`; `0` nếu ngược lại.
-- Cần quyết định rõ và ghi lại trong báo cáo: nhãn tính theo **toàn bộ possession** hay theo **từng đường chuyền** (dẫn đến sút trong N giây tiếp theo, tương tự cách tiếp cận của các mô hình xThreat). Đây là quyết định ảnh hưởng trực tiếp đến cách xây dựng đồ thị ở bước 3, nên cần chốt trước khi code.
-- Kiểm tra và báo cáo tỉ lệ mất cân bằng lớp (class imbalance) — thường possession dẫn đến sút là thiểu số — để chọn chiến lược xử lý phù hợp (class weight, focal loss, oversampling...).
+### 2.3. Gán nhãn (Labeling — Đã chốt theo Quyết định 0001)
+- **Quy tắc chính thức:** Phân loại nhị phân cấp độ đồ thị (`mode: "possession_level"`, `target: "shot"`): nhãn `1` nếu possession chứa ít nhất một cú sút của đội kiểm soát bóng (`has_shot = 1`); `0` nếu ngược lại.
+- **Chống rò rỉ hậu-sút (`truncate_at_first_shot: true`):** Ở Bước 3, mọi đường chuyền xảy ra tại hoặc sau cú sút đầu tiên bị cắt bỏ; possession còn $< 2$ đường chuyền trước cú sút đầu bị loại.
+- **Kết quả thực nghiệm và cơ sở lựa chọn (`shot` vs `goal`):** Trên EPL 2015/16, `has_shot` cho tỉ lệ lớp dương **14,26%** (`6.471/45.365` sau Bước 2) và **13,66%** (`6.153/45.047` đồ thị sau cắt hậu-sút Bước 3), cân đối hơn hẳn `goal` (**1,45%**, `654` đồ thị) hay `shot_xg >= 0.15` (**2,39%**). Chi tiết phân tích tác động xem [`docs/decisions/0001-quy-tac-gan-nhan.md`](decisions/0001-quy-tac-gan-nhan.md).
 
-### 2.4. Chuẩn hóa không gian sân
-- Chuẩn hóa tọa độ về hệ quy chiếu thống nhất (chuẩn StatsBomb: sân 120×80), đảm bảo mọi trận đều tấn công theo cùng một hướng (lật tọa độ nếu cần) để mô hình học đúng ngữ nghĩa không gian (gần khung thành đối phương).
-
-### 2.5. Đầu ra của bước 2
-- Một tập các possession đã làm sạch, mỗi possession gồm: danh sách cầu thủ tham gia, chuỗi đường chuyền theo thứ tự thời gian, tọa độ, loại chuyền, và nhãn outcome.
+### 2.4. Kiểm định hướng sân và đầu ra Bước 2
+- StatsBomb Open Data đã chuẩn hóa sẵn tọa độ sân `120 × 80` theo hướng tấn công về khung thành `x = 120` (`force_flip_misoriented: false`). Hàm `attack_direction_diagnostic()` kiểm chứng tọa độ nhận bóng trung bình của nhóm có sút luôn tiến gần khung thành hơn rõ rệt so với nhóm không sút.
+- Đầu ra Bước 2 được ghi xuống `data/interim/<run_name>/{events,possessions,possession_events}.parquet` kèm 16 phép kiểm tra `sanity_checks.csv` và bảng tác động `preprocessing_impact_summary.csv`.
 
 ---
 
 ## 3. Xây dựng đồ thị chuyền bóng (Graph Construction)
 
-### 3.1. Định nghĩa đỉnh (node)
-- Mỗi đỉnh là một cầu thủ **tham gia possession đó** (không phải toàn bộ 11 cầu thủ, để đồ thị không quá thưa).
-- Node feature đề xuất:
-  - Vị trí thi đấu (role: DF/MF/FW, hoặc chi tiết hơn theo `position` của StatsBomb).
-  - Vị trí trung bình trên sân trong possession (x, y trung bình).
-  - Số lần chạm bóng trong possession.
-  - (Tuỳ chọn) chỉ số phong độ/thống kê mùa giải nếu muốn làm giàu đặc trưng.
+### 3.1. Định nghĩa đỉnh (node) — 8 đặc trưng
+- Mỗi đỉnh là một cầu thủ **tham gia possession đó** (chuyền hoặc nhận ít nhất 1 đường chuyền thành công; không đưa `player_id` vào đặc trưng số).
+- 8 chiều đặc trưng (`configs/graph.yaml`, `feature_names.json`):
+  1. Vai trò chiến thuật one-hot 4 chiều: `is_gk`, `is_df`, `is_mf`, `is_fw` (chế độ chính thức dùng `match_dominant_role` cho phân tích hồi cứu; độ nhạy `starting_roles` đổi 2.110/220.591 nút = `0,96%` và không đổi AUC-PR đáng kể, $p_{\text{Holm}} = 0,299$).
+  2. Tọa độ trung bình các lần chạm bóng đã kẹp về sân chuẩn $120 \times 80$ và chuẩn hóa $[0, 1]$: `mean_x_norm`, `mean_y_norm`.
+  3. Mức độ tham gia: `passes_made_norm`, `passes_received_norm`.
 
-### 3.2. Định nghĩa cạnh (edge)
-- Mỗi cạnh có hướng biểu diễn một đường chuyền thành công từ cầu thủ A → cầu thủ B.
-- Edge feature đề xuất:
-  - Tọa độ điểm chuyền đi và điểm nhận bóng (x1, y1, x2, y2).
-  - Khoảng cách và góc chuyền.
-  - Loại đường chuyền (ground pass, high pass, through ball...).
-  - Thời điểm chuyền (thời gian trong possession, dùng để giữ thứ tự chuỗi nếu cần mô hình hóa yếu tố thời gian).
-  - Trọng số cạnh nếu có nhiều hơn một đường chuyền giữa cùng cặp cầu thủ trong possession (gộp hoặc giữ multi-edge tuỳ kiến trúc).
+### 3.2. Định nghĩa cạnh (edge) — 12 đặc trưng (`keep_multi_edge`)
+- Mỗi cạnh có hướng biểu diễn một đường chuyền thành công từ người chuyền → người nhận, sắp theo thứ tự thời gian; giữ **đa cạnh có hướng** (`keep_multi_edge: true`, tùy chọn `coalesce_weighted` gộp đa cạnh cùng cặp $(u, v)$ giúp giảm 6,37% số cạnh từ 255.882 xuống 239.594 nhưng không cải thiện hiệu năng).
+- 12 chiều đặc trưng cạnh: tọa độ đầu/cuối chuẩn hóa (`start_x_norm`, `start_y_norm`, `end_x_norm`, `end_y_norm`), độ dài (`length_norm`), hướng góc (`angle_sin`, `angle_cos`), độ cao chuyền one-hot (`height_ground`, `height_low`, `height_high`), tiến trình thời gian (`pass_order_norm`, `elapsed_minutes_norm`).
 
-### 3.3. Thuộc tính đồ thị
-- Đồ thị có hướng (directed), có trọng số/đặc trưng cạnh, một nhãn duy nhất ở mức đồ thị (graph-level label) = outcome của possession.
-- Optional: thêm 1 node ảo đại diện khung thành đối phương (goal node), giúp mô hình học trực tiếp mối quan hệ "gần khung thành" — cách tiếp cận này đã được dùng trong các nghiên cứu liên quan (ví dụ TacticAI dùng node đại diện cho khung thành trong đồ thị tình huống phạt góc).
-
-### 3.4. Định dạng lưu trữ
-- Chuyển từng possession thành một đối tượng `torch_geometric.data.Data` (nếu dùng PyTorch Geometric) gồm `x` (node features), `edge_index`, `edge_attr`, `y` (nhãn).
-- Lưu toàn bộ tập đồ thị dưới dạng danh sách `Data` object (`.pt`) theo từng giải/mùa để tiện load lại khi huấn luyện, tránh phải dựng lại đồ thị mỗi lần chạy.
+### 3.3. Cắt hậu-sút, kiểm tra toàn vẹn & kết quả kiểm chứng cấu trúc đồ thị
+- Mọi đường chuyền sau cú sút đầu tiên đều bị cắt (`truncate_at_first_shot: true`), sau đó giữ các đồ thị còn $\ge 2$ cạnh: tập EPL chính thức thu được **45.047 đồ thị** (`6.153` dương = `13,66%`), `graph_checks.csv` đạt **9/9 PASS**, và `results/tables/official/graph_size_distribution.csv` được xuất trực tiếp từ `graph_index.parquet` sau cắt (trong đó **25.828/45.047 = 57,34%** có $\ge 4$ cạnh; trên tập Test là `3.860/6.646`).
+- **Kiểm chứng cấu trúc đồ thị & độ nhạy (`scripts/06e_graph_ablation.py`, 5 seeds, paired cluster bootstrap 10.000 lần trên 57 trận Test):**
+  - **Cấu trúc đồ thị vs túi đặc trưng:** `mpnn_full` đạt Test AUC-PR **0,5991 ± 0,0069**; vô hiệu hóa 12 edge features (`mpnn_no_edge_attr`) giảm còn **0,5311** ($\Delta = -0,0681$, $p_{\text{Holm}} = 0,0042$), bỏ message passing (`mpnn_no_message_passing`) còn **0,5240** ($\Delta = -0,0751$, $p_{\text{Holm}} = 0,0042$), và xáo trộn cặp nối `edge_index` (`mpnn_shuffled_edges`) còn **0,5629** ($\Delta = -0,0362$, $p_{\text{Holm}} = 0,0042$). `gatv2_with_edge_attr` đạt **0,3956** ($p_{\text{Holm}} = 0,0042$), còn `mpnn_coalesce_weighted` đạt **0,5969** ($p_{\text{Holm}} = 0,5631$, không khác biệt có ý nghĩa).
+  - **Độ nhạy xây dựng đồ thị:** `starting_roles` (**0,6047**), `min_edges_ge_3` (`5.007` đồ thị Test, **0,6059**), `min_edges_ge_4` (`3.860` đồ thị Test, **0,6047**), và `open_play_only` (`3.090` đồ thị Test, **0,6001**) đều cho hiệu năng ổn định.
+- Đầu ra chính thức: `data/processed/<run_name>/{graphs.pt,graph_index.parquet,feature_names.json}`, `results/tables/<run_name>/{graph_checks,graph_build_report,graph_size_distribution,graph_ablation_comparison,graph_ablation_significance,graph_sensitivity_comparison}.csv`, và `results/metadata/<run_name>/graph_ablation_manifest.json`.
 
 ---
 
-## 4. Chia tập dữ liệu (Train / Validation / Test Split)
+## 4. Chia tập dữ liệu (Data Splitting — Hai giao thức chuẩn hóa theo trận đấu)
 
-- **Chia theo trận đấu** (match-level split), không chia ngẫu nhiên theo từng possession — vì các possession trong cùng một trận có tương quan (cùng đội hình, cùng chiến thuật), chia theo possession sẽ gây rò rỉ dữ liệu (data leakage) giữa train và test.
-- Tỉ lệ đề xuất: 70% trận cho train, 15% cho validation, 15% cho test.
-- Dùng **stratified split** theo tỉ lệ nhãn dương (possession dẫn đến sút) ở cấp độ trận, để tránh một tập bị lệch hẳn về một loại kết quả.
-- Ghi rõ danh sách `match_id` thuộc từng tập và cố định (fix seed) để đảm bảo có thể tái lập kết quả giữa các lần chạy và giữa các backbone khi đối sánh (điều kiện bắt buộc cho phần baseline ở mục 1.3 báo cáo trước).
-
----
-
-## 5. Xây dựng mô hình dự đoán (Bài toán 1 – GNN Prediction Model)
-
-### 5.1. Kiến trúc chính
-- **GCN** (Graph Convolutional Network) và **MPNN** (Message Passing Neural Network) — hai backbone chính đã đề xuất trong báo cáo tiến độ.
-
-### 5.2. Backbone đối sánh (Tầng 2 – baseline)
-- **GAT/GATv2** (Graph Attention Network) và **GraphSAGE**, huấn luyện trên cùng dữ liệu, cùng cấu hình chia tập, để đối sánh công bằng.
-
-### 5.3. Kiến trúc chi tiết đề xuất
-- 2–3 lớp message-passing (tăng số lớp có thể gây over-smoothing với đồ thị possession vốn nhỏ, nên không cần quá sâu).
-- Sau các lớp GNN, dùng **readout/pooling** (mean pooling hoặc attention pooling) để tổng hợp biểu diễn từng node thành một vector đại diện cho toàn đồ thị (possession).
-- Vector này đi qua MLP + sigmoid để cho ra xác suất possession dẫn đến sút/bàn thắng.
-
-### 5.4. Hàm mất mát (loss function)
-- Weighted Binary Cross-Entropy hoặc Focal Loss để xử lý mất cân bằng lớp đã xác định ở bước 2.3.
-
-### 5.5. Huấn luyện
-- Optimizer: Adam/AdamW, learning rate scheduler (ví dụ giảm dần khi validation loss không cải thiện).
-- Early stopping theo AUC-PR trên tập validation (ưu tiên AUC-PR hơn accuracy vì dữ liệu mất cân bằng, như đã thống nhất ở mục độ đo).
-- Cố định seed và log đầy đủ (loss, metrics theo epoch) để phục vụ so sánh giữa các backbone.
-
-### 5.6. Tinh chỉnh siêu tham số (hyperparameter tuning)
-- Grid search hoặc random search trên: số lớp GNN, kích thước hidden dimension, dropout, learning rate — thực hiện trên tập validation, không đụng vào tập test.
+- **Nguyên tắc bất biến (chia theo trận đấu):** Mọi phân chia bắt buộc thực hiện theo `match_id`, tuyệt đối không chia ngẫu nhiên theo possession — vì các possession trong cùng trận chia sẻ đội hình, đối thủ và chiến thuật.
+- **Giao thức 1 — Dự đoán (RQ1) & Giải thích cục bộ (RQ2) (`scripts/05_make_splits.py`, `configs/split.yaml`):**
+  - Chia phân tầng theo tỉ lệ `positive_label_rate` ở cấp trận (`seed=42`): **Train 266 trận (70%) / Val 57 trận (15%) / Test 57 trận (15%)**, tương ứng `31.644 / 6.757 / 6.646` đồ thị (EPL 2015/16).
+  - Tập Test (`6.646` đồ thị, trong đó `3.860` đồ thị thỏa $E \ge 4$) giữ nguyên vẹn chỉ dùng cho đánh giá cuối cùng.
+- **Giao thức 2 — Đánh giá cấp cầu thủ Hybrid Centrality (RQ3) (`scripts/make_advanced_splits.py`):**
+  - Chia 380 trận thành hai nửa rời nhau theo trận (`seed=42`, phân tầng quantile theo tỉ lệ sút): **Set A (190 trận)** và **Set B (190 trận)** (`data/splits/hybrid_AB_split.json`). Cả 20 câu lạc bộ xuất hiện trong hai nửa (Set A: `12..25` trận/CLB; Set B: `13..26` trận/CLB; giao chéo với `Train/Val/Test` lần lượt là `118/36/36` và `148/21/21` — xem `results/tables/official/split_protocols_overview.csv`).
+  - **Tách biệt huấn luyện và tham số:** Tập Set A được chia tiếp 5-fold cross-fitting nội bộ (`data/splits/set_a_crossfit_5fold.json`) + mô hình `full_set_a` (`models/crossfit_set_a/`). Toàn bộ quá trình huấn luyện PGExplainer, ước lượng $xT$, đóng băng $\mu_{\text{global}}$, tìm $\alpha^*$ và khớp OLS đều chỉ dùng **Set A**. Tập Set B hoàn toàn độc lập để đánh giá mù out-of-sample ở cấp trận (`results/paper/leakage_audit_report.json` xác nhận `6/6` explainers `PASS`). Do cùng một mùa giải, `90,76%` cầu thủ đủ điều kiện ở Set B (`285/314`) cũng thi đấu ở Set A — nên giao thức là *out-of-sample theo trận đấu*, không phải theo danh tính cầu thủ.
 
 ---
 
-## 6. Đánh giá mô hình dự đoán (Evaluation – Bài toán 1)
+## 5. Huấn luyện mô hình dự đoán (Bài toán 1 — `scripts/06_train.py`, `06_train_baselines.py`, `06f_training_audit_and_calibration.py`)
 
-- Áp dụng bộ độ đo đã thống nhất: **Accuracy, Precision, Recall, F1-score, AUC-ROC, AUC-PR, Brier score (calibration)**.
-- Đối sánh theo đúng chiến lược 3 tầng đã xác định:
-  - Tầng 2: GCN/MPNN vs GAT/GATv2 vs GraphSAGE (cùng pipeline, khác backbone).
-  - Tầng 3(a): so với baseline phi đồ thị (Logistic Regression, Random Forest, ANN trên đặc trưng passing-path).
-- Chọn mô hình có hiệu năng tốt nhất trên tập validation (không phải test) làm mô hình chính thức để đưa sang bước XAI — tránh việc "nhìn" kết quả test trước khi hoàn tất lựa chọn mô hình.
-- Chỉ đánh giá lần cuối trên tập test sau khi đã chốt mô hình và siêu tham số.
+### 5.1. Kiến trúc GNN (Tầng 2)
+- **MPNN** (backbone đề xuất: 3 lớp, truyền thông điệp điều kiện hóa theo 12 đặc trưng cạnh `edge_attr`, hidden dim `64`, dropout `0.3`, `mean` pooling, head 2 lớp `[64 -> 32 -> 1]`).
+- **GCN, GraphSAGE, GATv2** (backbone đối sánh: 2 lớp, cùng hidden dim `64`, dropout `0.3`, `mean` pooling, không dùng `edge_attr`; bổ sung ablation `gatv2_with_edge_attr` trong `06e_graph_ablation.py` đạt AUC-PR `0.3956` để cô lập vai trò kiến trúc MPNN).
 
----
+### 5.2. Baseline phi đồ thị (Tầng 3a — `configs/model/baseline_tabular.yaml`)
+- **Logistic Regression** (`class_weight="balanced"`, `max_iter=1000`, `LBFGS`), **Random Forest** (`500` cây, `class_weight="balanced"`), và **ANN/MLP** (`[64, 32]`, `StandardScaler` fit trên Train) huấn luyện trên 10 đặc trưng thống kê passing-path (`n_passes`, `n_players_involved`, `sequence_length`, `mean_pass_distance`, `mean_pass_angle`, `duration`, `start_x/y`, `final_x/y`).
+- **Kiểm định công bằng giao thức huấn luyện (`06f_training_audit_and_calibration.py`):** Bản sklearn chính thức (`MLPClassifier` dùng early stop nội bộ 10% theo accuracy, loss unweighted) được đối chứng với PyTorch MLP `[64, 32]` khớp hoàn toàn giao thức `configs/train.yaml` (`AdamW lr=1e-3`, `batch_size=64`, `ReduceLROnPlateau`, dừng sớm theo `val_auc_pr` trên 57 trận Validation, cả unweighted BCE lẫn `weighted_bce` `pos_weight ≈ 6.31`). Kết quả qua 5 seed đều tương đương về xếp hạng AUC-PR ($0.6151$ / $0.6155$ so với $0.6117$, $p_{\text{Holm}} = 1.000$; xem `results/tables/official/training_fairness_audit.csv`).
 
-## 7. Áp dụng XAI (Bài toán 2 – Explainability)
-
-### 7.1. Phương pháp
-- **GNNExplainer**: học một mask riêng cho từng possession (instance-level), xác định tập cạnh (đường chuyền) và node (cầu thủ) quan trọng nhất đối với dự đoán của mô hình cho possession đó.
-- **PGExplainer**: học một mạng giải thích chung (parameterized) trên toàn bộ tập possession, cho phép giải thích nhanh hơn và có tính khái quát (generalizable) hơn khi áp dụng cho possession mới.
-- Nhóm dùng cả hai để vừa có giải thích chi tiết theo từng possession (GNNExplainer), vừa có giải thích tổng quát theo mẫu hình chung của mô hình (PGExplainer), đồng thời đối sánh hai phương pháp với nhau (Tầng 3(b) baseline).
-
-### 7.2. Đầu ra của bước XAI
-- Với mỗi possession, thu được một **subgraph quan trọng**: tập con cạnh (đường chuyền) có trọng số importance cao nhất, kèm điểm importance cho từng cầu thủ tham gia (tổng hợp từ trọng số các cạnh liên quan đến cầu thủ đó).
-
-### 7.3. Trực quan hóa
-- Vẽ lại possession gốc trên sân, tô đậm các đường chuyền/cầu thủ thuộc subgraph quan trọng — phục vụ minh họa trực quan trong báo cáo và kiểm tra định tính (sanity check) xem subgraph có hợp lý về mặt bóng đá hay không.
+### 5.3. Cấu hình huấn luyện & lựa chọn checkpoint (`configs/train.yaml`)
+- **5 seed cố định trên cùng chia tập `266/57/57`:** `[42, 123, 456, 789, 1024]`.
+- **Hàm mất mát & tối ưu:** `BCEWithLogitsLoss(pos_weight = n_neg / n_pos ≈ 6.31)` tính duy nhất trên tập Train, `AdamW(lr=0.001, weight_decay=0.0001)`, batch `64`, tối đa `200` epoch (thực nghiệm ablation `06e_graph_ablation.py` chạy tối đa `50` epoch cho kết quả `0.5991 ± 0.0069` vs `0.5945 ± 0.0139`), `ReduceLROnPlateau(patience=10, factor=0.5)` và `EarlyStopping(patience=20)` theo `val_auc_pr`.
 
 ---
 
-## 8. Đánh giá chất lượng XAI
+## 6. Đánh giá mô hình dự đoán & Calibration hậu kiểm (Evaluation — `scripts/07_evaluate.py`, `06f_training_audit_and_calibration.py`)
 
-- **Fidelity+/Fidelity−**: đo mức thay đổi của xác suất dự đoán khi chỉ giữ lại (hoặc chỉ loại bỏ) subgraph được xác định là quan trọng.
-- **Sparsity**: subgraph giải thích càng gọn (ít cạnh/node) mà vẫn giữ fidelity cao thì càng tốt.
-- **Stability/Robustness**: chạy lại XAI nhiều lần hoặc thêm nhiễu nhẹ vào input, kiểm tra subgraph quan trọng có ổn định không.
-- **ROAR / Insertion-Deletion curve**: xóa hoặc thêm dần các cạnh theo thứ tự importance, quan sát đường cong suy giảm/tăng hiệu năng dự đoán để đánh giá gián tiếp chất lượng giải thích.
-- So sánh GNNExplainer vs PGExplainer trên chính bộ độ đo này để chọn phương pháp (hoặc kết hợp cả hai) đưa vào bước tính Hybrid Centrality.
+- **Bộ độ đo:** **AUC-PR** (chỉ số chính dưới mất cân bằng lớp 13,66%), **AUC-ROC**, **Precision / Recall / F1** (ngưỡng tối ưu F1 chọn duy nhất trên Validation), **Brier Score**, **ECE / MCE**, và phân rã Murphy (`Brier = REL - RES + UNC`).
+- **Kiểm định thống kê có cụm trận:** Paired cluster bootstrap theo `match_id` ($10.000$ vòng lấy mẫu lại 57 trận Test, trung bình hóa qua 5 seed trong mỗi mẫu) kèm hiệu chỉnh đa kiểm định **Holm–Bonferroni** (`results/tables/official/significance_tests.csv`). MPNN (`0.5945 ± 0.0139`) dẫn đầu nhóm GNN có ý nghĩa ($p_{\text{Holm}} = 0.0042$ so với GraphSAGE `0.5159`, GATv2 `0.4600`, GCN `0.4526`), trong khi chênh lệch với Random Forest (`0.6198`) và ANN (`0.6117`) sau hiệu chỉnh Holm chưa đạt mức $\alpha = 0.05$ ($p_{\text{Holm}} = 0.0588$ và $0.0528$).
+- **Calibration hậu kiểm (fit trên Validation → đánh giá trên Test):** `weighted_bce` làm sai lệch độ tin cậy thô (Brier `0.1264–0.1688` ở GNN; PyTorch MLP tăng từ `0.0783` lên `0.1385`, ECE `0.0113 → 0.1966`), và **Temperature Scaling** không khắc phục được phần lệch intercept $\approx \log(\text{pos\_weight})$. **Platt Scaling** fit trên logits Validation đưa toàn bộ xác suất về thang hiệu chuẩn thực (PyTorch weighted MLP: Brier `0.1385 → 0.0780`, ECE `0.0092`; 4 GNN chính thức: Brier `0.1264–0.1688 → 0.0814–0.0950`, ECE `0.0108–0.0193`; 3 biến thể `mpnn_{max,attn,lastedge}`: Brier `0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`) mà giữ nguyên 100% AUC-PR (`results/tables/official/calibration_comparison.csv`).
+- Chọn mô hình tốt nhất trên Validation (`MPNN`) để chuyển sang Bước 7 (Readout & XAI) mà không dùng tập Test trong quá trình chọn kiến trúc.
+
+---
+
+## 7. Áp dụng XAI (Bài toán 2 – Explainability, `scripts/08_explain.py`, `17_xai_reliability_and_benchmark.py`)
+
+### 7.1. Chọn mô hình XAI & Phân tầng Validation / Test
+- Chọn **MPNN** làm kiến trúc GNN giải thích dựa hoàn toàn trên kết quả **Validation** (`auc_pr = 0,5828 ± 0,0031`, `auc_roc = 0,8767 ± 0,0056`, `brier = 0,1199 ± 0,0069`, dẫn đầu nhóm GNN; trong 5 checkpoint `models/paper_mpnn_5seed/{42,123,456,789,1024}/best_model.pt` đã đồng bộ sang `experiments/official/mpnn/`, `seed = 456` đạt `val_auc_pr = 0,5866` làm checkpoint tham chiếu `official_test`). Không dùng kết quả Test để chọn mô hình.
+- **Validation Dev (`--modules V`):** Kiểm định và khóa cấu hình explainer trên 200 đồ thị Validation (`PGExplainer` fit thuần trên 500 đồ thị Train phân tầng) trước khi đánh giá Test.
+- **Official Test (`--modules M5`):** Giải thích đồng bộ 1.222 đồ thị Test EPL (611 dương, 611 âm, $E \ge 4$, phủ trọn 57 trận Test) trên **toàn bộ 5 checkpoint MPNN chính thức**.
+
+### 7.2. Sáu phương pháp giải thích đồng bộ (`configs/xai.yaml`)
+- **Học được / Gradient:**
+  1. **GNNExplainer**: tối ưu mặt nạ cạnh mềm theo từng possession (`phenomenon`, `target=1`, 50 epochs, `lr=0,02`).
+  2. **PGExplainer**: mạng MLP tham số hóa sinh mặt nạ cạnh, huấn luyện 30 epochs trên 500 đồ thị Train phân tầng (`lr=0,003`) cho từng checkpoint MPNN.
+  3. **Edge-Gradient**: baseline tất định phụ thuộc mô hình dựa trên chuẩn $L_2$ của gradient logit theo `edge_attr`.
+- **Heuristic & Baseline đối chứng:**
+  4. **Progressive-Pass**: heuristic bóng đá dựa trên độ tiến bóng dọc sân (`end_x - start_x`).
+  5. **Last-Edge**: heuristic gán trọng số 1,0 cho đường chuyền cuối cùng.
+  6. **Random Baseline**: mặt nạ ngẫu nhiên phân bố đều (trung bình 5 lần chạy) làm mốc chuẩn cho Gate D17.
+- Baseline phi đồ thị bổ trợ: **SHAP TreeExplainer** từ `models.joblib` Random Forest (`seed = 456`) đánh giá trên đúng 1.222 đồ thị Test (`shap_feature_importance.csv`).
+
+### 7.3. Đầu ra & Trực quan hóa
+- Mỗi possession xuất subgraph top-$k$ (`k = max(1, round(0,3 * E))`), đường cong `sparsity_fidelity_curves.csv`, bảng gán điểm cầu thủ, và `xai_run_manifest.json` khóa SHA-256 checkpoint & commit Git.
+
+---
+
+## 8. Đánh giá chất lượng & Độ tin cậy XAI (`scripts/09_evaluate_xai.py`, `17_xai_reliability_and_benchmark.py`)
+
+- **Faithfulness & Cổng Gate D17:** Đo `Fidelity+`, `Fidelity−`, `ΔFidelity`, `Sparsity`, `Deletion AUC`, `Insertion AUC`; kiểm định vượt chuẩn **Gate D17** bằng Paired Clustered Bootstrap 1.000 lần theo `match_id` đối chứng với `Random`.
+- **Kiểm soát suy biến mask:** Theo dõi tường minh `zero_mask_fraction` ($\max w_e \le 10^{-8}$) và `mean_max_mask` để phát hiện hiện tượng bão hòa mặt nạ của `PGExplainer`.
+- **Adebayo Parameter Randomization:** So sánh mask và `ΔFidelity` giữa mô hình đã huấn luyện và mô hình khởi tạo ngẫu nhiên trọng số đồng bộ trên **toàn bộ 1.222 đồ thị × 5 checkpoints**.
+- **Stability & Cross-seed Consistency:** Độ ổn định qua seed explainer (`tier1_determinism`), seed huấn luyện PG (`tier2`), Benchmark chi phí CPU, và độ đồng nhất mask qua 5 MPNN checkpoints đồng bộ trên **đủ 1.222 đồ thị Test**.
+- **Multi-Perturbation Robustness (`--modules P`):** Đánh giá 5 chế độ nhiễu (`node_gaussian_noise`, `pass_coord_perturbation`, `edge_attr_gaussian_noise`, `edge_removal`, `structure_rewiring`) đồng bộ trên **đủ 1.222 đồ thị** (3 lần lặp ở checkpoint `seed = 456` và 2 lần lặp qua cả 5 MPNN checkpoints).
+- **Chuyển giao XAI ngoài giải (La Liga RQ2, `scripts/14_evaluate_cross_league_laliga.py`):** Chạy đủ 6 explainers (`PGExplainer` fit thuần trên 500 đồ thị Train EPL, zero leakage) + Adebayo + Robustness 5 nhiễu qua **5 MPNN checkpoints trên đồng bộ 1.200 đồ thị La Liga 2015/16**.
 
 ---
 

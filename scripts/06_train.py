@@ -31,6 +31,7 @@ import torch  # noqa: E402
 import yaml  # noqa: E402
 from torch_geometric.loader import DataLoader  # noqa: E402
 
+from xai_football.data.collect import get_dataset_checksum_summary  # noqa: E402
 from xai_football.data.splits import load_match_splits  # noqa: E402
 from xai_football.graphs.dataset import load_graphs  # noqa: E402
 from xai_football.modeling.gnn import build_gnn_model  # noqa: E402
@@ -71,6 +72,7 @@ def train_single_run(
     batch_size: int | None = None,
     smoke_test: bool = False,
     git_info: dict[str, Any] | None = None,
+    dataset_provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Huấn luyện một run độc lập với seed xác định và lưu đầy đủ artifact."""
     seed_everything(seed)
@@ -139,6 +141,7 @@ def train_single_run(
         "edge_in_dim": int(edge_in_dim),
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "git": git_info or {},
+        "dataset_provenance": dataset_provenance or {},
         "config_hashes": {
             "model_config": compute_dict_sha256(model_cfg),
             "train_config": compute_dict_sha256(train_cfg),
@@ -170,6 +173,7 @@ def train_single_run(
         output_dir=exp_dir,
         seed=seed,
         model_name=model_name,
+        dataset_provenance=dataset_provenance,
     )
 
     results = trainer.fit(epochs=actual_epochs)
@@ -285,6 +289,7 @@ def main() -> int:
         clean_stale_aggregates(base_exp_dir)
 
     git_info = get_git_info()
+    dataset_provenance = get_dataset_checksum_summary(run_name)
     all_val_rows: list[dict[str, Any]] = []
     all_test_rows: list[dict[str, Any]] = []
     failed_runs: list[dict[str, Any]] = []
@@ -310,6 +315,7 @@ def main() -> int:
                 batch_size=args.batch_size,
                 smoke_test=args.smoke_test,
                 git_info=git_info,
+                dataset_provenance=dataset_provenance,
             )
 
             if "val_metrics" in res:
@@ -387,6 +393,7 @@ def main() -> int:
         "smoke_test": args.smoke_test,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "git": git_info,
+        "dataset_provenance": dataset_provenance,
         "configured_seeds": seeds,
         "n_requested_seeds": len(seeds),
         "n_successful_runs": len(all_test_rows),

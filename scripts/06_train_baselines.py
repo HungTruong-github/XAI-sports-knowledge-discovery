@@ -28,8 +28,10 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import joblib  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from xai_football.data.collect import get_dataset_checksum_summary  # noqa: E402
 from xai_football.data.splits import load_match_splits  # noqa: E402
 from xai_football.graphs.dataset import load_graphs  # noqa: E402
 from xai_football.modeling.baselines import (  # noqa: E402
@@ -46,7 +48,11 @@ from xai_football.utils.paths import (  # noqa: E402
     get_tables_dir,
     resolve_project_path,
 )
-from xai_football.utils.provenance import compute_dict_sha256, get_git_info  # noqa: E402
+from xai_football.utils.provenance import (  # noqa: E402
+    compute_dict_sha256,
+    compute_file_sha256,
+    get_git_info,
+)
 from xai_football.utils.seed import seed_everything  # noqa: E402
 
 logger = get_logger("train_baselines")
@@ -143,6 +149,7 @@ def main() -> int:
     logger.info("Dữ liệu bảng: Train=%d, Val=%d, Test=%d", len(X_train), len(X_val), len(X_test))
 
     git_info = get_git_info()
+    dataset_provenance = get_dataset_checksum_summary(run_name)
     all_val_records: list[dict[str, Any]] = []
     all_test_records: list[dict[str, Any]] = []
 
@@ -195,9 +202,23 @@ def main() -> int:
         pd.DataFrame(seed_val_rows).to_csv(seed_dir / "validation_metrics.csv", index=False)
         pd.DataFrame(seed_test_rows).to_csv(seed_dir / "test_metrics.csv", index=False)
 
+        model_bundle_path = seed_dir / "models.joblib"
+        joblib.dump(
+            {
+                "models": results["models"],
+                "scaler": results["scaler"],
+                "features": list(X_all.columns),
+                "seed": seed,
+            },
+            model_bundle_path,
+            compress=("xz", 3),
+        )
+
         manifest_seed = {
             "model_type": "tabular_baselines",
             "models": list(results["models"].keys()),
+            "model_bundle": model_bundle_path.name,
+            "model_bundle_sha256": compute_file_sha256(model_bundle_path),
             "features": list(X_all.columns),
             "seed": seed,
             "threshold_strategy": args.threshold_strategy,
@@ -207,6 +228,7 @@ def main() -> int:
             "test_samples": len(X_test),
             "training_time_seconds": round(elapsed, 2),
             "git": git_info,
+            "dataset_provenance": dataset_provenance,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
         with open(seed_dir / "run_manifest.json", "w", encoding="utf-8") as f:
@@ -312,6 +334,7 @@ def main() -> int:
         "features": list(X_all.columns),
         "training_time_total_seconds": round(total_elapsed, 2),
         "git": git_info,
+        "dataset_provenance": dataset_provenance,
         "config_hash": compute_dict_sha256(baseline_cfg),
         "test_metrics_summary": summary_test_df.to_dict(orient="records"),
         "val_metrics_summary": summary_val_df.to_dict(orient="records"),

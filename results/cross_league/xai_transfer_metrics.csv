@@ -1,0 +1,7 @@
+﻿explainer,n_graphs,n_checkpoints,fidelity_plus_mean,fidelity_plus_seed_std,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_seed_std,fidelity_minus_std,delta_fidelity_mean,delta_fidelity_seed_std,sparsity_mean,deletion_auc_mean,insertion_auc_mean,zero_mask_fraction,mean_max_mask,gate_d17_delta_fid_diff,gate_d17_ci_95,gate_d17_pass_rate,gate_d17_status,cross_seed_mask_cosine,cross_seed_mask_spearman,cross_seed_mask_jaccard,adebayo_mask_cosine,adebayo_delta_fid_drop
+gnn_explainer,1200,5,0.0845,0.0161,0.1879,-0.0844,0.0733,0.2679,0.1689,0.0622,0.6942,0.4326,0.5438,0.0,1.0,0.1478,"[0.1190, 0.1756]",1.0,PASS,0.8731,0.7415,0.6774,0.8288,0.1705
+pg_explainer,1200,5,0.1696,0.0278,0.2725,-0.0708,0.0297,0.14,0.2404,0.0364,0.6942,0.4094,0.5349,0.5843,0.4157,0.2193,"[0.1918, 0.2468]",1.0,PASS,0.8323,0.8322,0.925,0.5752,0.2422
+edge_gradient,1200,5,0.1585,0.0384,0.2818,-0.0975,0.0401,0.1189,0.2561,0.0485,0.6942,0.4207,0.539,0.0,1.0,0.235,"[0.2082, 0.2631]",1.0,PASS,0.8718,0.6593,0.6788,0.5406,0.256
+progressive_pass,1200,5,0.0088,0.0262,0.1835,0.0059,0.0539,0.257,0.0029,0.028,0.6942,0.4955,0.4796,0.0,1.0,-0.0182,"[-0.0434, 0.0078]",0.0,FAIL,1.0,1.0,1.0,1.0,0.0045
+last_edge,1200,5,0.1964,0.0315,0.2838,-0.0787,0.0282,0.1339,0.275,0.0455,0.6942,0.4193,0.5384,0.0,1.0,0.2539,"[0.2256, 0.2823]",1.0,PASS,1.0,1.0,1.0,1.0,0.2761
+random,1200,5,0.0186,0.0156,0.1803,-0.0025,0.0664,0.2537,0.0211,0.0522,0.6942,0.4851,0.483,0.0,1.0,REF,N/A,,REF,1.0,1.0,1.0,,

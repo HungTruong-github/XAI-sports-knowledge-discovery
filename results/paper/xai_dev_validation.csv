@@ -1,0 +1,8 @@
+﻿explainer,role,config_spec,n_graphs,fidelity_plus_mean,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_std,delta_fidelity_mean,sparsity_mean,deletion_auc_mean,insertion_auc_mean,stability_mean,zero_mask_fraction,mean_max_mask,gate_d17_delta_fid_diff,gate_d17_ci_lo,gate_d17_ci_hi,gate_d17_status,val_gnn_leader,val_leader_auc_pr,val_ref_ckpt_seed,val_ref_auc_pr,n_pg_train_graphs
+gnn_explainer,locked_config,"epochs=50,lr=0.02,phenomenon",200,0.0983,0.2226,-0.052,0.2533,0.1503,0.7007,0.4018,0.5006,0.3416,0.0,1.0,0.1858,0.1142,0.2621,PASS,mpnn,0.5828,456,0.5866,500
+pg_explainer,locked_config,"epochs=30,lr=0.003,train=500",200,0.1749,0.2799,-0.0412,0.1196,0.216,0.7007,0.3942,0.4824,0.9967,0.6,0.4,0.2516,0.1892,0.3088,PASS,mpnn,0.5828,456,0.5866,500
+edge_gradient,locked_config,L2_grad_edge_attr,200,0.1536,0.2762,-0.0512,0.1152,0.2048,0.7007,0.3823,0.504,0.97,0.0,1.0,0.2403,0.1781,0.2993,PASS,mpnn,0.5828,456,0.5866,500
+progressive_pass,locked_config,end_x_minus_start_x,200,0.0039,0.1558,0.0688,0.2785,-0.0649,0.7007,0.4604,0.4303,,0.0,1.0,-0.0294,-0.0778,0.0235,FAIL,mpnn,0.5828,456,0.5866,500
+last_edge,locked_config,last_pass_indicator,200,0.1876,0.2906,-0.0583,0.1143,0.2459,0.7007,0.3832,0.4985,,0.0,1.0,0.2814,0.218,0.3464,PASS,mpnn,0.5828,456,0.5866,500
+random,reference_baseline,uniform_5runs,200,0.006,0.173,0.0415,0.2806,-0.0355,0.7007,0.4566,0.4381,,0.0,1.0,0.0,,,REF,mpnn,0.5828,456,0.5866,500
+pg_explainer_lr001_ep50,dev_ablation,"epochs=50,lr=0.001,train=500",200,0.1637,0.2876,-0.0397,0.1301,0.2034,0.7007,0.3763,0.4999,0.9956,0.555,0.445,0.2389,0.1791,0.3027,PASS,mpnn,0.5828,456,0.5866,500

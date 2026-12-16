@@ -1,0 +1,39 @@
+{
+  "model_name": "mpnn_lastedge",
+  "seed": 123,
+  "loss_fn": "BCEWithLogitsLoss",
+  "pos_weight": 6.31146,
+  "n_parameters": 49217,
+  "n_train_graphs": 31644,
+  "n_val_graphs": 6757,
+  "n_test_graphs": 6646,
+  "epochs_run": 10,
+  "best_epoch": 10,
+  "best_val_metric": 0.5838,
+  "threshold_strategy": "val_optimal",
+  "threshold": 0.7318,
+  "training_time_seconds": 182.36,
+  "timestamp": "2026-11-02T10:44:25.951686+00:00",
+  "validation_metrics": {
+    "accuracy": 0.8856,
+    "precision": 0.5685,
+    "recall": 0.613,
+    "f1": 0.5899,
+    "auc_roc": 0.8866,
+    "auc_pr": 0.5838,
+    "brier_score": 0.1251,
+    "threshold": 0.7318,
+    "loss": 0.7383
+  },
+  "test_metrics": {
+    "accuracy": 0.8763,
+    "precision": 0.5478,
+    "recall": 0.5991,
+    "f1": 0.5723,
+    "auc_roc": 0.8833,
+    "auc_pr": 0.5888,
+    "brier_score": 0.1312,
+    "threshold": 0.7318,
+    "loss": 0.7512
+  }
+}

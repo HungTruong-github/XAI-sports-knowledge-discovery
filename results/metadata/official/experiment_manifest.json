@@ -1,9 +1,9 @@
 {
   "generated_by": "scripts/07_evaluate.py",
-  "generated_at": "2026-10-21T18:43:58.898231+00:00",
+  "generated_at": "2026-12-15T20:33:40.591457+00:00",
   "git": {
-    "branch": "main",
-    "commit_sha": "fc18a929b82914cea6c9ff1bb54d89550597f12e",
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
     "clean_working_tree": false,
     "is_git_repo": true
   },
@@ -25,7 +25,21 @@
       "target": "shot",
       "shot_window_seconds": null
     },
-    "labeling_status": "TẠM THỜI — Decision 0001 chưa chốt"
+    "labeling_status": "Đã chốt — Decision 0001 (possession_level, shot)",
+    "provenance": {
+      "run_name": "official",
+      "source": "StatsBomb Open Data",
+      "statsbombpy_version": "1.22.0",
+      "provenance_manifest_path": "results/metadata/official/data_provenance_manifest.json",
+      "provenance_manifest_sha256": "df675c7424f5fac5a922f448d5f8288f8aeac69e35fd60f70b6ca3aa249b3270",
+      "raw_tree_sha256": "d2177b611d9ed86a9c79c54315b925413b9184ff668d6bd98a626604cf85f677",
+      "possessions_parquet_sha256": "3ce77622dcadf8be1387beb616c742386096dabb7736428a20ed42b7905198dc",
+      "graphs_pt_sha256": "6dc528fd1b0e497d7e1baa029af5f6208ffcdf27c080c14d52f7a4c49433728a",
+      "graph_index_parquet_sha256": "7a07f557203b284b36bb321cf9df5134ec57a0fdaa37c5784a1e1b9c5623b2c5",
+      "feature_names_json_sha256": "39437cb3fc259617a147cab70a183488219a7c35112eb5b8825d3f566d915116",
+      "matches_provenance_manifest": true,
+      "labeling_status": "Approved — Decision 0001 (possession_level, shot)"
+    }
   },
   "splits": {
     "strategy": "match_level_stratified",
@@ -117,42 +131,42 @@
       ],
       "current_config_matches_training": true,
       "experiment_dir": "experiments/official/mpnn",
-      "best_seed_by_val_auc_pr": 789,
+      "best_seed_by_val_auc_pr": 456,
       "checkpoint_path": "models/official/mpnn_best.pt",
-      "checkpoint_sha256": "a22c807a01ab015aa89e6a2810cf73d385089456774755a4917688fc5d2c64e4",
+      "checkpoint_sha256": "69a16fb9d29b1cffbab6935a19d353ecaef5a32d98a8da799020df8c58aa9d23",
       "test_mean_std": {
         "accuracy": [
-          0.8784,
-          0.0044
+          0.8685,
+          0.0094
         ],
         "precision": [
-          0.5568,
-          0.0204
+          0.5221,
+          0.0304
         ],
         "recall": [
-          0.5985,
-          0.0252
+          0.6375,
+          0.0368
         ],
         "f1": [
-          0.5762,
-          0.0036
+          0.5726,
+          0.0079
         ],
         "auc_roc": [
-          0.8757,
-          0.0034
+          0.8725,
+          0.0077
         ],
         "auc_pr": [
-          0.5996,
-          0.0042
+          0.5945,
+          0.0139
         ],
         "brier_score": [
-          0.1302,
-          0.0114
+          0.1264,
+          0.0074
         ]
       },
       "val_auc_pr_mean_std": [
-        0.5847,
-        0.0015
+        0.5828,
+        0.0031
       ]
     },
     "gatv2": {
@@ -176,40 +190,40 @@
       "experiment_dir": "experiments/official/gatv2",
       "best_seed_by_val_auc_pr": 1024,
       "checkpoint_path": "models/official/gatv2_best.pt",
-      "checkpoint_sha256": "e3016dd454814327186be860d23983a9e36c53569b0fbe322655595ec505ca14",
+      "checkpoint_sha256": "fc03fd78c40ab7636cc55fd037ca9aa3ec9f27f92dfa5367b45eb025ce058fca",
       "test_mean_std": {
         "accuracy": [
-          0.8242,
-          0.0118
+          0.8157,
+          0.0182
         ],
         "precision": [
-          0.4113,
-          0.0174
+          0.3992,
+          0.026
         ],
         "recall": [
-          0.6198,
-          0.0401
+          0.6383,
+          0.0505
         ],
         "f1": [
-          0.4934,
-          0.0048
+          0.4893,
+          0.0075
         ],
         "auc_roc": [
-          0.8407,
-          0.0014
+          0.8395,
+          0.0008
         ],
         "auc_pr": [
-          0.462,
-          0.0048
+          0.46,
+          0.0045
         ],
         "brier_score": [
-          0.1534,
-          0.007
+          0.1566,
+          0.0107
         ]
       },
       "val_auc_pr_mean_std": [
-        0.4373,
-        0.0058
+        0.4345,
+        0.0035
       ]
     },
     "graphsage": {
@@ -282,9 +296,9 @@
         1024
       ],
       "config_path": "configs/model/baseline_tabular.yaml",
-      "config_sha256": "497f740384feb5a4b97ab16903e37b46514c08a912be29a01c9cc22a2571a1fc",
+      "config_sha256": "db57fae9e0e36b03fddd671a0e8912214a82540630c3dcc92897ab3bebbf58e8",
       "training_config_dict_sha256": [
-        "e4a331310742e3583700590d8cf6e3305c1591ff51b07de9c3c1406d1441cef1"
+        "40802750e762ac75a7a61e59ce17cdf60bf4d8f7d5cc215b4a653c28172f64b3"
       ],
       "current_config_matches_training": true,
       "experiment_dir": "experiments/official/baselines",
@@ -339,9 +353,9 @@
         1024
       ],
       "config_path": "configs/model/baseline_tabular.yaml",
-      "config_sha256": "497f740384feb5a4b97ab16903e37b46514c08a912be29a01c9cc22a2571a1fc",
+      "config_sha256": "db57fae9e0e36b03fddd671a0e8912214a82540630c3dcc92897ab3bebbf58e8",
       "training_config_dict_sha256": [
-        "e4a331310742e3583700590d8cf6e3305c1591ff51b07de9c3c1406d1441cef1"
+        "40802750e762ac75a7a61e59ce17cdf60bf4d8f7d5cc215b4a653c28172f64b3"
       ],
       "current_config_matches_training": true,
       "experiment_dir": "experiments/official/baselines",
@@ -396,9 +410,9 @@
         1024
       ],
       "config_path": "configs/model/baseline_tabular.yaml",
-      "config_sha256": "497f740384feb5a4b97ab16903e37b46514c08a912be29a01c9cc22a2571a1fc",
+      "config_sha256": "db57fae9e0e36b03fddd671a0e8912214a82540630c3dcc92897ab3bebbf58e8",
       "training_config_dict_sha256": [
-        "e4a331310742e3583700590d8cf6e3305c1591ff51b07de9c3c1406d1441cef1"
+        "40802750e762ac75a7a61e59ce17cdf60bf4d8f7d5cc215b4a653c28172f64b3"
       ],
       "current_config_matches_training": true,
       "experiment_dir": "experiments/official/baselines",

@@ -1,0 +1,2 @@
+model,seed,split,best_epoch,accuracy,precision,recall,f1,auc_roc,auc_pr,brier_score,threshold,loss
+mpnn_lastedge,456,test,10,0.876,0.5442,0.6307,0.5843,0.8862,0.5973,0.1446,0.7864,0.7503

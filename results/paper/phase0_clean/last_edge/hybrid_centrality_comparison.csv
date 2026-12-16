@@ -1,0 +1,5 @@
+﻿metric,hybrid_centrality_spearman,hybrid_p_value,pure_centrality_spearman,centrality_p_value,pure_xai_spearman,xai_p_value,gain_over_centrality
+xt_per_90,0.5707,0.0000,0.5288,0.0000,-0.0610,0.2813,+0.0418
+xA_per_90,0.1851,0.0010,-0.0537,0.3429,0.5624,0.0000,+0.2388
+key_passes_per_90,0.2820,0.0000,0.0380,0.5028,0.5396,0.0000,+0.2441
+assists_per_90,0.1848,0.0010,0.0307,0.5882,0.3410,0.0000,+0.1542

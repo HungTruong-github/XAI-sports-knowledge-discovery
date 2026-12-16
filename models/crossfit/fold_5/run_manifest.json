@@ -1,0 +1,39 @@
+{
+  "model_name": "mpnn_fold_5",
+  "seed": 42,
+  "loss_fn": "BCEWithLogitsLoss",
+  "pos_weight": 6.306482,
+  "n_parameters": 47169,
+  "n_train_graphs": 30658,
+  "n_val_graphs": 5410,
+  "n_test_graphs": 8979,
+  "epochs_run": 10,
+  "best_epoch": 10,
+  "best_val_metric": 0.6219,
+  "threshold_strategy": "val_optimal",
+  "threshold": 0.7227,
+  "training_time_seconds": 110.12,
+  "timestamp": "2026-11-02T15:25:39.881994+00:00",
+  "validation_metrics": {
+    "accuracy": 0.881,
+    "precision": 0.5602,
+    "recall": 0.6146,
+    "f1": 0.5861,
+    "auc_roc": 0.8855,
+    "auc_pr": 0.6219,
+    "brier_score": 0.1333,
+    "threshold": 0.7227,
+    "loss": 0.7445
+  },
+  "test_metrics": {
+    "accuracy": 0.8704,
+    "precision": 0.5179,
+    "recall": 0.6058,
+    "f1": 0.5584,
+    "auc_roc": 0.8806,
+    "auc_pr": 0.5688,
+    "brier_score": 0.1352,
+    "threshold": 0.7227,
+    "loss": 0.7595
+  }
+}

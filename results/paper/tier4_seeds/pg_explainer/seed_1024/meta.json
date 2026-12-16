@@ -1,0 +1,8 @@
+{
+  "seed": 1024,
+  "train_time_sec": 442.938,
+  "inf_time_sec": 240.423,
+  "n_graphs": 5700,
+  "zero_mask_fraction": 1.0,
+  "mean_edge_importance": 0.0
+}

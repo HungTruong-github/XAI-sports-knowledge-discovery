@@ -1,0 +1,2 @@
+model,seed,split,best_epoch,accuracy,precision,recall,f1,auc_roc,auc_pr,brier_score,threshold,loss
+gatv2,456,test,199,0.7975,0.3737,0.6895,0.4847,0.8389,0.4559,0.1465,0.5773,0.8928

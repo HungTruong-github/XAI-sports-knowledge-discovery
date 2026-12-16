@@ -5,4 +5,3 @@
 - **Số trận thực tế thu thập**: 380
 - **Số tệp đội hình (lineups)**: 380
 - **Tổng dung lượng dữ liệu thô**: 1305.95 MB
-- **Số tệp JSON rỗng / lỗi**: 0

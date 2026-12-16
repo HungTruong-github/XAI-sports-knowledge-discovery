@@ -1,0 +1,2 @@
+model,seed,split,best_epoch,accuracy,precision,recall,f1,auc_roc,auc_pr,brier_score,threshold,loss
+mpnn_attn,789,validation,10,0.8835,0.5665,0.5634,0.565,0.8803,0.5602,0.1318,0.7682,0.7528

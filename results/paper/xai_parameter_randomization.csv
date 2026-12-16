@@ -1,0 +1,6 @@
+﻿explainer,n_graphs,n_checkpoints,mask_cosine_sim,mask_cosine_seed_std,mask_spearman_sim,mask_jaccard_topk,trained_fidelity_plus,randomized_fidelity_plus,fidelity_plus_drop,trained_delta_fid,randomized_delta_fid,delta_fid_drop,delta_fid_drop_seed_std
+gnn_explainer,1222,5,0.83,0.0066,0.7489,0.6608,0.0772,0.0011,0.0761,0.1764,-0.0017,0.1782,0.0623
+pg_explainer,1222,5,0.5868,0.0869,0.591,0.3344,0.1592,0.001,0.1582,0.2264,-0.0019,0.2283,0.0269
+edge_gradient,1222,5,0.536,0.0395,0.1175,0.2791,0.1435,0.0024,0.1411,0.2403,0.0002,0.2401,0.044
+progressive_pass,1222,5,1.0,0.0,1.0,1.0,0.0014,0.0013,0.0001,0.0095,-0.0015,0.011,0.0199
+last_edge,1222,5,1.0,0.0,1.0,1.0,0.1859,0.0013,0.1846,0.2633,-0.001,0.2644,0.0395

@@ -182,3 +182,148 @@ def train_and_eval_tabular_baselines(
         )
 
     return results
+
+
+def train_and_eval_matched_pytorch_mlp(
+    X_train: pd.DataFrame | np.ndarray,
+    y_train: np.ndarray | list[int],
+    X_val: pd.DataFrame | np.ndarray,
+    y_val: np.ndarray | list[int],
+    X_test: pd.DataFrame | np.ndarray | None = None,
+    y_test: np.ndarray | list[int] | None = None,
+    *,
+    hidden_dims: tuple[int, ...] = (64, 32),
+    epochs: int = 200,
+    batch_size: int = 64,
+    lr: float = 1e-3,
+    weight_decay: float = 1e-4,
+    lr_patience: int = 10,
+    lr_factor: float = 0.5,
+    early_stopping_patience: int = 20,
+    use_pos_weight: bool = True,
+    threshold_strategy: str = "val_optimal",
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Train a PyTorch MLP under the exact GNN training protocol for fairness auditing.
+
+    Matches `configs/train.yaml`: AdamW, optional train-split `pos_weight`,
+    ReduceLROnPlateau, and early stopping monitored strictly on external
+    validation `auc_pr` before threshold selection on validation probabilities.
+    """
+    import copy
+
+    import torch
+    import torch.nn as nn
+    from sklearn.metrics import average_precision_score
+    from torch.utils.data import DataLoader, TensorDataset
+
+    from xai_football.utils.seed import set_seed
+
+    set_seed(seed)
+    torch_device = torch.device("cpu")
+
+    scaler = StandardScaler()
+    x_tr = scaler.fit_transform(np.asarray(X_train, dtype=np.float32))
+    x_va = scaler.transform(np.asarray(X_val, dtype=np.float32))
+    x_te = scaler.transform(np.asarray(X_test, dtype=np.float32)) if X_test is not None else None
+
+    y_tr_arr = np.asarray(y_train, dtype=np.float32)
+    y_va_arr = np.asarray(y_val, dtype=int)
+    y_te_arr = np.asarray(y_test, dtype=int) if y_test is not None else None
+
+    layers: list[nn.Module] = []
+    in_dim = x_tr.shape[1]
+    for h_dim in hidden_dims:
+        layers.append(nn.Linear(in_dim, int(h_dim)))
+        layers.append(nn.ReLU())
+        in_dim = int(h_dim)
+    layers.append(nn.Linear(in_dim, 1))
+    model = nn.Sequential(*layers).to(torch_device)
+
+    n_pos = float(np.sum(y_tr_arr == 1))
+    n_neg = float(np.sum(y_tr_arr == 0))
+    pos_weight_val = (n_neg / n_pos) if (use_pos_weight and n_pos > 0 and n_neg > 0) else 1.0
+    criterion = (
+        nn.BCEWithLogitsLoss(pos_weight=torch.tensor([pos_weight_val], dtype=torch.float32))
+        if use_pos_weight
+        else nn.BCEWithLogitsLoss()
+    )
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="max", factor=lr_factor, patience=lr_patience
+    )
+
+    train_loader = DataLoader(
+        TensorDataset(torch.from_numpy(x_tr), torch.from_numpy(y_tr_arr)),
+        batch_size=batch_size,
+        shuffle=True,
+        generator=torch.Generator().manual_seed(seed),
+    )
+    x_va_tensor = torch.from_numpy(x_va)
+    has_both_val = len(np.unique(y_va_arr)) > 1
+
+    best_val_pr = -1.0
+    best_epoch = 0
+    best_state = copy.deepcopy(model.state_dict())
+    no_improve = 0
+    epochs_trained = 0
+
+    for epoch in range(1, epochs + 1):
+        model.train()
+        for bx, by in train_loader:
+            optimizer.zero_grad()
+            logits = model(bx).squeeze(-1)
+            loss = criterion(logits, by)
+            loss.backward()
+            optimizer.step()
+
+        model.eval()
+        with torch.no_grad():
+            va_probs_ep = torch.sigmoid(model(x_va_tensor).squeeze(-1)).numpy()
+        val_pr = (
+            float(average_precision_score(y_va_arr, va_probs_ep))
+            if has_both_val
+            else float(np.mean(y_va_arr))
+        )
+        scheduler.step(val_pr)
+        epochs_trained = epoch
+
+        if val_pr > best_val_pr + 1e-9:
+            best_val_pr = val_pr
+            best_epoch = epoch
+            best_state = copy.deepcopy(model.state_dict())
+            no_improve = 0
+        else:
+            no_improve += 1
+            if no_improve >= early_stopping_patience:
+                break
+
+    model.load_state_dict(best_state)
+    model.eval()
+    with torch.no_grad():
+        va_probs = torch.sigmoid(model(x_va_tensor).squeeze(-1)).numpy()
+        te_probs = (
+            torch.sigmoid(model(torch.from_numpy(x_te)).squeeze(-1)).numpy()
+            if x_te is not None
+            else None
+        )
+
+    th = find_best_threshold(y_va_arr, va_probs, metric="f1") if threshold_strategy == "val_optimal" else 0.5
+    out: dict[str, Any] = {
+        "model": model,
+        "scaler": scaler,
+        "val_probs": va_probs,
+        "test_probs": te_probs,
+        "threshold": float(th),
+        "val_metrics": compute_binary_metrics(y_va_arr, va_probs, threshold=th),
+        "test_metrics": (
+            compute_binary_metrics(y_te_arr, te_probs, threshold=th)
+            if (te_probs is not None and y_te_arr is not None)
+            else None
+        ),
+        "best_epoch": int(best_epoch),
+        "epochs_trained": int(epochs_trained),
+        "best_val_auc_pr": round(float(best_val_pr), 6),
+        "pos_weight_used": round(float(pos_weight_val), 6),
+    }
+    return out

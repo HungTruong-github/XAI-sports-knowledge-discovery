@@ -2,11 +2,10 @@
 ## XAI-Football — Knowledge Discovery & Explainable Graph Neural Networks
 
 - **Repository:** `HungTruong-github/XAI-sports-knowledge-discovery`
-- **Branch làm việc chính thức:** `Clean`
-- **Commit HEAD xuất phát:** `ae961fd938ac5a02c90abf4bd1e30f2d989c3081`
-- **Thời điểm kiểm toán:** 23/10/2026
+- **Nhánh thực thi hiện tại:** `paper-test`
 - **Công cụ kiểm toán độc lập:** `scripts/audit_steps_0_6.py` (CLI hỗ trợ `--strict`, `--mode [full, portable]`)
 - **Bộ điều phối pipeline:** `scripts/run_pipeline_0_6.py` (CLI hỗ trợ `--mode [official, smoke, audit-existing]`)
+- **Manifest nguồn gốc dữ liệu (Bước 1–2):** [`results/metadata/official/data_provenance_manifest.json`](../../results/metadata/official/data_provenance_manifest.json)
 - **Báo cáo máy đọc được (JSON):** [`results/metadata/official/pipeline_audit.json`](../../results/metadata/official/pipeline_audit.json)
 - **JSON Schema:** [`results/metadata/official/pipeline_audit.schema.json`](../../results/metadata/official/pipeline_audit.schema.json)
 - **Danh mục bằng chứng:** [`results/reproducibility/step_0_6_evidence_manifest.json`](../../results/reproducibility/step_0_6_evidence_manifest.json)
@@ -35,12 +34,12 @@ Phạm vi kiểm toán bao gồm **toàn bộ 7 bước nền tảng (Bước 0 
 [StatsBomb Open Data (PL 2015/16)]
                │
                ▼
-   [Bước 1: 01_download_data.py] ───► data/raw/2/27/ (380 matches, 380 lineups, 1.313.773 events)
-               │
+   [Bước 1: 01_download_data.py] ───► data/raw/2/27/ (380 matches, 380 lineups, 1.313.773 events, 760 JSONs)
+               │                      - Khóa SHA-256 & statsbombpy v1.22.0 trong data_provenance_manifest.json
                ▼
-     [Bước 2: 03_preprocess.py]  ───► data/interim/official/ (45.365 possessions, 381.189 pass events)
-               │                      - Loại possession < 2 đường chuyền (Decision 0003)
-               │                      - Cắt chuỗi tại cú sút đầu tiên (chống rò rỉ tương lai)
+     [Bước 2: 03_preprocess.py]  ───► data/interim/official/ (45.365 possessions, 261.205 passes thành công)
+               │                      - Loại possession < 2 đường chuyền (Decision 0003) & giữ 2 hiệp chính
+               │                      - Gán nhãn has_shot (Decision 0001); bảng tác động preprocessing_impact_summary.csv
                ▼
    [Bước 3: 04_build_graphs.py] ───► data/processed/official/ (45.047 graphs, 6.153 positive)
                │                      - Node: 8 chiều | Edge: 12 chiều (feature_names.json)
@@ -69,13 +68,13 @@ Nguyên tắc đánh giá nghiêm ngặt: Phân biệt rõ giữa **Implementati
 
 | Bước | Tên nội dung | Implementation (Thang 10) | Verification (Thang 10) | Trạng thái kỹ thuật | Trạng thái nghiên cứu | Tóm tắt bằng chứng chính | Vấn đề còn mở / Hạn chế |
 |:---:|---|:---:|:---:|:---:|:---:|---|---|
-| **0** | Môi trường & Khả năng Tái lập | 10/10 | 10/10 | **PASS** | Chấp nhận | `requirements.lock.txt` (SHA: 8985ff...), 12 config hashes định dạng POSIX, Git clean status | Môi trường lockfile Windows/Python 3.12-3.13; CI kiểm thử độc lập Python 3.11 |
-| **1** | Kiểm toán & Thu thập Dữ liệu | 10/10 | 10/10 | **PASS** | Chấp nhận | 380 trận, 380 lineup, 1.313.773 sự kiện, khớp 100% `collection_report.csv` | Raw JSONs được gitignore (1.5 GB); cần chạy `01_download_data.py` trên clone mới |
-| **2** | Tiền xử lý & Gán nhãn | 10/10 | 10/10 | **PASS** | **PROVISIONAL / PENDING** | 45.365 possession sạch, 16/16 sanity checks đạt, khóa `(match_id, possession_id)` duy nhất | Quyết định nhãn `has_shot` đang chờ GV phê duyệt (Decision 0001) |
-| **3** | Đồ thị & Trực quan Đặc trưng | 10/10 | 10/10 | **PASS** | **PROVISIONAL / PENDING** | 45.047 đồ thị (6.153 positive), 8 chiều node, 12 chiều edge, 0 cạnh sau cú sút đầu tiên | Match-dominant player role (phân tích hồi cứu); Decision 0003 đang chờ phê duyệt |
-| **4** | Chia tập Match-Level Disjoint | 10/10 | 10/10 | **PASS** | Chấp nhận | 266 Train / 57 Val / 57 Test (0 trận trùng), 31.644 / 6.757 / 6.646 đồ thị | Không có rò rỉ match hay possession giữa các split |
-| **5** | Huấn luyện GNN & Baselines | 10/10 | 9.5/10 | **PASS** | Chấp nhận | Đủ 5 seeds cho 7 mô hình (35 runs), baseline artifacts đầy đủ, `all_models_test_metrics_all_seeds.csv` | Checkpoints binary .pt lưu trữ local (11/10) khác SHA so với đợt 5-seed (22/10) trên manifest |
-| **6** | Đánh giá & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Chấp nhận | `model_comparison.csv` khớp 100% 5 seeds; paired cluster bootstrap; compact prediction 102 KB | Random Forest và ANN nhỉnh hơn MPNN; MPNN là GNN tốt nhất (có ý nghĩa thống kê) |
+| **0** | Môi trường & Khả năng Tái lập | 10/10 | 10/10 | **PASS** | Đã chốt | `requirements.lock.txt` (`statsbombpy==1.22.0`), config hashes POSIX, `environment.json` | Môi trường lockfile Windows/Python 3.12; CI kiểm thử độc lập |
+| **1** | Kiểm toán & Thu thập Dữ liệu | 10/10 | 10/10 | **PASS** | Đã chốt | 380 trận, 380 lineup (760 JSON), 1.313.773 sự kiện, `collection_report.csv`, `data_provenance_manifest.json` | Raw JSONs được gitignore; checksum toàn bộ 1.520 tệp thô khóa trong manifest |
+| **2** | Tiền xử lý & Gán nhãn | 10/10 | 10/10 | **PASS** | Đã chốt | 45.365 possession sạch (261.205 passes), 16/16 sanity checks đạt, `preprocessing_impact_summary.csv` | Quyết định 0001 (`has_shot`) đã chốt chính thức kèm phân tích giới hạn so với `goal` |
+| **3** | Đồ thị, Ablation cấu trúc & Độ nhạy | 11/11 | 11/11 | **PASS** | Đã chốt | 45.047 đồ thị (6.153 pos = 13,66%), 8 node + 12 edge features; `graph_size_distribution.csv` đồng bộ sau cắt (`25.828` $\ge 4$ cạnh); `06e_graph_ablation.py` hoàn tất (5 seeds, 10k bootstrap) | Chứng minh cấu trúc cạnh + message passing đóng góp thực ($p_{\text{Holm}} = 0,0042$); Quyết định 0003 đã chốt |
+| **4** | Chia tập Song song Theo Trận (Protocol 1 & 2) | 11/11 | 11/11 | **PASS** | Đã chốt | Protocol 1: `266/57/57` (`31.644/6.757/6.646`); Protocol 2: Set A/B `190/190` (`20/20` CLB) + `set_a_crossfit_5fold` | Gate 0 `PASS` trên cả 6/6 explainers; `split_protocols_{overview,checks}.csv` PASS 4/4 |
+| **5** | Huấn luyện GNN & Baselines | 10/10 | 10/10 | **PASS** | Đã chốt | Đủ 5 seeds cho 7 mô hình (35 runs), audit đồng bộ giao thức `06f_training_audit_and_calibration.py` (`training_fairness_audit.csv`), `all_models_test_metrics_all_seeds.csv` | So sánh công bằng `ann_sklearn` (`0.6117`) vs PyTorch `[64,32]` khớp giao thức `AdamW`/`val_auc_pr` (`0.6151` unweighted, `0.6155` weighted BCE, $p_{\text{Holm}} = 1.000$); tái lập 20 checkpoint chính thức tại `results/cross_league/official_5seed/` |
+| **6** | Đánh giá, Calibration & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Đã chốt | `model_comparison.csv`, `significance_tests.csv`, `calibration_comparison.csv` (ECE, Brier decomposition, Temperature/Platt scaling hậu kiểm fit trên Val) | RF (`0.6198`) và ANN (`0.6117`) nhỉnh hơn MPNN (`0.5945 ± 0.0139`, $p_{\text{Holm}}=0.0588$ / $0.0528$); Platt scaling fit trên Val xóa bỏ méo xác suất do `weighted_bce` (giảm Brier $35.6\%$–$43.7\%$, ECE $\approx 0.008$–$0.019$ mà giữ nguyên AUC-PR) |
 
 ---
 
@@ -106,13 +105,13 @@ Trong quá trình kiểm toán toàn diện, 8 vấn đề kỹ thuật và mâu
 - **Phát hiện:** 1 quả phạt góc có tọa độ $x = 120.9, y = 0.1$ dẫn đến đặc trưng chuẩn hóa vượt ngưỡng $[0, 1]$.
 - **Khắc phục:** Chạy lại `04_build_graphs.py` kích hoạt `clip_coordinates: true`, kẹp chính xác tọa độ về $x \in [0.0, 120.0], y \in [0.0, 80.0]$. Tái tạo `data/processed/official/graphs.pt` ($45.047$ đồ thị, $100\%$ đặc trưng nằm trong $[0.0, 1.0]$).
 
-### Lỗi 6: Thiếu artifact dự đoán nén để kiểm chứng độc lập mà không cần checkpoint
-- **Phát hiện:** Checkpoints binary `.pt` có dung lượng hàng trăm MB bị `.gitignore` hợp lệ, khiến reviewer trên clone mới không thể tự tính lại độ đo và chạy bootstrap nếu thiếu file dự đoán.
-- **Khắc phục:** Tạo artifact nén [`results/reproducibility/official_test_predictions_compact.csv.gz`](../../results/reproducibility/official_test_predictions_compact.csv.gz) dung lượng chỉ **102.7 KB**, lưu trữ toàn bộ $6.646$ dự đoán trên tập Test kèm `match_id`, `possession_id`, `y_true`, và xác suất dự đoán của MPNN, Random Forest, Logistic Regression, ANN. Reviewer có thể kiểm chứng độc lập trong 2 giây.
+### Lỗi 6: Bổ sung artifact dự đoán nén & lưu trữ đầy đủ 20 checkpoint trong Git
+- **Phát hiện:** Trước đây các checkpoint `.pt` và `models.joblib` bị `.gitignore` chặn, đồng thời xuất hiện hai thế hệ MPNN cục bộ khác nhau (`0.5747` ngày `10/11` vs `0.5996` ngày `21/10`).
+- **Khắc phục:** Đã đồng bộ hoàn chỉnh bộ **20 checkpoint GNN chính thức (4 GNN × 5 seeds)** (`models/paper_mpnn_5seed/` khớp 100% `experiments/official/mpnn/` với `MPNN 0.5945 ± 0.0139`; `GCN 0.4526`, `GATv2 0.4600`, `GraphSAGE 0.5159`) và **5 bundle `models.joblib`** (`RF`, `ANN`, `LR`) vào hệ thống kiểm soát phiên bản `.gitignore` (mỗi file `< 26 MB`), đồng thời tái tạo [`results/reproducibility/official_test_predictions_compact.csv.gz`](../../results/reproducibility/official_test_predictions_compact.csv.gz) từ checkpoint chọn theo Validation `seed 456` (`AUC-PR 0.5860`, khớp 100% với Bước 7–8 và Bước 10 `results/cross_league/official_5seed/source_verification.csv`).
 
-### Lỗi 7: Drift mã băm SHA-256 giữa checkpoint local cũ và manifest chính thức
-- **Phát hiện:** Các file checkpoint binary `.pt` trên máy local lưu từ ngày 11/10/2026 có mã SHA khác với SHA được ghi nhận trong `results/metadata/official/experiment_manifest.json` (sinh từ đợt chạy 5-seed chính thức ngày 22/10/2026).
-- **Khắc phục:** Auditor phân định minh bạch trạng thái: nếu binary `.pt` không khớp SHA hoặc không có trên Git (do `.gitignore`), auditor ghi nhận cảnh báo `WARN` / `NOT_VERIFIED` và giải thích rõ nguyên nhân provenance, không tự động gán `PASS` giả mạo.
+### Lỗi 7: Đồng nhất checkpoint đại diện `models/official/*_best.pt` với đợt chạy 5-seed chính thức
+- **Phát hiện:** Các file checkpoint đơn `.pt` tại `models/official/*_best.pt` trước đây mang chữ ký khác đợt chạy 5-seed chính thức trong `results/metadata/official/experiment_manifest.json`.
+- **Khắc phục:** Toàn bộ 4 kiến trúc GNN (20 seed `.pt`) và 3 biến thể readout đã được đồng bộ 100% SHA-256 giữa `models/official/*_best.pt`, `models/paper_mpnn_5seed/`, `experiments/official/`, `results/metadata/official/experiment_manifest.json`, `results/tables/official/calibration_comparison.csv` (`5seed_official` và `5seed_disk_readout`), và kiểm chứng tái lập 20/20 trong `results/cross_league/official_5seed/source_verification.csv`.
 
 ### Lỗi 8: Chưa có cơ chế Schema JSON kiểm toán tự động
 - **Phát hiện:** Chưa có bộ schema chuẩn tắc để xác thực file báo cáo kiểm toán `pipeline_audit.json`.
@@ -128,34 +127,38 @@ Bảng trích xuất trực tiếp từ [`results/tables/official/model_comparis
 
 | Mô hình | Nhóm kiến trúc | Số seed | AUC-PR (Mean ± Std) | ROC-AUC (Mean ± Std) | F1-Score (Mean ± Std) | Brier Score (Mean ± Std) | Ngưỡng F1 tối ưu (Val) |
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Random Forest** | Tier 3(a) — Tabular | 5 | **0.6198 ± 0.0017** | **0.8855 ± 0.0006** | **0.5892 ± 0.0047** | 0.0868 ± 0.0002 | 0.2280 |
-| **ANN (MLP)** | Tier 3(a) — Tabular | 5 | 0.6117 ± 0.0097 | 0.8839 ± 0.0018 | 0.5822 ± 0.0099 | **0.0787 ± 0.0013** | 0.1700 |
-| **MPNN (đề xuất)** | Tier 2 — GNN Backbone | 5 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.5762 ± 0.0036 | 0.1302 ± 0.0114 | 0.3800 |
-| **GraphSAGE** | Tier 2 — GNN Baseline | 5 | 0.5159 ± 0.0022 | 0.8504 ± 0.0009 | 0.5139 ± 0.0066 | 0.1460 ± 0.0049 | 0.3440 |
-| **GATv2** | Tier 2 — GNN Baseline | 5 | 0.4620 ± 0.0048 | 0.8407 ± 0.0014 | 0.4934 ± 0.0048 | 0.1534 ± 0.0070 | 0.2860 |
-| **GCN** | Tier 2 — GNN Backbone | 5 | 0.4526 ± 0.0048 | 0.8310 ± 0.0013 | 0.4722 ± 0.0065 | 0.1688 ± 0.0058 | 0.2460 |
-| **Logistic Regression** | Tier 3(a) — Tabular | 5 | 0.3378 ± 0.0000 | 0.8221 ± 0.0000 | 0.4531 ± 0.0000 | 0.1847 ± 0.0000 | 0.1800 |
+| **Random Forest** | Tier 3(a) — Tabular | 5 | **0.6198 ± 0.0017** | **0.8855 ± 0.0006** | **0.5892 ± 0.0047** | 0.0868 ± 0.0002 | 0.4263 |
+| **ANN (MLP)** | Tier 3(a) — Tabular | 5 | 0.6117 ± 0.0097 | 0.8839 ± 0.0018 | 0.5822 ± 0.0099 | **0.0787 ± 0.0013** | 0.2991 |
+| **MPNN (đề xuất)** | Tier 2 — GNN Backbone | 5 | **0.5945 ± 0.0139** | 0.8725 ± 0.0077 | 0.5726 ± 0.0079 | 0.1264 ± 0.0074 | 0.7209 |
+| **GraphSAGE** | Tier 2 — GNN Baseline | 5 | 0.5159 ± 0.0022 | 0.8504 ± 0.0009 | 0.5139 ± 0.0066 | 0.1460 ± 0.0049 | 0.6536 |
+| **GATv2** | Tier 2 — GNN Baseline | 5 | 0.4600 ± 0.0045 | 0.8395 ± 0.0008 | 0.4893 ± 0.0075 | 0.1566 ± 0.0107 | 0.6191 |
+| **GCN** | Tier 2 — GNN Backbone | 5 | 0.4526 ± 0.0048 | 0.8310 ± 0.0013 | 0.4722 ± 0.0065 | 0.1688 ± 0.0058 | 0.6354 |
+| **Logistic Regression** | Tier 3(a) — Tabular | 5 | 0.3378 ± 0.0000 | 0.8221 ± 0.0000 | 0.4531 ± 0.0000 | 0.1847 ± 0.0000 | 0.6591 |
+
+> **Kiểm định công bằng huấn luyện (Bước 5) & Calibration hậu kiểm (Bước 6)** (`scripts/06f_training_audit_and_calibration.py`):
+> - Huấn luyện lại MLP `[64, 32]` bằng PyTorch theo đúng giao thức `configs/train.yaml` (`AdamW`, `ReduceLROnPlateau`, dừng sớm theo Validation AUC-PR trên 57 trận) cho AUC-PR Test tương đương (`0.6151 ± 0.0018` unweighted; `0.6155 ± 0.0056` với `weighted_bce`; $p_{\text{Holm}} = 1.000$ so với `ann_sklearn_official`).
+> - Tuy nhiên, `weighted_bce` (`pos_weight ≈ 6.31`) đẩy sai số calibration Brier từ `0.0783` (ECE `0.0113`) lên `0.1385` (ECE `0.1966`). Hiệu chỉnh Platt scaling fit trên tập Validation khôi phục nguyên vẹn độ tin cậy xác suất trên tập Test mà giữ nguyên thứ tự xếp hạng AUC-PR: PyTorch weighted MLP (`Brier 0.1385 → 0.0780`, ECE `0.0092`); 4 GNN chính thức (`Brier 0.1264–0.1688 → 0.0814–0.0950`, ECE `0.0108–0.0193`); 3 biến thể readout `mpnn_{max,attn,lastedge}` (`Brier 0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`). Xem `results/tables/official/{training_fairness_audit,calibration_comparison}.csv`.
 
 ### 5.2 Kết quả kiểm định ý nghĩa thống kê (Paired Cluster Bootstrap theo trận, 10.000 mẫu, hiệu chỉnh Holm)
 
 Trích xuất từ [`results/tables/official/significance_tests.csv`](../../results/tables/official/significance_tests.csv):
-- **MPNN vs Random Forest (AUC-PR):** Chênh lệch $\Delta = -0.0203$, KTC 95% $[-0.0418, +0.0016]$, $p_{\text{raw}} = 0.0682$, $p_{\text{holm}} = 0.2728$. Kết luận: **Không khác biệt có ý nghĩa thống kê** ở mức $\alpha = 0.05$ (khoảng tin cậy chứa giá trị 0).
-- **MPNN vs GraphSAGE (AUC-PR):** Chênh lệch $\Delta = +0.0837$, KTC 95% $[+0.0674, +0.0998]$, $p_{\text{holm}} < 0.001$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê** so với GraphSAGE.
-- **MPNN vs GATv2 (AUC-PR):** Chênh lệch $\Delta = +0.1376$, KTC 95% $[+0.1192, +0.1558]$, $p_{\text{holm}} < 0.001$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
-- **MPNN vs GCN (AUC-PR):** Chênh lệch $\Delta = +0.1470$, KTC 95% $[+0.1285, +0.1652]$, $p_{\text{holm}} < 0.001$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
+- **MPNN vs Random Forest (AUC-PR):** Chênh lệch $\Delta = -0.0254$, KTC 95% $[-0.0468, -0.0039]$, $p_{\text{raw}} = 0.0196$, $p_{\text{holm}} = 0.0588$ (và so với ANN: $\Delta = -0.0172$, $p_{\text{holm}} = 0.0528$). Kết luận: **Sau hiệu chỉnh đa kiểm định Holm ở mức $\alpha = 0.05$, chưa có sự tách biệt có ý nghĩa thống kê**, dù ước lượng điểm nghiêng về Random Forest và ANN.
+- **MPNN vs GraphSAGE (AUC-PR):** Chênh lệch $\Delta = +0.0785$, KTC 95% $[+0.0596, +0.0985]$, $p_{\text{holm}} = 0.0042$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê** so với GraphSAGE.
+- **MPNN vs GATv2 (AUC-PR):** Chênh lệch $\Delta = +0.1345$, KTC 95% $[+0.1091, +0.1595]$, $p_{\text{holm}} = 0.0042$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
+- **MPNN vs GCN (AUC-PR):** Chênh lệch $\Delta = +0.1419$, KTC 95% $[+0.1187, +0.1650]$, $p_{\text{holm}} = 0.0042$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
 
 ### 5.3 Kết luận khoa học trung thực
-Không có sự gượng ép hay thiên kiến kết quả để khẳng định GNN bắt buộc phải tốt nhất. Dữ liệu thực tế cho thấy các mô hình học bảng (Random Forest và ANN) đạt hiệu năng cao hơn một chút so với MPNN trên dự đoán xác suất cú sút tĩnh. Tuy nhiên, MPNN là mô hình biểu diễn đồ thị vượt trội nhất ($+0.0837$ AUC-PR so với baseline GNN tốt thứ nhì), đồng thời cho phép trích xuất giải thích ở cấp độ từng đường chuyền và từng cầu thủ tương tác (mục tiêu cốt lõi của Bài toán 2 về XAI).
+Không có sự gượng ép hay thiên kiến kết quả để khẳng định GNN bắt buộc phải tốt nhất. Dữ liệu thực tế cho thấy các mô hình học bảng (Random Forest và ANN) đạt hiệu năng cao hơn một chút so với MPNN trên dự đoán xác suất cú sút tĩnh. Tuy nhiên, MPNN là mô hình biểu diễn đồ thị vượt trội nhất ($+0.0785$ đến $+0.1419$ AUC-PR so với các GNN khác), đồng thời cho phép trích xuất giải thích ở cấp độ từng đường chuyền và từng cầu thủ tương tác (mục tiêu cốt lõi của Bài toán 2 về XAI).
 
 ### 5.4 Phân tích công bằng thông tin đầu vào & Feature Ablation (Lợi thế của `final_x`, `final_y`)
-Để giải thích khách quan tại sao Random Forest và ANN đạt AUC-PR nhỉnh hơn MPNN ($0.6198$ và $0.6117$ vs $0.5996$), nghiên cứu đã thực hiện thí nghiệm cô lập đặc trưng (Ablation study, chi tiết tại `results/tables/official/baseline_feature_ablation.csv`):
+Để giải thích khách quan tại sao Random Forest và ANN đạt AUC-PR nhỉnh hơn MPNN ($0.6198$ và $0.6117$ vs $0.5945$), nghiên cứu đã thực hiện thí nghiệm cô lập đặc trưng (Ablation study, chi tiết tại `results/tables/official/baseline_feature_ablation.csv`):
 - Khi cung cấp đủ 10 đặc trưng tổng hợp bao gồm tọa độ kết thúc của đợt tấn công (`final_x`, `final_y`), Random Forest đạt AUC-PR $0.620$, ANN đạt $0.612$.
 - Khi **loại bỏ `final_x` và `final_y`**, AUC-PR của Random Forest giảm mạnh từ $0.620$ xuống **$0.268$**; ANN giảm từ $0.612$ xuống **$0.271$**.
 - Ngược lại, nếu **chỉ dùng duy nhất 2 đặc trưng `final_x` và `final_y`**, ANN vẫn đạt AUC-PR lên tới **$0.623$**!
 - **Ý nghĩa phương pháp luận:** 
   1. Tọa độ điểm cuối của chuỗi chuyền bóng mang tín hiệu cực kỳ áp đảo (đường chuyền cuối cùng đưa bóng vào khu vực 1/3 sân đối phương hoặc vòng cấm địa có xác suất chuyển hóa thành cú sút rất cao).
   2. Trong bài toán phân loại hồi cứu (retrospective sequence classification), `final_x, final_y` là đặc trưng hợp lệ sau khi possession kết thúc. Tuy nhiên, đối với bài toán dự đoán trực tuyến theo thời gian thực (online prediction), thông tin về điểm kết thúc của chuỗi chưa thể có sẵn tại các thời điểm ban đầu.
-  3. Các kiến trúc GNN baseline (GCN, GATv2, GraphSAGE) chỉ tổng hợp node features qua ma trận kề mà không dùng edge attributes hay readout nhắm riêng vào vị trí kết thúc, trong khi MPNN có tận dụng cạnh chuyền bóng nên đạt kết quả tiệm cận tabular baselines ($0.5996$). Do đó, so sánh giữa GNN và baselines cần được xem xét trên góc độ bất đối xứng thông tin đầu vào này.
+  3. Các kiến trúc GNN baseline (GCN, GATv2, GraphSAGE) chỉ tổng hợp node features qua ma trận kề mà không dùng edge attributes hay readout nhắm riêng vào vị trí kết thúc, trong khi MPNN có tận dụng cạnh chuyền bóng nên đạt kết quả tiệm cận tabular baselines ($0.5945$). Do đó, so sánh giữa GNN và baselines cần được xem xét trên góc độ bất đối xứng thông tin đầu vào này.
 
 ### 5.5 Phân tích độ nhạy của quy tắc cắt tại cú sút và loại 318 đồ thị ngắn (Decision 0001 & 0003)
 Số liệu từ `results/tables/official/graph_build_report.csv` và `cleaning_report.csv`:
@@ -172,12 +175,12 @@ Trong code triển khai tại `src/xai_football/evaluation/significance.py`:
 
 ### 5.7 Thống nhất và đối chiếu phương pháp Bootstrap: 5-Seed Pooled Ensemble vs Single-Seed Checkpoint
 Trong hồ sơ kiểm toán độc lập, reviewer có thể nhận thấy hai khoảng tin cậy được báo cáo:
-1. **Khoảng KTC chính thức trong `significance_tests.csv`:** $\Delta = -0.0203$, KTC 95% **$[-0.0418, +0.0016]$**, $p_{\text{holm}} = 0.2728$.
-2. **Khoảng KTC kiểm tra nhanh trong `pipeline_audit.json`:** $\Delta$, KTC 95% **$[-0.0718, -0.0185]$**.
+1. **Khoảng KTC chính thức trong `significance_tests.csv`:** $\Delta = -0.0254$, KTC 95% **$[-0.0468, -0.0039]$**, $p_{\text{holm}} = 0.0588$.
+2. **Khoảng KTC kiểm tra nhanh trong `pipeline_audit.json`:** $\Delta$, KTC 95% **$[-0.0565, -0.0114]$**.
 
 **Nguyên nhân phương pháp luận:**
-- **Đại lượng ước lượng trong `significance_tests.csv` (10.000 vòng):** Được tính trên xác suất dự đoán trung bình qua 5 seed ngẫu nhiên (**Pooled 5-Seed Ensemble Average**). Quy trình này triệt tiêu phương sai khởi tạo trọng số, đo lường năng lực kỳ vọng thuần túy của kiến trúc mô hình. Do triệt tiêu nhiễu seed, khoảng tin cậy hẹp hơn và bao trùm giá trị 0 ($p = 0.2728$), chứng minh hiệu năng của MPNN tiệm cận và không khác biệt có ý nghĩa thống kê so với Random Forest ở mức $\alpha = 0.05$.
-- **Đại lượng ước lượng trong `pipeline_audit.json` (1.000 vòng):** Được tính độc lập trên **Single Best Checkpoint** duy nhất (MPNN seed 789: AUC-PR $0.5969$) đối đầu với 1 mô hình Random Forest ($0.6198$). Do chỉ dùng một lần chạy đơn lẻ, phương sai mẫu cao hơn, phản ánh khoảng dao động khi triển khai một mô hình riêng rẽ.
+- **Đại lượng ước lượng trong `significance_tests.csv` (10.000 vòng):** Được tính trên xác suất dự đoán trung bình qua 5 seed ngẫu nhiên (**Pooled 5-Seed Ensemble Average**). Quy trình này triệt tiêu phương sai khởi tạo trọng số, đo lường năng lực kỳ vọng thuần túy của kiến trúc mô hình ($p_{\text{holm}} = 0.0588 > 0.05$ sau hiệu chỉnh Holm).
+- **Đại lượng ước lượng trong `pipeline_audit.json` (1.000 vòng):** Được tính độc lập trên **Single Best Checkpoint** duy nhất (MPNN seed 456 chọn theo Validation: Test AUC-PR $0.5860$) đối đầu với Random Forest (`0.6196` cùng seed 456). Do chỉ dùng một lần chạy đơn lẻ, phương sai mẫu cao hơn, phản ánh khoảng dao động khi triển khai một mô hình riêng rẽ.
 
 **Kết luận khoa học thống nhất:** Cả hai cách ước lượng đều khẳng định một sự thật thực nghiệm nhất quán: **Random Forest và ANN đạt hiệu năng tương đương hoặc nhỉnh hơn MPNN một chút** trên bài toán dự đoán xác suất cú sút tĩnh, do đặc trưng bảng tổng hợp điểm kết thúc quá hiệu quả. Không có sự phóng đại hay thiên kiến để gượng ép GNN phải thắng; thay vào đó, MPNN là mô hình biểu diễn đồ thị vượt trội nhất ($+0.08$ đến $+0.15$ AUC-PR so với các GNN khác) và mang lại giá trị độc bản về khả năng giải thích cấu trúc mạng lưới (XAI).
 
@@ -220,9 +223,9 @@ print("RF AUC-PR:  ", average_precision_score(df.y_true, df.rf_prob))
 
 ---
 
-## 7. CÁC QUYẾT ĐỊNH NGHIÊN CỨU ĐANG CHỜ PHÊ DUYỆT (BLOCKERS)
+## 7. QUYẾT ĐỊNH PHƯƠNG PHÁP LUẬN ĐÃ CHỐT VÀ GIẢ ĐỊNH ĐÃ GHI NHẬN
 
-Để bảo đảm tính liêm chính khoa học, báo cáo này không tự ý chuyển các quyết định phương pháp luận sang trạng thái "Đã phê duyệt":
-1. **Decision 0001 (Quy tắc gán nhãn possession):** Hiện tại đang định nghĩa target là `has_shot` (possession có ít nhất 1 cú sút). Lựa chọn này là tạm thời (**Provisional**) và đang chờ phê duyệt chính thức từ Giảng viên hướng dẫn.
-2. **Decision 0003 (Đơn vị đồ thị cho XAI):** Đang quy định mỗi possession có tối thiểu 2 đường chuyền là một đồ thị, và cắt sự kiện tại cú sút đầu tiên để tránh rò rỉ thông tin tương lai. Quyết định đang ở trạng thái **Pending Review**.
-3. **Giả định vai trò cầu thủ (Player Roles):** Hiện tại sử dụng vai trò cầu thủ nổi trội trong toàn trận đấu (`match-dominant role`), phù hợp với góc nhìn phân tích chiến thuật hồi cứu (**retrospective tactical analysis**). Nếu chuyển sang bài toán dự đoán thời gian thực (**real-time predictive framing**), cần chuyển sang dùng `load_player_starting_roles`.
+1. **Decision 0001 (Quy tắc gán nhãn possession — Đã chốt):** Phân loại nhị phân cấp đồ thị theo `has_shot` (`possession_level` / `shot`) thay cho `goal`, kết hợp `truncate_at_first_shot: true` để tránh rò rỉ hậu-sút (`13,66%` trên 45.047 đồ thị EPL).
+2. **Decision 0003 (Đơn vị đồ thị cho XAI — Đã chốt):** Mỗi possession sạch có $\ge 2$ đường chuyền trước cú sút đầu tiên được giữ để huấn luyện GNN (`45.047` đồ thị; `graph_size_distribution.csv` xuất từ `graph_index.parquet`), và đánh giá XAI tập trung trên nhóm $E \ge 4$ cạnh (`25.828/45.047 = 57,34%`; `3.860/6.646` trên Test). Thí nghiệm `06e_graph_ablation.py` xác nhận hiệu năng MPNN phụ thuộc có ý nghĩa vào cả cấu trúc cạnh và message passing ($p_{\text{Holm}} = 0,0042$), trong khi co đa cạnh (`coalesce_weighted`, `-6,37%` cạnh) cho hiệu năng tương đương ($p_{\text{Holm}} = 0,5631$).
+3. **Decision 0004 (Dữ liệu chính thức — Đã chốt):** Sử dụng toàn bộ Premier League 2015/16 (380 trận) làm tập phát triển và La Liga 2015/16 (380 trận) làm tập kiểm thử chéo giải, được khóa nguồn gốc bằng `data_provenance_manifest.json`. Hai giao thức chia trận độc lập (`266/57/57` cho RQ1/RQ2 và `Set A/B 190/190` + `set_a_crossfit_5fold` cho RQ3) được kiểm chứng tách rời hoàn toàn ở cấp trận trong `split_protocols_checks.csv` và `leakage_audit_report.json` (`PASS` cho cả 6/6 explainers).
+4. **Giả định vai trò cầu thủ (Player Roles):** Sử dụng vai trò cầu thủ nổi trội trong toàn trận đấu (`match-dominant role`) cho framing phân tích chiến thuật hồi cứu (**retrospective tactical analysis**). Thí nghiệm độ nhạy `starting_roles` trong `06e_graph_ablation.py` ghi nhận chỉ `2.110/220.591` (`0,96%`) nút đổi vai trò và AUC-PR không khác biệt có ý nghĩa ($0,6047$ so với $0,5991$, $p_{\text{Holm}} = 0,2994$).

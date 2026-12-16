@@ -3,22 +3,22 @@
   "run_id": "official_evaluation_20261021_184358",
   "step_id": "step_02",
   "step_name": "Preprocessing & Labeling",
-  "status": "VERIFIED",
-  "started_at": "2026-10-22T18:20:11.171158+00:00",
-  "finished_at": "2026-10-22T18:20:11.171158+00:00",
+  "status": "HISTORICAL_OFFICIAL",
+  "started_at": "2026-12-07T11:11:37.933578+00:00",
+  "finished_at": "2026-12-07T11:11:37.933578+00:00",
   "command_or_entrypoint": "scripts/03_preprocess.py --config configs/data.yaml",
   "exit_code": 0,
   "git": {
-    "branch": "Clean",
-    "commit_sha": "7d9e0f8fa249249605752834a485726247affc0e",
+    "branch": "paper-test",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
-    "os": "Windows-11-10.0.26200-SP0",
+    "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
     "architecture": "AMD64",
     "packages": {
-      "torch": "2.14.0+cpu",
+      "torch": "2.15.0+cpu",
       "torch_geometric": "2.8.0.post1",
       "pandas": "3.0.1",
       "numpy": "2.5.4",
@@ -100,11 +100,21 @@
       "is_by_reference": false
     },
     {
+      "name": "preprocessing_impact_summary.csv",
+      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/files/preprocessing_impact_summary.csv",
+      "source_path": "results/tables/official/preprocessing_impact_summary.csv",
+      "size_bytes": 882,
+      "sha256": "d4d57479c3b6dbf49031c9d2abab2bfdc0d348e3d0ec85af129212c9e7a76f74",
+      "file_type": "table",
+      "generator": "03_preprocess.py",
+      "is_by_reference": false
+    },
+    {
       "name": "descriptive_stats.csv",
       "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/files/descriptive_stats.csv",
       "source_path": "results/tables/official/descriptive_stats.csv",
-      "size_bytes": 525,
-      "sha256": "88d606472f31f2f4789d6008e8016a3d1910de4530ef13b9160c7463f1c4b902",
+      "size_bytes": 527,
+      "sha256": "e41e5b231b0ad970fc3366446ee151e6dcf03eff39bed5cd6698559b5aa777fc",
       "file_type": "table",
       "generator": "03_preprocess.py",
       "is_by_reference": false
@@ -120,71 +130,11 @@
       "is_by_reference": false
     },
     {
-      "name": "02_cleaning_funnel.png",
-      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/figures/02_cleaning_funnel.png",
-      "source_path": "results/figures/official/02_cleaning_funnel.png",
-      "size_bytes": 106994,
-      "sha256": "388803315c283f9aca2197e48508f49b0fb9b60ebde20ba00299bfa5bbe3eea9",
-      "file_type": "figure",
-      "generator": "notebooks/02",
-      "is_by_reference": false
-    },
-    {
-      "name": "02_cleaning_funnel.svg",
-      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/figures/02_cleaning_funnel.svg",
-      "source_path": "results/figures/official/02_cleaning_funnel.svg",
-      "size_bytes": 70722,
-      "sha256": "b6b6d89bf936eefbdd4452787b074810393d5026506a756194a1f0a8aed84647",
-      "file_type": "figure",
-      "generator": "notebooks/02",
-      "is_by_reference": false
-    },
-    {
-      "name": "02_label_comparison.png",
-      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/figures/02_label_comparison.png",
-      "source_path": "results/figures/official/02_label_comparison.png",
-      "size_bytes": 162699,
-      "sha256": "e7ca818bc4edeb9df28e8c16323955064192960644610a2f96eb8f1caad648cb",
-      "file_type": "figure",
-      "generator": "notebooks/02",
-      "is_by_reference": false
-    },
-    {
-      "name": "02_label_comparison.svg",
-      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/figures/02_label_comparison.svg",
-      "source_path": "results/figures/official/02_label_comparison.svg",
-      "size_bytes": 71301,
-      "sha256": "a87818bcba2fdb0f2d228db7753466b15a8ae64c71f25e70bcc70c7c61a475e5",
-      "file_type": "figure",
-      "generator": "notebooks/02",
-      "is_by_reference": false
-    },
-    {
-      "name": "02_possession_length_dist.png",
-      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/figures/02_possession_length_dist.png",
-      "source_path": "results/figures/official/02_possession_length_dist.png",
-      "size_bytes": 80432,
-      "sha256": "62417613a9443b6622a1dea6e5fc8de10778a11be579a28d8277c579f086396a",
-      "file_type": "figure",
-      "generator": "notebooks/02",
-      "is_by_reference": false
-    },
-    {
-      "name": "02_possession_length_dist.svg",
-      "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/figures/02_possession_length_dist.svg",
-      "source_path": "results/figures/official/02_possession_length_dist.svg",
-      "size_bytes": 70008,
-      "sha256": "01d9dd1cde9d6b1553873abf3c7fb58573b1aff5ac0b7b13e179088f49cd2437",
-      "file_type": "figure",
-      "generator": "notebooks/02",
-      "is_by_reference": false
-    },
-    {
       "name": "preprocessing_report.md",
       "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/reports/preprocessing_report.md",
       "source_path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/reports/preprocessing_report.md",
-      "size_bytes": 621,
-      "sha256": "c61eff89d135ec450b75fae1f17682139acaa4d00d243758df7d1326780898bc",
+      "size_bytes": 554,
+      "sha256": "869393a2b884fc2a6356c3785f945b7429679d102b314c582a69121843b343cd",
       "file_type": "report",
       "generator": "report",
       "is_by_reference": false
@@ -193,8 +143,8 @@
       "name": "step_02_preprocessing.log",
       "path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/logs/step_02_preprocessing.log",
       "source_path": "outputs/step_02_preprocessing_and_labels/runs/official_evaluation_20261021_184358/logs/step_02_preprocessing.log",
-      "size_bytes": 1315,
-      "sha256": "33d286c63716bac6c3ce0c7aefc8ad177aaed34876e1ab93d1e0a3e66397a936",
+      "size_bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
       "file_type": "log",
       "generator": "step_02",
       "is_by_reference": false
@@ -202,22 +152,22 @@
   ],
   "quality_checks": [
     {
-      "name": "sanity_checks_pass",
+      "name": "all_sanity_checks_pass",
       "status": "PASS",
-      "details": "Sanity check table missing"
-    },
-    {
-      "name": "possessions_extracted",
-      "status": "PASS",
-      "details": "45,365 possessions cleaned, 261,205 passes"
+      "details": "16/16 checks passed"
     },
     {
       "name": "decision_0001_status",
-      "status": "WARN",
-      "details": "Decision 0001 (shot vs goal label) is PENDING supervisor confirmation"
+      "status": "PASS",
+      "details": "Decision 0001 (labeling: possession_level / shot) is finalized and approved"
+    },
+    {
+      "name": "pipeline_summary_tables_verified",
+      "status": "PASS",
+      "details": "45,365 clean possessions and 261,205 successful passes verified"
     }
   ],
   "dependencies": [],
   "official_eligible": true,
-  "official_eligibility_reason": "All 16 sanity checks verified PASS; pending final label approval"
+  "official_eligibility_reason": "All 16 sanity checks verified"
 }

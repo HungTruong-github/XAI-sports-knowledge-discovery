@@ -1,0 +1,13 @@
+\begin{tabular}{lcccrr}
+\toprule
+ & \multicolumn{3}{c}{Mask similarity: cosine / top-$k$ Jaccard / Spearman} & \multicolumn{2}{c}{Cost (one CPU thread)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Explainer & New explainer seed & New model seed & Randomised model & ms per graph & 11{,}400 graphs \\
+\midrule
+GNNExplainer & $0.69$ / $0.34$ / $0.17$ & $0.87$ / $0.65$ / $0.74$ & $0.83$ / $0.66$ / $0.75$ & $684.2$ & $130.0$ min \\
+PGExplainer$^{\dagger}$ & $0.92$ / $0.95$ / $0.92$ & $0.82$ / $0.92$ / $0.81$ & $0.59$ / $0.33$ / $0.59$ & $18.5$ & $10.9$ min$^{\ddagger}$ \\
+Edge-gradient & deterministic & $0.87$ / $0.65$ / $0.66$ & $0.54$ / $0.28$ / $0.12$ & $10.2$ & $1.9$ min \\
+Progressive-pass & deterministic & model-free & model-free & $5.5$ & $1.0$ min \\
+Last-edge & deterministic & model-free & model-free & $5.1$ & $1.0$ min \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,39 @@
+{
+  "model_name": "mpnn_max",
+  "seed": 42,
+  "loss_fn": "BCEWithLogitsLoss",
+  "pos_weight": 6.31146,
+  "n_parameters": 47169,
+  "n_train_graphs": 31644,
+  "n_val_graphs": 6757,
+  "n_test_graphs": 6646,
+  "epochs_run": 10,
+  "best_epoch": 10,
+  "best_val_metric": 0.5655,
+  "threshold_strategy": "val_optimal",
+  "threshold": 0.6773,
+  "training_time_seconds": 389.83,
+  "timestamp": "2026-11-02T10:17:04.875676+00:00",
+  "validation_metrics": {
+    "accuracy": 0.8707,
+    "precision": 0.5146,
+    "recall": 0.6428,
+    "f1": 0.5716,
+    "auc_roc": 0.8812,
+    "auc_pr": 0.5655,
+    "brier_score": 0.1273,
+    "threshold": 0.6773,
+    "loss": 0.7511
+  },
+  "test_metrics": {
+    "accuracy": 0.864,
+    "precision": 0.506,
+    "recall": 0.646,
+    "f1": 0.5675,
+    "auc_roc": 0.8813,
+    "auc_pr": 0.5896,
+    "brier_score": 0.1317,
+    "threshold": 0.6773,
+    "loss": 0.7547
+  }
+}

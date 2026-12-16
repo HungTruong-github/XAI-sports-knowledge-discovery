@@ -1,0 +1,13 @@
+\begin{tabular}{llccccccc}
+\toprule
+Explainer & Type & Fid$^{+}$ & Fid$^{-}$ & $\Delta$Fid & Gain over Random & 95\% CI & Saturated & Noise \\
+ & & (5 seeds) & (5 seeds) & (5 seeds) & (5-seed mean) & (avg.\ cluster) & masks & Jaccard \\
+\midrule
+Last-edge & heuristic & $0.186$ & $-0.077$ & $0.263$ & $+0.234$ & $[0.203,\,0.263]$ & 0\% & --- \\
+Edge-gradient & gradient & $0.143$ & $-0.097$ & $0.240$ & $+0.211$ & $[0.183,\,0.238]$ & 0\% & $0.96$ \\
+PGExplainer & learned & $0.159$ & $-0.067$ & $0.226$ & $+0.197$ & $[0.168,\,0.227]$ & 60\% & $1.00$ \\
+GNNExplainer & learned & $0.077$ & $-0.099$ & $0.176$ & $+0.147$ & $[0.124,\,0.170]$ & 0\% & $0.34$ \\
+Progressive-pass & heuristic & $0.001$ & $-0.008$ & $0.009$ & $-0.020$ & $[-0.044,\,0.004]$ & 0\% & --- \\
+Random & control & $0.015$ & $-0.014$ & $0.030$ & reference & --- & 0\% & --- \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,256 @@
+{
+  "title": "External test: models trained on Premier League 2015/16, tested on La Liga 2015/16",
+  "protocol": {
+    "training_on_target": false,
+    "fine_tuning_on_target": false,
+    "threshold_reselected_on_target": false,
+    "threshold_source": "EPL validation, per seed (run_manifest.json)",
+    "target_matches_used": "all 380 as test"
+  },
+  "created_at": "2026-12-15T21:45:41.978516+00:00",
+  "git": {
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "source_domain": {
+    "competition": "Premier League",
+    "season": "2015/2016",
+    "test_matches": 57,
+    "test_graphs": 6646,
+    "test_prevalence": 0.138128
+  },
+  "target_domain": {
+    "competition": "La Liga",
+    "season": "2015/2016",
+    "competition_id": 11,
+    "season_id": 27,
+    "matches": 380,
+    "graphs": 46480,
+    "positives": 5670,
+    "prevalence": 0.121988,
+    "graphs_sha256": "1b9f750fe0c1fa6d22c0ff3655956ccbaff6c34f44876ee7827935f38ae1fe37"
+  },
+  "feature_names": {
+    "node_features": [
+      "role_GK",
+      "role_DF",
+      "role_MF",
+      "role_FW",
+      "mean_x",
+      "mean_y",
+      "n_passes_made",
+      "n_passes_received"
+    ],
+    "edge_features": [
+      "start_x",
+      "start_y",
+      "end_x",
+      "end_y",
+      "length",
+      "angle_sin",
+      "angle_cos",
+      "height_ground",
+      "height_low",
+      "height_high",
+      "order_in_possession",
+      "elapsed_minutes"
+    ]
+  },
+  "checks": {
+    "source_verification": "20/20 PASS",
+    "prob_tolerance": 0.0001,
+    "metric_tolerance": 0.0006,
+    "match_id_overlap_with_epl": 0,
+    "feature_schema_identical": true
+  },
+  "bootstrap": {
+    "type": "cluster by match, independent in each domain",
+    "n": 1000,
+    "seed": 42,
+    "statistic": "mean over 5 seeds of the per-seed metric"
+  },
+  "checkpoints": [
+    {
+      "model": "gcn",
+      "seed": 42,
+      "path": "experiments/official/gcn/42/best_model.pt",
+      "sha256": "302bd8475fd9f90ebf0df20e169ee222d4f1422f34d8914a5d55a7a168a2cf2d",
+      "epoch": 85,
+      "threshold_from_epl_validation": 0.65,
+      "n_parameters": 6849
+    },
+    {
+      "model": "gcn",
+      "seed": 123,
+      "path": "experiments/official/gcn/123/best_model.pt",
+      "sha256": "5a88a1b3bcac97bf5fa22fe8a7199ec3b59e97b863924dd93cd70dd29584c739",
+      "epoch": 72,
+      "threshold_from_epl_validation": 0.6136,
+      "n_parameters": 6849
+    },
+    {
+      "model": "gcn",
+      "seed": 456,
+      "path": "experiments/official/gcn/456/best_model.pt",
+      "sha256": "56bbb97725ceac366cedf6fc8a33755b70175e98d3e30c1eeaba3c3c145ae069",
+      "epoch": 127,
+      "threshold_from_epl_validation": 0.6591,
+      "n_parameters": 6849
+    },
+    {
+      "model": "gcn",
+      "seed": 789,
+      "path": "experiments/official/gcn/789/best_model.pt",
+      "sha256": "9b386acd9526cd5a726e41fc58ac0e4ef3f3cf627d6fc198eadbeae410c41ec7",
+      "epoch": 73,
+      "threshold_from_epl_validation": 0.6227,
+      "n_parameters": 6849
+    },
+    {
+      "model": "gcn",
+      "seed": 1024,
+      "path": "experiments/official/gcn/1024/best_model.pt",
+      "sha256": "c8f1b58809cde06cb27c8de0fa040c825f09fd79f880046e116ae09c8f112e15",
+      "epoch": 125,
+      "threshold_from_epl_validation": 0.6318,
+      "n_parameters": 6849
+    },
+    {
+      "model": "gatv2",
+      "seed": 42,
+      "path": "experiments/official/gatv2/42/best_model.pt",
+      "sha256": "14c4c839241d674e275e8b31c7d6aa5b9fc26db20d7cabe20d21ee226964a5f8",
+      "epoch": 173,
+      "threshold_from_epl_validation": 0.6318,
+      "n_parameters": 11841
+    },
+    {
+      "model": "gatv2",
+      "seed": 123,
+      "path": "experiments/official/gatv2/123/best_model.pt",
+      "sha256": "c091b3b5c1dff748b73af226a98871d5e0684601d6ae8bd63c036ee4e211bc78",
+      "epoch": 179,
+      "threshold_from_epl_validation": 0.6318,
+      "n_parameters": 11841
+    },
+    {
+      "model": "gatv2",
+      "seed": 456,
+      "path": "experiments/official/gatv2/456/best_model.pt",
+      "sha256": "b1bb439f7a98ad0d7278ac2a0239a99047f1f9331df55c162d09437f5b38c56f",
+      "epoch": 199,
+      "threshold_from_epl_validation": 0.5773,
+      "n_parameters": 11841
+    },
+    {
+      "model": "gatv2",
+      "seed": 789,
+      "path": "experiments/official/gatv2/789/best_model.pt",
+      "sha256": "e2f07e5ff0531adea3fabac5cdfdaefc5b93c6037a346ec53fe22079268be7e4",
+      "epoch": 137,
+      "threshold_from_epl_validation": 0.5955,
+      "n_parameters": 11841
+    },
+    {
+      "model": "gatv2",
+      "seed": 1024,
+      "path": "experiments/official/gatv2/1024/best_model.pt",
+      "sha256": "fc03fd78c40ab7636cc55fd037ca9aa3ec9f27f92dfa5367b45eb025ce058fca",
+      "epoch": 104,
+      "threshold_from_epl_validation": 0.6591,
+      "n_parameters": 11841
+    },
+    {
+      "model": "graphsage",
+      "seed": 42,
+      "path": "experiments/official/graphsage/42/best_model.pt",
+      "sha256": "c05356f521217bfe33556e576604830b7358ff9d51c4bc33a7d382aebb5dd663",
+      "epoch": 113,
+      "threshold_from_epl_validation": 0.6591,
+      "n_parameters": 11457
+    },
+    {
+      "model": "graphsage",
+      "seed": 123,
+      "path": "experiments/official/graphsage/123/best_model.pt",
+      "sha256": "e2f4b5bfe05e0d046c22b75f147a83aa165e74b737aacede3ac8df21be5fcc7c",
+      "epoch": 70,
+      "threshold_from_epl_validation": 0.6682,
+      "n_parameters": 11457
+    },
+    {
+      "model": "graphsage",
+      "seed": 456,
+      "path": "experiments/official/graphsage/456/best_model.pt",
+      "sha256": "24f5f00a837b5a407633c7427ba4aab109f31e6e1d24e7fd4c59ce6c6ae37e59",
+      "epoch": 98,
+      "threshold_from_epl_validation": 0.6227,
+      "n_parameters": 11457
+    },
+    {
+      "model": "graphsage",
+      "seed": 789,
+      "path": "experiments/official/graphsage/789/best_model.pt",
+      "sha256": "fafb881cf4e2ca655d3b4549af82731d4918e3790140bf556e15ecd24409cd58",
+      "epoch": 89,
+      "threshold_from_epl_validation": 0.6591,
+      "n_parameters": 11457
+    },
+    {
+      "model": "graphsage",
+      "seed": 1024,
+      "path": "experiments/official/graphsage/1024/best_model.pt",
+      "sha256": "f3274a07be5f74a9f702ea1c838e380bd085419e3f15fea090dae19c7afc4d3c",
+      "epoch": 105,
+      "threshold_from_epl_validation": 0.6591,
+      "n_parameters": 11457
+    },
+    {
+      "model": "mpnn",
+      "seed": 42,
+      "path": "experiments/official/mpnn/42/best_model.pt",
+      "sha256": "ad2f3f950fd239c13db388dd6f9e393282048d5615c9db62f1f28452de7bb47e",
+      "epoch": 34,
+      "threshold_from_epl_validation": 0.7227,
+      "n_parameters": 47169
+    },
+    {
+      "model": "mpnn",
+      "seed": 123,
+      "path": "experiments/official/mpnn/123/best_model.pt",
+      "sha256": "206732851abab708a527a39938281e4dd0c1c548ba1412b5bfdeab033240a361",
+      "epoch": 49,
+      "threshold_from_epl_validation": 0.7136,
+      "n_parameters": 47169
+    },
+    {
+      "model": "mpnn",
+      "seed": 456,
+      "path": "experiments/official/mpnn/456/best_model.pt",
+      "sha256": "69a16fb9d29b1cffbab6935a19d353ecaef5a32d98a8da799020df8c58aa9d23",
+      "epoch": 25,
+      "threshold_from_epl_validation": 0.65,
+      "n_parameters": 47169
+    },
+    {
+      "model": "mpnn",
+      "seed": 789,
+      "path": "experiments/official/mpnn/789/best_model.pt",
+      "sha256": "4c7fb0c99b290ed63533aa336c6f5fa8e3ba6059e73f3656be901dbf0bf05b9e",
+      "epoch": 48,
+      "threshold_from_epl_validation": 0.7591,
+      "n_parameters": 47169
+    },
+    {
+      "model": "mpnn",
+      "seed": 1024,
+      "path": "experiments/official/mpnn/1024/best_model.pt",
+      "sha256": "82dee2b6bb6681b35426747abba9b55c48096f9d093dd42e1fd6e37a6ea75597",
+      "epoch": 24,
+      "threshold_from_epl_validation": 0.7591,
+      "n_parameters": 47169
+    }
+  ]
+}

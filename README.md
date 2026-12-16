@@ -5,13 +5,13 @@
 Hướng nghiên cứu cụ thể: *Mạng chuyền bóng và phân tích chiến thuật bóng đá bằng Graph Neural Network (GNN) kết hợp XAI.*
 
 Repository: `https://github.com/HungTruong-github/XAI-sports-knowledge-discovery`  
-Branch hiện tại: `Clean`
+Branch hiện tại: `paper-test`
 
 ---
 
 ## 1. Bài toán nghiên cứu
 
-Đề tài gồm **hai bài toán con nối tiếp nhau**, bám sát định hướng học thuật và phản hồi từ giảng viên hướng dẫn (xem `docs/meetings/`):
+Đề tài gồm **hai bài toán con nối tiếp nhau**, bám sát mục tiêu nghiên cứu và toàn bộ các quyết định phương pháp luận đã chốt tại `docs/decisions/`:
 
 1. **Bài toán 1 — Dự đoán (Prediction)**: Biểu diễn một chuỗi kiểm soát bóng (possession) thành đồ thị chuyền bóng có hướng không gian - thời gian (spatio-temporal passing graph). Đỉnh biểu diễn cầu thủ, cạnh biểu diễn đường chuyền. Mô hình GNN dự đoán xác suất possession đó dẫn đến cơ hội dứt điểm (shot). Đây là bài toán phân loại nhị phân ở **mức đồ thị (graph-level binary classification)**.
 2. **Bài toán 2 — Giải thích (Explanation & Knowledge Discovery)**: Trên mô hình GNN có hiệu năng dự đoán tốt nhất, áp dụng phương pháp XAI cho đồ thị để:
@@ -32,7 +32,7 @@ Branch hiện tại: `Clean`
 │   ├── graph.yaml            Bước 3:   định nghĩa đồ thị possession
 │   ├── split.yaml            Bước 4:   chia train/val/test theo trận
 │   ├── train.yaml            Bước 5:   cấu hình huấn luyện dùng chung
-│   ├── xai.yaml              Bước 7-8: cấu hình explainer (GNNExplainer, PGExplainer)
+│   ├── xai.yaml              Bước 7-8: cấu hình 6 explainers, lấy mẫu D7 và kiểm định đa nhiễu D9
 │   ├── hybrid_centrality.yaml Bước 9:  công thức Hybrid Centrality
 │   └── model/                Kiến trúc từng backbone GNN và baselines
 │
@@ -48,7 +48,7 @@ Branch hiện tại: `Clean`
 │   ├── modeling/             Bước 5 (GNN backbones + baseline feature extractor)
 │   ├── training/             Bước 5 (trainer, loss, multi-seed aggregation, atomic I/O)
 │   ├── evaluation/           Bước 6 (metrics, threshold, significance tests)
-│   ├── xai/                  Bước 7-8 (GNNExplainer, PGExplainer, SHAP, XAI metrics)
+│   ├── xai/                  Bước 7-8 (6 explainers, SHAP, metrics, Gate D17, 5-perturbation reliability)
 │   ├── centrality/           Bước 9-10 (giao diện Hybrid Centrality)
 │   └── utils/                logging, paths, seed, serialization, provenance
 │
@@ -56,8 +56,8 @@ Branch hiện tại: `Clean`
 ├── tools/                # Tiện ích bổ trợ tài liệu (md2docx.py)
 ├── notebooks/            # 7 Jupyter Notebooks phân tích, kiểm toán & tái lập
 ├── tests/                # 20 unit & regression test suites
-├── experiments/          # Log thô từng lần chạy (bị gitignore)
-├── models/               # Trọng số mô hình đã huấn luyện (bị gitignore)
+├── experiments/          # Log thô & bộ checkpoint theo seed (official/ có commit; debug/pilot bị gitignore)
+├── models/               # Trọng số chính thức & crossfit (có commit ~14,4 MB để tái lập 100%; debug/pilot bị gitignore)
 ├── results/              # Bảng số liệu, metadata và biểu đồ phục vụ báo cáo
 │   ├── figures/official/     Biểu đồ định dạng PNG + SVG
 │   ├── metadata/             RUN_REGISTRY.json & metadata official
@@ -76,41 +76,46 @@ Branch hiện tại: `Clean`
 [2] Tiền xử lý & gán nhãn                         ──> scripts/03     ──> notebooks/02
 [3] Xây dựng đồ thị possession                     ──> scripts/04     ──> notebooks/03
 [4] Phân chia train/val/test theo TRẬN ĐẤU         ──> scripts/05     ──> notebooks/04
-[5] Huấn luyện mô hình GNN (Bài toán 1)           ──> scripts/06     ──> notebooks/05
-[6] Đánh giá mô hình & Baseline 3 tầng            ──> scripts/07     ──> notebooks/06
-[7] Áp dụng XAI (Bài toán 2)                      ──> scripts/08
-[8] Đánh giá chất lượng giải thích XAI            ──> scripts/09
-[9] Tính Hybrid Centrality                        ──> [Interface hoàn tất, chờ quyết định công thức]
-[10] Kiểm chứng chuyên môn & Trực quan hóa        ──> [Đang triển khai]
+[5] Huấn luyện mô hình GNN & Baselines (Bài toán 1)  ──> scripts/06_train.py, 06_train_baselines.py, 06c, 06d, 06e, 06f ──> notebooks/05
+[6] Đánh giá mô hình, Calibration & Baseline 3 tầng ──> scripts/07_evaluate.py, 06f ──> notebooks/06
+[7] Khảo sát Readout Pooling MPNN (Quyết định D4) ──> scripts/evaluate_readouts.py
+[8] Áp dụng & Đánh giá XAI (Val Dev, 5-seed Test, Gate D17, Robustness) ──> scripts/08, 09, 17 (--modules V M5 P)
+[9] Cross-Fitting & Tính Hybrid Centrality                              ──> scripts/06d, 10, 11
+[10] Kiểm chứng chuyên môn & Trực quan hóa Khóa luận ──> scripts/12, docs/thesis/
+[11] Kiểm thử ngoài EPL -> La Liga 2015/16 (380 trận) ──> scripts/01_download_data.py, 03, 04, 16 (14, 15: RQ2, RQ3, hình)
 ```
 
-### Trạng thái chi tiết từng bước
+### Trạng thái chi tiết từng bước (Pipeline đã hoàn thiện và khóa nguồn gốc dữ liệu)
 
-> Rà soát & chạy lại Bước 0–6 ngày 21/10/2026: xem đối chiếu trước/sau tại [`docs/reproducibility/STEP_0_6_TRUOC_SAU.md`](docs/reproducibility/STEP_0_6_TRUOC_SAU.md).
+> Báo cáo kiểm toán tái lập đầy đủ: [`docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md)
 
 | Bước | Tên bước | Trạng thái | Nguồn sự thật & Ghi chú |
 |---|---|---|---|
 | **0** | Environment Audit | **Đã hoàn thành** | `results/metadata/official/environment.json`, `requirements.lock.txt`, `notebooks/00` |
-| **1** | Thu thập dữ liệu | **Đã hoàn thành** | Đủ 380/380 trận Premier League 2015/16 (`data/raw/2/27/`) |
-| **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Bằng chứng định lượng 380 trận: possession-level shot 14,26% vs goal 1,46% |
-| **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG, cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`). 9/9 kiểm tra PASS; 1 tọa độ ngoài sân (phạt góc $x=120.9$) được kẹp về biên sân (`coords_clipped`) |
-| **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Chia theo TRẬN ĐẤU (266 Train, 57 Val, 57 Test), không rò rỉ dữ liệu. Có 2 bảng tóm tắt: `split_summary.csv` và `graph_split_summary.csv` |
-| **5** | Huấn luyện GNN | **Đã hoàn thành** | 4 GNN × 5 seed (42, 123, 456, 789, 1024) + 3 baseline × 5 seed. Checkpoint `models/official/<model>_best.pt` = seed có Val AUC-PR cao nhất |
-| **6** | Đánh giá & Đối sánh | **Đã hoàn thành** | Test set, 5 seed: MPNN AUC-PR 0.5996 ± 0.0042 (tốt nhất nhóm GNN, có ý nghĩa thống kê); RF 0.6198 ± 0.0017, ANN 0.6117 ± 0.0097. Xem `results/tables/official/significance_tests.csv` |
-| **7–8**| XAI cho đồ thị | **Code hoàn tất; Chờ chạy toàn bộ Test set** | Module `xai_football.xai`, scripts `08_explain.py` và `09_evaluate_xai.py` đã triển khai và có test đầy đủ. Run lịch sử `20261017_091540` (5 đồ thị) được lưu trữ làm bằng chứng đối soát (`HISTORICAL_PROVISIONAL`) |
-| **9–10**| Hybrid Centrality & UI | *Interface hoàn thành* | Interface trong `xai_football.centrality` đã triển khai. Quyết định công thức trọng số và kiểm chứng chuyên môn đang chờ hoàn tất thực nghiệm |
+| **1** | Thu thập dữ liệu | **Đã hoàn thành** | Đủ 380/380 trận Premier League 2015/16 (`data/raw/2/27/`) và 380/380 trận La Liga 2015/16 (`data/raw/11/27/`); manifest SHA-256 tại `results/metadata/official/data_provenance_manifest.json` (`statsbombpy==1.22.0`) |
+| **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Nhãn `has_shot` chốt theo Quyết định 0001: 14,26% (6.471/45.365) trước cắt, **13,66%** (6.153/45.047) trên tập đồ thị sau cắt hậu-sút (`preprocessing_impact_summary.csv`) |
+| **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG (8D nút, 12D cạnh; trung vị 4 nút / 4 cạnh; $E_{\min}=2$; `25.828/45.047 = 57,34%` có $\ge 4$ cạnh), cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`), `graph_size_distribution.csv` sinh từ hậu-cắt, 9/9 PASS; kiểm chứng cấu trúc & độ nhạy `06e_graph_ablation.py` (5 seeds, 10k bootstrap: `mpnn_full = 0.5991` > `shuffled_edges = 0.5629`, `no_edge_attr = 0.5311`, `no_message_passing = 0.5240`, $p_{\text{Holm}} = 0.0042$; `coalesce_weighted` `-6.37%` & `starting_roles` `0.96%` không đổi hiệu năng) |
+| **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Giao thức hai tầng theo TRẬN ĐẤU: (1) RQ1/RQ2 `266 / 57 / 57` (`Train/Val/Test`), và (2) RQ3 `Set A / Set B` (`190 / 190` + `set_a_crossfit_5fold.json`), `split_protocols_overview.csv`, `leakage_audit_report.json` (6/6 explainers PASS) |
+| **5** | Huấn luyện GNN & Baselines | **Đã hoàn thành** | 4 GNN × 5 seed (`266/57/57`, 200 epochs, `weighted_bce`) + 3 baseline × 5 seed (`LR`, `RF`, `ANN`). Toàn bộ 20 `.pt` & 5 `models.joblib` đồng bộ tại `experiments/official/` và `models/`. MPNN tốt nhất: Val `0.5828 ± 0.0031`, Test AUC-PR `0.5945 ± 0.0139`. Kiểm định công bằng `06f`: PyTorch MLP `[64, 32]` khớp giao thức cho `0.6155` vs sklearn `0.6117` ($p_{\text{Holm}} = 1.000$) |
+| **6** | Đánh giá, Calibration & Đối sánh | **Đã hoàn thành** | RF `0.6198`, ANN `0.6117`, MPNN `0.5945` (paired cluster bootstrap 10k vòng, $p_{\text{Holm}}=0.0588$ vs RF; $0.0528$ vs ANN). Hiệu chỉnh calibration `06f` (`ECE`, Brier decomposition, Platt scaling fit trên Val): giảm Brier xuống `0.078–0.095` mà giữ nguyên AUC-PR. Xem `results/tables/official/{model_comparison,significance_tests,calibration_comparison}.csv` |
+| **7** | Đối sánh Readout Pooling | **Đã hoàn thành** | Huấn luyện 5 seeds cho `max`, `attention`, `mean_lastedge`. Biến thể `mean_lastedge` đạt Val AUC-PR 0.5921 (+0.0093 so với mean 0.5828 < ngưỡng 0.0100 của D4) -> Giữ `mpnn` mean pooling làm backbone. Xem `PHASE_1_REPORT.md` |
+| **8** | Giải thích & Độ tin cậy XAI | **Đã hoàn thành** | Validation Dev (`xai_dev_validation.csv`, 200 đồ thị trên checkpoint chọn theo Val `seed 456`) và Đánh giá chính thức **6 explainers × 5 MPNN checkpoints** đồng bộ trên **1.222 đồ thị Test EPL** (57 trận) cho Fidelity/Gate D17, Adebayo, Benchmark/Determinism & Robustness 5 chế độ nhiễu (`xai_gate_d17_extended.csv`, `xai_parameter_randomization.csv`, `xai_benchmark_and_determinism.csv`, `xai_perturbation_reliability.csv`). Gate D17 5/5 PASS cho `last_edge` (`+0.2337`), `edge_gradient` (`+0.2106`), `pg_explainer` (`+0.1967`, **59,62% mặt nạ suy biến về 0**), `gnn_explainer` (`+0.1468`, Adebayo cosine `0.8300`), còn `progressive_pass` FAIL (`-0.0201`). Khớp đồng bộ `official_test` (`OFFICIAL_VERIFIED`) & `shap_feature_importance.csv`. Xem `PHASE_3_REPORT.md` |
+| **9** | Cross-Fitting & Hybrid Centrality | **Đã hoàn thành** | Giao thức A/B chống rò rỉ mẫu triệt để (Set A cross-fit nội bộ, Set B chuyển giao); co rút Bayesian $m=20$, $n_i \ge 30$; phân tách mạng độc lập theo đội; trung bình có trọng số phút thi đấu; loại trừ thủ môn; tối ưu α* = 0.70 trên Set A (190 trận). Xem `PHASE_4_REPORT.md` |
+| **10**| Kiểm chứng & Khóa luận | **Đã hoàn thành** | Đánh giá ngoài mẫu Out-of-Sample trên Set B (190 trận, 314 cầu thủ): Tương quan Spearman của Hybrid Centrality đạt xT/90 = 0.5804 (tăng +0.0514 so với Betweenness thuần), Key Passes/90 = 0.2885 (tăng +0.2510), xA/90 = 0.1816 (tăng +0.2354), Assists/90 = 0.1753 (tăng +0.1446). Hồi quy OLS xT/90 ngoài mẫu: $\Delta R^2_{\text{OOS}} = +0.0786$ (95% Bootstrap CI [0.0144, 0.1268] > 0, unclipped). Bổ sung trích xuất StatsBomb key_pass_id chính thức, lọc trước percentile, phân tích độ nhạy thời lượng (90m, 450m, 900m) và bảng xếp hạng Creative Contribution. Xuất 7 bộ biểu đồ chính thức và hoàn thiện `docs/thesis/ket_qua_va_thao_luan.md` |
+| **11**| Kiểm thử ngoài La Liga | **Đã hoàn thành** | RQ1 (20 checkpoint 4 GNN × 5 seed trên 46.480 đồ thị La Liga: MPNN `0.5901`, GraphSAGE `0.5230`, GATv2 `0.4795`, GCN `0.4625`). RQ2 XAI Transferability hoàn thiện **6 explainers × 5 MPNN checkpoints đồng bộ trên 1.200 đồ thị La Liga** (`PGExplainer` fit thuần trên 500 EPL Train) + Adebayo (`1.200`g) + Robustness 5 chế độ nhiễu (`1.200`g: `Last-edge +0.2539`, `Edge-gradient +0.2350`, `PGExplainer +0.2193` với `58,43%` mask rỗng, `GNNExplainer +0.1478`, `Progressive-pass -0.0182` FAIL). Xem `results/cross_league/` và [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md) |
 
 ---
 
 ## 4. Trạng thái các Quyết định Nghiên cứu (Research Decisions)
 
-Tất cả các quyết định nghiên cứu được lưu trữ tại `docs/decisions/` và tuân thủ nguyên tắc không tự ý chốt quyết định thay cho giảng viên/người dùng:
+Tất cả các quyết định nghiên cứu được hoàn thiện và chuẩn hóa đầy đủ tại `docs/decisions/`:
 
-- **[Decision 0001: Quy tắc gán nhãn](docs/decisions/0001-quy-tac-gan-nhan.md)**: `Chưa quyết định (Pending)`. Đã cập nhật bằng chứng định lượng từ toàn bộ 380 trận (shot 14,26%, goal 1,46%). Tạm thời áp dụng `possession_level` (mục tiêu `shot`) để chạy pipeline.
-- **[Decision 0002: Công thức Hybrid Centrality](docs/decisions/0002-cong-thuc-hybrid-centrality.md)**: `Chưa quyết định (Pending)`. Chưa triển khai code.
-- **[Decision 0003: Đơn vị đồ thị và Ngưỡng độ dài](docs/decisions/0003-don-vi-do-thi-cho-xai.md)**: `Chưa quyết định (Draft/Pending)`. Làm rõ việc cắt đồ thị tại cú sút đầu tiên và loại các possession < 2 đường chuyền.
-- **[Decision 0004: Chọn Premier League 2015/2016](docs/decisions/0004-main-dataset-premier-league-2015-16.md)**: `Đã chấp thuận (Accepted)`.
-- **Phạm vi Open-play**: Trong `configs/graph.yaml`, hiện tại `play_patterns_keep: null` (giữ mọi play pattern) và vẫn đang ở trạng thái chờ xác nhận.
+- **[Decision 0001: Quy tắc gán nhãn](docs/decisions/0001-quy-tac-gan-nhan.md)**: `Đã chốt (Finalized)`. Chọn bài toán phân loại nhị phân mức possession với mục tiêu cú sút (`shot`), tỷ lệ dương 14,26%.
+- **[Decision 0002: Công thức Hybrid Centrality](docs/decisions/0002-cong-thuc-hybrid-centrality.md)**: `Đã chốt (Finalized)`. Chốt công thức kết hợp tuyến tính với chuẩn hóa Percentile Rank và tham số α* = 0.70.
+- **[Decision 0003: Đơn vị đồ thị và Ngưỡng độ dài](docs/decisions/0003-don-vi-do-thi-cho-xai.md)**: `Đã chốt (Finalized)`. Đồ thị possession cắt trước cú sút đầu tiên, ngưỡng lọc tối thiểu $\ge 4$ cạnh cho XAI.
+- **[Decision 0004: Chọn Premier League 2015/2016](docs/decisions/0004-main-dataset-premier-league-2015-16.md)**: `Đã chấp thuận (Accepted)`. 380 trận đấu hoàn chỉnh.
+- **[Decision 0005: Readout Pooling cho MPNN](docs/decisions/0005-readout-mpnn.md)**: `Đã chốt (Finalized)`. Duy trì MPNN Mean Pooling nguyên bản theo quy tắc D4 (margin +0.0093 < 0.0100).
+- **[Decision 0006: Giao thức thực nghiệm XAI](docs/decisions/0006-giao-thuc-xai.md)**: `Đã chốt (Finalized)`. Chốt giao thức Cross-Fitting 5-fold, Cổng Gate D17 và phân chia Set A / Set B (190 / 190 trận).
 
 ---
 
@@ -143,8 +148,9 @@ python scripts/03_preprocess.py --config configs/data.yaml
 # Bước 3: Xây dựng đồ thị possession
 python scripts/04_build_graphs.py --config configs/data.yaml
 
-# Bước 4: Chia tập dữ liệu theo trận (xuất graph_split_summary.csv)
+# Bước 4: Chia tập dữ liệu theo trận (266/57/57 và giao thức Set A/B cho RQ3)
 python scripts/05_make_splits.py --config configs/data.yaml
+python scripts/make_advanced_splits.py
 
 # Bước 5: Huấn luyện mô hình
 # (a) Smoke test kiểm tra nhanh (1 epoch, subset nhỏ, thư mục cách ly official_smoke):
@@ -162,11 +168,10 @@ python scripts/06_train_baselines.py --config configs/data.yaml
 # Bước 6: Đánh giá mô hình và đối sánh (tự động phân luồng: partial -> partial_model_comparison.csv)
 python scripts/07_evaluate.py --config configs/data.yaml
 
-# Bước 7: Chạy giải thích XAI (ví dụ trên mô hình tốt nhất MPNN)
-python scripts/08_explain.py --model-config configs/model/mpnn.yaml --method gnnexplainer --split test
-
-# Bước 8: Tổng hợp và đánh giá chất lượng XAI (BẮT BUỘC chỉ định run_id hoặc xai-dir)
-python scripts/09_evaluate_xai.py --run-id 20261017_091540 --allow-historical
+# Bước 7-8: Chạy giải thích 6 phương pháp trên checkpoint chọn theo Validation (seed 456) và kiểm định độ tin cậy 5-seed
+python scripts/08_explain.py --model-config configs/model/mpnn.yaml --checkpoint models/paper_mpnn_5seed/456/best_model.pt --explainer all --split test
+python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id official_test
+python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 ```
 
 ### 5.3. Khảo sát bằng Jupyter Notebooks
@@ -201,6 +206,24 @@ pytest -ra tests/
 - Danh mục bằng chứng: [`results/reproducibility/step_0_6_evidence_manifest.json`](results/reproducibility/step_0_6_evidence_manifest.json)
 
 Toàn bộ biểu đồ định dạng PNG (300 DPI) và SVG được tự động kết xuất vào `results/figures/official/`.
+
+### 5.5. Kiểm thử ngoài trên La Liga 2015/16
+
+Mô hình huấn luyện trên Premier League được giữ nguyên (không huấn luyện lại, không chọn lại ngưỡng)
+và chạy trên toàn bộ 380 trận La Liga 2015/16.
+
+```bash
+# Dữ liệu La Liga: tải, tiền xử lý, dựng đồ thị (cùng mã nguồn và cấu hình với Premier League)
+python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4
+python scripts/03_preprocess.py --config configs/data_cross_league_laliga.yaml
+python scripts/04_build_graphs.py --config configs/data_cross_league_laliga.yaml
+
+# Kiểm thử 4 GNN x 5 seed (RQ1) & Đánh giá 6 explainers x 5 MPNN checkpoints + Robustness trên La Liga (RQ2)
+python scripts/16_evaluate_cross_league_all_seeds.py
+python scripts/14_evaluate_cross_league_laliga.py --force-rq1 --force-xai --workers 10 --output-dir results/cross_league/official_5seed/script14
+```
+
+- Kết quả và cách kiểm chứng: [`results/cross_league/official_5seed/README.md`](results/cross_league/official_5seed/README.md) và [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md) (đã đồng bộ hoàn toàn giữa `results/cross_league/` và `results/cross_league/official_5seed/script14/`).
 
 ---
 

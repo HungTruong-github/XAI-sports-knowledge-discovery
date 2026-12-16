@@ -1,0 +1,54 @@
+{
+  "model_type": "tabular_baselines",
+  "models": [
+    "logistic_regression",
+    "random_forest",
+    "ann"
+  ],
+  "model_bundle": "models.joblib",
+  "model_bundle_sha256": "123dca6994cfe3d465dca15a7ded803dcb1e129ec2a4dca3f745b726001c14b5",
+  "features": [
+    "n_passes",
+    "n_players_involved",
+    "sequence_length",
+    "mean_pass_distance",
+    "mean_pass_angle",
+    "duration",
+    "start_x",
+    "start_y",
+    "final_x",
+    "final_y"
+  ],
+  "seed": 42,
+  "threshold_strategy": "val_optimal",
+  "thresholds": {
+    "logistic_regression": 0.6591,
+    "random_forest": 0.4136,
+    "ann": 0.2773
+  },
+  "train_samples": 31644,
+  "val_samples": 6757,
+  "test_samples": 6646,
+  "training_time_seconds": 30.91,
+  "git": {
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "dataset_provenance": {
+    "run_name": "official",
+    "source": "StatsBomb Open Data",
+    "statsbombpy_version": "1.22.0",
+    "provenance_manifest_path": "results/metadata/official/data_provenance_manifest.json",
+    "provenance_manifest_sha256": "df675c7424f5fac5a922f448d5f8288f8aeac69e35fd60f70b6ca3aa249b3270",
+    "raw_tree_sha256": "d2177b611d9ed86a9c79c54315b925413b9184ff668d6bd98a626604cf85f677",
+    "possessions_parquet_sha256": "3ce77622dcadf8be1387beb616c742386096dabb7736428a20ed42b7905198dc",
+    "graphs_pt_sha256": "6dc528fd1b0e497d7e1baa029af5f6208ffcdf27c080c14d52f7a4c49433728a",
+    "graph_index_parquet_sha256": "7a07f557203b284b36bb321cf9df5134ec57a0fdaa37c5784a1e1b9c5623b2c5",
+    "feature_names_json_sha256": "39437cb3fc259617a147cab70a183488219a7c35112eb5b8825d3f566d915116",
+    "matches_provenance_manifest": true,
+    "labeling_status": "Approved — Decision 0001 (possession_level, shot)"
+  },
+  "timestamp": "2026-12-15T16:01:17.529349+00:00"
+}

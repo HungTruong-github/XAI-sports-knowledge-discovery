@@ -80,10 +80,10 @@ Each stage is described below.
  
 The report specifies:
  
-- StatsBomb Open Data
-- Raw event data in JSON format
-- Bundesliga 2023/2024
-- UEFA Champions League
+- StatsBomb Open Data (`statsbombpy==1.22.0`)
+- Raw event and lineup data in JSON format (`760` JSON files per league)
+- Main development set: Premier League 2015/2016 (`380` matches)
+- External cross-league test set: La Liga 2015/2016 (`380` matches)
 ### Processing
  
 The raw event data is processed to create:
@@ -98,34 +98,22 @@ A collection of cleaned attacking possession sequences suitable for graph constr
  
 ---
  
-## 7. Graph Construction
- 
-Each possession sequence is converted into a directed graph.
- 
+## 7. Graph Construction & Data Splitting
+
+Each possession sequence with at least two completed pre-shot passes is converted into a directed spatio-temporal passing graph (`configs/graph.yaml`, `scripts/04_build_graphs.py`).
+
 ### Graph definition
- 
-**Nodes = players**
- 
-Each player participating in the possession sequence is represented as a graph node.
- 
-**Edges = passes**
- 
-A directed edge represents a pass from one player to another.
- 
-### Edge information
- 
-The report specifies that passing edges can include features such as:
- 
-- Location
-- Pass type
-- Timestamp
-### Graph label
- 
-The graph/possession sequence is labeled according to whether it leads to:
- 
-- A shot
-- A goal
-The exact labeling rule and prediction target should be finalized during implementation and documented explicitly.
+
+- **Nodes = participating players:** Each node represents a player participating in that possession (`220,591` nodes across `45,047` EPL graphs; median `4` nodes). Node features (`8` dims): 4 one-hot role indicators (`GK`, `DF`, `MF`, `FW`; match-dominant role for retrospective framing, with `load_player_starting_roles` available for temporal sensitivity checks), mean touch coordinates (`mean_x`, `mean_y`), and `n_passes_made`, `n_passes_received`. Player IDs are stored strictly as metadata (`player_ids`), never in `x`.
+- **Edges = directed completed passes:** Default `multi_edge_strategy: "keep_multi_edge"` keeps each completed pass as a distinct directed edge (`255,882` edges; median `4` edges; min `2` edges; `25,828` graphs or `57.34%` have $E \ge 4$); `"coalesce_weighted"` is also supported in `build.py`/`ablation.py` for sensitivity evaluation. Edge features (`12` dims): `start_x`, `start_y`, `end_x`, `end_y`, normalized `length`, `angle_sin`, `angle_cos`, one-hot height (`ground`, `low`, `high`), normalized `order_in_possession`, and `elapsed_minutes`. Out-of-pitch coordinates (e.g. corner kicks at $x=120.9$) are clipped to `[0, 120] × [0, 80]` before scaling.
+- **Post-shot truncation & label (Decision 0001 / 0003):** Every pass with `event_index >= first_shot_index` is discarded (`5,100` passes removed on EPL) before graph creation and GNN prediction, guaranteeing zero post-shot label leakage. The finalized binary graph-level target is `has_shot` (`13.66%` positive rate across `45,047` EPL graphs; `12.20%` across `46,480` La Liga graphs).
+- **Structural & sensitivity verification (`scripts/06e_graph_ablation.py`, 5 seeds, 10,000 match-cluster bootstrap resamples):** Compared against `mpnn_full` (Test AUC-PR `0.5991 ± 0.0069`), shuffling `edge_index` drops AUC-PR to `0.5629` (`p_holm = 0.0042`), zeroing edge attributes drops it to `0.5311` (`p_holm = 0.0042`), disabling message passing drops it to `0.5240` (`p_holm = 0.0042`), and edge-aware GATv2 reaches `0.3956` (`p_holm = 0.0042`). Multi-edge coalescing (`coalesce_weighted`, `255,882 -> 239,594` edges, `-6.37%`) scores `0.5969` (`p_holm = 0.5631`), while sensitivity runs for `starting_roles` (`2,110/220,591 = 0.96%` nodes changed, `0.6047`, `p_holm = 0.2994`), `min_edges_ge_3` (`0.6059`), `min_edges_ge_4` (`0.6047`), and `open_play_only` (`0.6001`) remain stable.
+
+### Match-level splitting protocols
+
+All splits are performed strictly at the **match level** (never possession-level):
+1. **Protocol 1 (Prediction RQ1 & Local XAI RQ2 — `scripts/05_make_splits.py`):** Stratified `70/15/15` split by match shot rate (`seed=42`) yielding **266 Train (`31,644` graphs) / 57 Val (`6,757` graphs) / 57 Test (`6,646` graphs; `3,860` with $E \ge 4$, balanced to `1,222` for Gate D17)**.
+2. **Protocol 2 (Player-Level Hybrid Centrality RQ3 — `scripts/make_advanced_splits.py`):** Stratified 50/50 split by match shot rate (`seed=42`) into disjoint halves **Set A (190 matches)** and **Set B (190 matches)** (`data/splits/hybrid_AB_split.json`), with internal 5-fold cross-fitting strictly within Set A (`data/splits/set_a_crossfit_5fold.json`) and a `full_set_a` model for out-of-sample evaluation on Set B (`results/tables/official/split_protocols_overview.csv`, audited in `results/paper/leakage_audit_report.json`). Both halves include all 20 clubs (`12–25` matches/club in Set A; `13–26` in Set B), while sharing `90.76%` (`285/314`) of qualified players (`out-of-sample in matches, not in players`).
  
 ---
  
@@ -418,9 +406,9 @@ The current scope is:
  
 **Data type:** Event data
  
-**Primary data source named:** StatsBomb Open Data
+**Primary data source:** StatsBomb Open Data (`statsbombpy==1.22.0`)
  
-**Competitions named:** Bundesliga 2023/2024 and UEFA Champions League
+**Competitions:** Premier League 2015/2016 (development) and La Liga 2015/2016 (external zero-shot test)
  
 **Graph:** Directed passing graph
  

@@ -3,22 +3,22 @@
   "run_id": "official_evaluation_20261021_184358",
   "step_id": "step_01",
   "step_name": "Data Audit & Collection",
-  "status": "VERIFIED",
-  "started_at": "2026-10-22T18:20:10.422506+00:00",
-  "finished_at": "2026-10-22T18:20:10.422506+00:00",
+  "status": "HISTORICAL_OFFICIAL",
+  "started_at": "2026-12-07T11:11:37.236436+00:00",
+  "finished_at": "2026-12-07T11:11:37.236436+00:00",
   "command_or_entrypoint": "scripts/00_audit_data.py --config configs/data.yaml",
   "exit_code": 0,
   "git": {
-    "branch": "Clean",
-    "commit_sha": "7d9e0f8fa249249605752834a485726247affc0e",
+    "branch": "paper-test",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
-    "os": "Windows-11-10.0.26200-SP0",
+    "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
     "architecture": "AMD64",
     "packages": {
-      "torch": "2.14.0+cpu",
+      "torch": "2.15.0+cpu",
       "torch_geometric": "2.8.0.post1",
       "pandas": "3.0.1",
       "numpy": "2.5.4",
@@ -56,6 +56,16 @@
       "is_by_reference": false
     },
     {
+      "name": "data_provenance_manifest.json",
+      "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/files/data_provenance_manifest.json",
+      "source_path": "results/metadata/official/data_provenance_manifest.json",
+      "size_bytes": 325689,
+      "sha256": "df675c7424f5fac5a922f448d5f8288f8aeac69e35fd60f70b6ca3aa249b3270",
+      "file_type": "manifest",
+      "generator": "01_download_data.py",
+      "is_by_reference": false
+    },
+    {
       "name": "raw_dataset_inventory.csv",
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/files/raw_dataset_inventory.csv",
       "source_path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/files/raw_dataset_inventory.csv",
@@ -69,8 +79,8 @@
       "name": "01_collection_status.png",
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/figures/01_collection_status.png",
       "source_path": "results/figures/official/01_collection_status.png",
-      "size_bytes": 95358,
-      "sha256": "49aed0d533ae18155a18b4d8424878a846c54df6412bcd37c10f99ad1fb315b1",
+      "size_bytes": 107080,
+      "sha256": "b8521ca63582b9cc3479547a0c9c05c57e0dc5f8cee64eee2b7ca67bd506b162",
       "file_type": "figure",
       "generator": "notebooks/01",
       "is_by_reference": false
@@ -79,28 +89,8 @@
       "name": "01_collection_status.svg",
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/figures/01_collection_status.svg",
       "source_path": "results/figures/official/01_collection_status.svg",
-      "size_bytes": 54782,
-      "sha256": "ea3eb5a298e734d5f7fea924a77ad8228961c3cff954b6ff9e087f8d8d6d67dc",
-      "file_type": "figure",
-      "generator": "notebooks/01",
-      "is_by_reference": false
-    },
-    {
-      "name": "01_match_filesize_dist.png",
-      "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/figures/01_match_filesize_dist.png",
-      "source_path": "results/figures/official/01_match_filesize_dist.png",
-      "size_bytes": 121587,
-      "sha256": "bed74686c98f9ab22e6eb4b95ea4fd70384d9b51ec0755605433c114ca55b43f",
-      "file_type": "figure",
-      "generator": "notebooks/01",
-      "is_by_reference": false
-    },
-    {
-      "name": "01_match_filesize_dist.svg",
-      "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/figures/01_match_filesize_dist.svg",
-      "source_path": "results/figures/official/01_match_filesize_dist.svg",
-      "size_bytes": 56990,
-      "sha256": "1fc7335e425ca7df27e83a429445924bbd82c6c8331a66b1a96266be4c732522",
+      "size_bytes": 57041,
+      "sha256": "f7dfb080be76fad8b1cec710ba78f78496419572ad740525fcc6ad14c9cbc03b",
       "file_type": "figure",
       "generator": "notebooks/01",
       "is_by_reference": false
@@ -109,8 +99,8 @@
       "name": "collection_report.md",
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/reports/collection_report.md",
       "source_path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/reports/collection_report.md",
-      "size_bytes": 376,
-      "sha256": "65b23638cb138e093201de25f06cbd2c19c9f847637856ac21b2da70cdde7f3f",
+      "size_bytes": 335,
+      "sha256": "610ed785cbb0e6ac98098b1c1c05cb6e27e628624964a7e3ed314b998c1d84ca",
       "file_type": "report",
       "generator": "report",
       "is_by_reference": false
@@ -119,8 +109,8 @@
       "name": "step_01_collection.log",
       "path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/logs/step_01_collection.log",
       "source_path": "outputs/step_01_data_audit_and_collection/runs/official_evaluation_20261021_184358/logs/step_01_collection.log",
-      "size_bytes": 657,
-      "sha256": "f6b7b10b1a885ac4e1c3ca3c26943673660ac3f3b57a07e384ca55fd7b8af85a",
+      "size_bytes": 407,
+      "sha256": "d03b233ba15e40a4c3c6ab08510f3ca6d33676a49818a4f90fffae4193e1323f",
       "file_type": "log",
       "generator": "step_01",
       "is_by_reference": false
@@ -128,22 +118,22 @@
   ],
   "quality_checks": [
     {
-      "name": "match_count_complete",
+      "name": "collection_report_present",
       "status": "PASS",
-      "details": "Found 380/380 matches"
-    },
-    {
-      "name": "lineup_files_complete",
-      "status": "PASS",
-      "details": "Found 380/380 lineup files"
+      "details": "collection_report.csv verified on disk"
     },
     {
       "name": "raw_data_accessible",
       "status": "PASS",
-      "details": "Raw directory: D:\\Project\\XAI-sports-knowledge-discovery\\data\\raw\\2\\27"
+      "details": "Raw directory on disk: True (found 380 matches)"
+    },
+    {
+      "name": "match_count_complete",
+      "status": "PASS",
+      "details": "380 Premier League 2015/16 match files verified on disk"
     }
   ],
   "dependencies": [],
   "official_eligible": true,
-  "official_eligibility_reason": "All 380 Premier League matches fully collected"
+  "official_eligibility_reason": "All 380 Premier League matches verified"
 }

@@ -1,49 +1,45 @@
 # 0003 — Đơn vị đồ thị và ngưỡng lọc độ dài possession cho phần XAI
 
-- **Trạng thái:** Chưa quyết định
-- **Ngày tạo:** 2026-10-16
+- **Trạng thái:** Đã chốt (nhóm, 2026-11-02; giảng viên có thể xem lại)
+- **Ngày tạo:** 2026-10-16 (Chốt quyết định: 2026-11-02)
 - **Chặn:** Bước 7 (áp dụng XAI) và Bước 8 (đánh giá XAI)
-- **Cấu hình liên quan:** `configs/graph.yaml`, `configs/xai.yaml` (dự kiến)
+- **Cấu hình liên quan:** `configs/graph.yaml`, `configs/xai.yaml`
 
 ---
 
 ## Bối cảnh
 
-Trong đề cương nghiên cứu và tài liệu rủi ro (`docs/Rui_ro_va_phuong_an_XAI_Football.md` mục 2.2), nhóm đã chỉ ra một thách thức cố hữu khi áp dụng giải thuật XAI dạng đồ thị (GNNExplainer, PGExplainer) lên mạng chuyền bóng bóng đá:
-
-1. **Vấn đề đồ thị thưa / quá ngắn:** Nhiều pha kiểm soát bóng chỉ gồm 2 hoặc 3 đường chuyền trước khi dứt điểm hoặc mất bóng. Với đồ thị chỉ có 2–3 cạnh, việc thuật toán XAI gán mặt nạ trọng số cạnh (edge importance mask) trở nên tầm thường (*trivial*). Hơn nữa, khi đánh giá chất lượng XAI bằng độ đo Fidelity (xóa cạnh quan trọng nhất để đo mức suy giảm dự đoán), việc xóa 1 cạnh trong đồ thị 2 cạnh thường làm đứt gãy hoàn toàn cấu trúc liên thông, khiến kết quả đánh giá XAI bị nhiễu do biến dạng topo thay vì đo lường đúng tầm quan trọng chiến thuật.
-2. **Yêu cầu đối sánh chất lượng giải thích (Bước 8):** Để các chỉ số như Fidelity+, Fidelity-, Sparsity, Stability và đường cong ROAR phản ánh đúng năng lực giải thích của mô hình, đồ thị cần có đủ độ dày liên kết tối thiểu.
+Trong mạng chuyền bóng bóng đá, nhiều pha kiểm soát bóng chỉ gồm 2 hoặc 3 đường chuyền trước khi dứt điểm hoặc mất bóng. Với đồ thị chỉ có 2–3 cạnh, việc thuật toán XAI gán mặt nạ trọng số cạnh trở nên tầm thường (*trivial*). Hơn nữa, khi xóa 1 cạnh trong đồ thị 2 cạnh để tính Fidelity, cấu trúc liên thông bị đứt gãy hoàn toàn khiến kết quả đánh giá XAI bị biến dạng topo thay vì đo lường đúng đóng góp chiến thuật.
 
 ---
 
-## Các phương án đề xuất
+## Quyết định chính thức (D2)
 
-### Phương án A — Đánh giá XAI trên toàn bộ tập đồ thị hợp lệ ($\ge 2$ đường chuyền)
-- Áp dụng GNNExplainer và PGExplainer lên toàn bộ các đồ thị được sinh ra từ Bước 3 (không lọc thêm).
-- **Ưu điểm:** Tính đồng nhất tuyệt đối giữa tập dự đoán (Bước 5–6) và tập giải thích (Bước 7–8).
-- **Nhược điểm:** Phân phối điểm Fidelity bị chi phối bởi các đồ thị siêu ngắn; khó quan sát các cấu trúc chuỗi phối hợp phức tạp (tam giác chuyền bóng, phối hợp đập-nhả trung lộ).
-
-### Phương án B — Huấn luyện trên toàn bộ ($\ge 2$), nhưng lọc tập đánh giá XAI chuyên sâu ($\ge 4$ đường chuyền)
-- Mô hình GNN dự đoán vẫn được huấn luyện trên toàn bộ 45.047 đồ thị ($\ge 2$ đường chuyền) để tối đa hóa kích thước mẫu học.
-- Đối với phân tích XAI (Bước 7) và đánh giá độ đo giải thích (Bước 8), chỉ chọn lọc các possession có tối thiểu 4 (hoặc 5) đường chuyền thành công.
-- **Ưu điểm:** Đồ thị đủ phong phú về mặt cấu trúc để GNNExplainer học được các subgraph chiến thuật có ý nghĩa; đánh giá Fidelity/Sparsity có tính phân hóa cao.
-- **Bằng chứng định lượng:** Theo phân bố kích thước đồ thị mùa giải 2015/16, số pha bóng có $\ge 4$ đường chuyền vẫn chiếm hơn 66,7% tổng số pha bóng sạch, hoàn toàn bảo đảm độ lớn mẫu cho phân tích thống kê.
-
-### Phương án C — Làm giàu đồ thị bằng các hành động bổ sung (Carry, Dribble, Virtual Goal Node)
-- Bổ sung hành động dắt bóng (`Carry`), lừa bóng (`Dribble`) thành các cạnh có hướng, hoặc thêm một đỉnh ảo đại diện khung thành đối phương (tương tự kiến trúc TacticAI).
-- **Ưu điểm:** Đồ thị dày dặn hơn, tăng số lượng liên kết.
-- **Nhược điểm:** Làm thay đổi định nghĩa toán học cốt lõi của "Mạng chuyền bóng" (*passing network*) thành mạng đa hành động (*action network*); làm phức tạp hóa đáng kể cấu trúc đầu vào và việc giải thích ý nghĩa của các cạnh không phải đường chuyền.
+- **Lựa chọn:** Phương án B — Huấn luyện mô hình GNN trên toàn bộ tập đồ thị hợp lệ ($\ge 2$ đường chuyền), nhưng đánh giá XAI chuyên sâu chỉ thực hiện trên tập đồ thị có từ **4 cạnh trở lên** ($E \ge 4$).
+- **Lý do:**
+  1. Bảo toàn toàn bộ 45.047 đồ thị cho quá trình huấn luyện mô hình dự đoán mà không cần dựng lại dữ liệu hay làm giảm kích thước mẫu học của GNN.
+  2. Tập đồ thị có $\ge 4$ cạnh chiếm **57,34%** toàn mùa (**25.828 / 45.047** đồ thị trong `results/tables/official/graph_size_distribution.csv`, $E_{\min} = 2$, trung vị $E = 4$), bảo đảm kích thước mẫu dồi dào và đa dạng về cấu trúc topo.
+  3. Tránh việc Fidelity bị chi phối vô nghĩa bởi các chuỗi chuyền bóng quá ngắn.
 
 ---
 
-## Câu hỏi cần xác nhận với Giảng viên hướng dẫn
+## Quy trình chọn mẫu đánh giá XAI (Sample Selection Flow)
 
-- [ ] Giảng viên duyệt lựa chọn Phương án B (áp dụng ngưỡng $\ge 4$ đường chuyền cho phần thực nghiệm XAI chuyên sâu) hay muốn giữ nguyên Phương án A?
-- [ ] Xác định danh sách các case study trực quan hóa: chọn các pha bóng tấn công tiêu biểu (possession dài dẫn đến bàn thắng) hay lấy mẫu ngẫu nhiên có phân tầng?
-- [ ] Có cần bổ sung node ảo khung thành đối phương cho bài toán open-play hay giữ nguyên đồ thị thuần túy giữa các cầu thủ?
+Để minh bạch hóa số lượng mẫu thực tế $N=1.222$ đồ thị đối sánh giữa các thuật toán giải thích (thay vì con số trần cấu hình tối đa 1.500 đồ thị):
 
----
+| Giai đoạn chọn mẫu | Số lượng đồ thị | Tỉ lệ / Tiêu chí loại trừ |
+| :--- | :---: | :--- |
+| **Tổng số possession sạch toàn mùa (380 trận)** | 45.365 | Dữ liệu sau làm sạch sự kiện và lọc hiệp chính |
+| **Đồ thị hợp lệ đưa vào huấn luyện GNN** | 45.047 | Lọc possession có $\ge 2$ đường chuyền |
+| **Đồ thị thuộc tập Test độc lập (57 trận)** | 6.646 | Chiếm 14,75% tổng số đồ thị, chia theo trận đấu |
+| **Đồ thị tập Test có $\ge 4$ cạnh ($E \ge 4$)** | **3.860** | Điều kiện ngưỡng (58,08% tập Test) để giải thích XAI có ý nghĩa |
+| **— Trong đó: Lớp Positive ($y=1$, có sút)** | **611** | Toàn bộ các pha bóng có sút thỏa $E \ge 4$ trong Test set |
+| **— Trong đó: Lớp Negative ($y=0$, không sút)** | **3.249** | Các pha bóng không có sút thỏa $E \ge 4$ trong Test set |
+| **Mẫu XAI chính thức (Lấy mẫu cân bằng 1:1)** | **1.222** | **611 Positive + 611 Negative** lấy mẫu tất định (seed 42) |
 
-## Trạng thái
+> [!NOTE]
+> Mặc dù cấu hình `configs/xai.yaml` đặt ngưỡng trần tối đa là 1.500 mẫu (`n_samples: 1500`, kỳ vọng $750$ dương + $750$ âm), toàn bộ tập Test (57 trận) chỉ có tối đa 611 đồ thị lớp dương thỏa điều kiện $E \ge 4$. Để duy trì tính cân bằng nghiêm ngặt $1:1$ (tránh việc lệch lớp làm sai lệch đánh giá Fidelity và đường cong Insertion/Deletion), quy trình đã chọn toàn bộ 611 đồ thị dương và ghép đôi với 611 đồ thị âm được lấy mẫu ngẫu nhiên tất định, tạo thành tập mẫu chuẩn xác gồm **1.222 đồ thị**.
 
-- **Trạng thái:** `Chưa quyết định` (Dự kiến báo cáo và xin ý kiến giảng viên tại buổi họp tiếp theo trước khi triển khai Bước 7).
+### Kiểm chứng bổ sung từ Graph Structural Ablation & Sensitivity (`scripts/06e_graph_ablation.py`, 5 seeds, 10.000 bootstrap)
+- **Đóng góp cấu trúc đồ thị:** Xáo trộn `edge_index` (`mpnn_shuffled_edges`: Test AUC-PR `0,5629`) hay bỏ truyền tin (`mpnn_no_message_passing`: `0,5240`) và bỏ đặc trưng cạnh (`mpnn_no_edge_attr`: `0,5311`) đều làm suy giảm có ý nghĩa thống kê so với `mpnn_full` (`0,5991 ± 0,0069`, tất cả $p_{\text{Holm}} = 0,0042$).
+- **Độ nhạy xây dựng đồ thị:** Huấn luyện lại MPNN trên đúng phân khúc `min_edges_ge_4` (`3.860` đồ thị Test, AUC-PR `0,6047`), `min_edges_ge_3` (`5.007` đồ thị Test, `0,6059`), `open_play_only` (`3.090` đồ thị Test, `0,6001`), co đa cạnh `coalesce_weighted` (giảm `6,37%` số cạnh `255.882 → 239.594`, AUC-PR `0,5969`, $p_{\text{Holm}} = 0,5631$) hay thay bằng `starting_roles` (`2.110/220.591 = 0,96%` nút đổi vai trò, AUC-PR `0,6047`, $p_{\text{Holm}} = 0,2994$) đều cho hiệu năng ổn định.

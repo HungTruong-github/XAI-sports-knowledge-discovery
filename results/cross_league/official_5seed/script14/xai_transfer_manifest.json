@@ -1,0 +1,62 @@
+{
+  "league": "La Liga 2015/16 (zero-shot transfer from EPL MPNN 5-seed ensemble)",
+  "n_laliga_eval_graphs": 1200,
+  "n_gnn_seed_graphs": 1200,
+  "n_adebayo_graphs": 1200,
+  "n_pert_graphs": 1200,
+  "canonical_laliga_sample_path": "results\\cross_league\\official_5seed\\script14\\canonical_laliga_1200.csv",
+  "canonical_laliga_sample_sha256": "5b53a5bfc8115a688519d3ceb511a174dd3ebfeeecd181b9096f088118250b3f",
+  "n_pos_eval": 600,
+  "n_neg_eval": 600,
+  "pg_explainer_train_source": "EPL train split (500 graphs, zero La Liga leakage)",
+  "val_selected_seed": 456,
+  "checkpoints": [
+    {
+      "seed": 42,
+      "sha256": "ad2f3f950fd239c13db388dd6f9e393282048d5615c9db62f1f28452de7bb47e",
+      "val_auc_pr": 0.5791
+    },
+    {
+      "seed": 123,
+      "sha256": "206732851abab708a527a39938281e4dd0c1c548ba1412b5bfdeab033240a361",
+      "val_auc_pr": 0.5853
+    },
+    {
+      "seed": 456,
+      "sha256": "69a16fb9d29b1cffbab6935a19d353ecaef5a32d98a8da799020df8c58aa9d23",
+      "val_auc_pr": 0.5866
+    },
+    {
+      "seed": 789,
+      "sha256": "4c7fb0c99b290ed63533aa336c6f5fa8e3ba6059e73f3656be901dbf0bf05b9e",
+      "val_auc_pr": 0.5819
+    },
+    {
+      "seed": 1024,
+      "sha256": "82dee2b6bb6681b35426747abba9b55c48096f9d093dd42e1fd6e37a6ea75597",
+      "val_auc_pr": 0.5812
+    }
+  ],
+  "explainers": [
+    "gnn_explainer",
+    "pg_explainer",
+    "edge_gradient",
+    "progressive_pass",
+    "last_edge",
+    "random"
+  ],
+  "perturbation_modes": [
+    "node_gaussian_noise",
+    "pass_coord_perturbation",
+    "edge_attr_gaussian_noise",
+    "edge_removal",
+    "structure_rewiring"
+  ],
+  "git": {
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "timestamp": "2026-12-16T06:04:36.521172+00:00"
+}

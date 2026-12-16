@@ -1,0 +1,7 @@
+﻿explainer,score_variant,shrinkage_m,avg_seed_zero_mask_fraction,n_players,n_seeds,n_pairs,icc_2_1,spearman_rho_mean,spearman_rho_std,spearman_rho_min,kendall_tau_mean,kendall_tau_std,kendall_tau_min,rbo_p0.9_mean,rbo_p0.9_std,rbo_p0.9_min,top_10_overlap_mean,top_10_overlap_std,top_10_overlap_min,top_20_overlap_mean,top_20_overlap_std,top_20_overlap_min,top_50_overlap_mean,top_50_overlap_std,top_50_overlap_min
+gnn_explainer,Pure_XAI_shrunk_m20,20.0,0.0,314,5,10,0.7417,0.7032,0.011,0.6872,0.5196,0.0108,0.5,0.4121,0.0729,0.332,0.5,0.0667,0.4,0.515,0.0626,0.4,0.574,0.049,0.5
+gnn_explainer,Pure_XAI_unshrunk_m0,0.0,0.0,314,5,10,0.7353,0.6943,0.0122,0.6764,0.5154,0.0104,0.4974,0.4156,0.0702,0.303,0.56,0.1075,0.5,0.565,0.058,0.45,0.59,0.0598,0.5
+gnn_explainer,HC_alpha070_m20,20.0,0.0,314,5,10,0.945,0.9473,0.0038,0.9406,0.7999,0.0069,0.7861,0.4409,0.0897,0.3313,0.53,0.0823,0.4,0.545,0.0725,0.4,0.846,0.0299,0.8
+pg_explainer,Pure_XAI_shrunk_m20,20.0,1.0,314,5,10,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0
+pg_explainer,Pure_XAI_unshrunk_m0,0.0,1.0,314,5,10,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0
+pg_explainer,HC_alpha070_m20,20.0,1.0,314,5,10,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0,1.0,0.0,1.0

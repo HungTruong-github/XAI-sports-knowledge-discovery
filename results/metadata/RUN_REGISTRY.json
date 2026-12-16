@@ -26,8 +26,17 @@
         "n_matches": 380,
         "clean_possessions": 45365,
         "graphs_total": 45047,
-        "split_matches": {"train": 266, "val": 57, "test": 57},
-        "split_graphs": {"train": 31644, "val": 6757, "test": 6646}
+        "split_matches": {
+          "train": 266,
+          "val": 57,
+          "test": 57
+        },
+        "split_graphs": {
+          "train": 31644,
+          "val": 6757,
+          "test": 6646
+        },
+        "provenance_manifest": "results/metadata/official/data_provenance_manifest.json"
       },
       "models_evaluated": [
         "GCN (đề xuất)",
@@ -38,9 +47,16 @@
         "Random Forest",
         "ANN (MLP)"
       ],
-      "seeds": [42, 123, 456, 789, 1024],
+      "seeds": [
+        42,
+        123,
+        456,
+        789,
+        1024
+      ],
       "primary_metric": "auc_pr",
       "source_manifests": [
+        "results/metadata/official/data_provenance_manifest.json",
         "results/metadata/official/experiment_manifest.json",
         "results/metadata/official/evaluation_manifest.json"
       ],
@@ -88,7 +104,9 @@
       "model_checkpoint_sha256": "afe94d38981644af1d00002e46a93c5ab64cd4819e7ed91cddc7db449ffdb70b",
       "n_graphs_explained": 5,
       "split": "test",
-      "explainers": ["gnn_explainer"],
+      "explainers": [
+        "gnn_explainer"
+      ],
       "artifacts_dir": "results/xai/official/mpnn/20261017_091540",
       "source_manifest": "results/xai/official/mpnn/20261017_091540/xai_run_manifest.json",
       "historical_table": "results/tables/official/xai_comparison_historical_20261017_091540.csv"

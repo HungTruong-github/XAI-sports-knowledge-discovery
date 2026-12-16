@@ -1,0 +1,28 @@
+{
+  "eval_seed": 42,
+  "min_edges": 4,
+  "samples": {
+    "epl_train_pg": {
+      "n_graphs": 500,
+      "path": "results/metadata/official/canonical_epl_train_500.csv",
+      "sha256": "1635e64458ba2b6b84b5cf0f065ff09e4c22d48f2e6e8adc14951f0ff41d01b3"
+    },
+    "epl_val_dev": {
+      "n_graphs": 200,
+      "path": "results/metadata/official/canonical_epl_val_200.csv",
+      "sha256": "1f41847891ed0c13ee695a5ca3abfb3913d3fdd513546f3f89ef7cf15437c07e"
+    },
+    "epl_test_official": {
+      "n_graphs": 1222,
+      "path": "results/metadata/official/canonical_epl_test_1222.csv",
+      "sha256": "30a9232d544c3e06a8a3114cd3fd2c47dd8c30f0d692ad44c1eac212bce99701"
+    }
+  },
+  "module_sizes": {
+    "bench_graphs": 1222,
+    "tier_graphs": 1222,
+    "adebayo_graphs": 1222,
+    "pert_ref_graphs": 1222,
+    "pert_seed_graphs": 1222
+  }
+}

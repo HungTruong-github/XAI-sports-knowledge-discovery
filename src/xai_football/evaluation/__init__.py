@@ -1,12 +1,29 @@
 """Bước 6 — Đánh giá Bài toán 1 (dự đoán).
 
-Bộ độ đo đã thống nhất với giảng viên (mục 1.2a — phản hồi GV 25/08):
+Bộ độ đo đã thống nhất:
     Accuracy (chỉ tham khảo), Precision, Recall, F1,
     AUC-ROC, AUC-PR (độ đo chính do mất cân bằng lớp),
-    Brier score (calibration).
-
-Module dự kiến:
-    metrics.py      Tính toàn bộ bộ độ đo trên
-    calibration.py  Brier score + reliability diagram
-    compare.py      Bảng đối sánh Tầng 2 (backbone) và Tầng 3a (phi đồ thị)
+    Brier score, ECE, Brier decomposition, và hiệu chỉnh hậu kiểm (calibration).
 """
+
+from xai_football.evaluation.metrics import (
+    apply_platt_scaling,
+    apply_temperature_scaling,
+    compute_binary_metrics,
+    compute_brier_decomposition,
+    compute_ece,
+    find_best_threshold,
+    fit_platt_scaling,
+    fit_temperature_scaling,
+)
+
+__all__ = [
+    "apply_platt_scaling",
+    "apply_temperature_scaling",
+    "compute_binary_metrics",
+    "compute_brier_decomposition",
+    "compute_ece",
+    "find_best_threshold",
+    "fit_platt_scaling",
+    "fit_temperature_scaling",
+]

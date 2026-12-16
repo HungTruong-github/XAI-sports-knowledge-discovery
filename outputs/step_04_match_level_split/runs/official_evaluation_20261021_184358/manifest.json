@@ -3,22 +3,22 @@
   "run_id": "official_evaluation_20261021_184358",
   "step_id": "step_04",
   "step_name": "Match-Level Split",
-  "status": "VERIFIED",
-  "started_at": "2026-10-22T18:20:12.181776+00:00",
-  "finished_at": "2026-10-22T18:20:12.181776+00:00",
+  "status": "HISTORICAL_OFFICIAL",
+  "started_at": "2026-12-07T11:11:39.255283+00:00",
+  "finished_at": "2026-12-07T11:11:39.255283+00:00",
   "command_or_entrypoint": "scripts/05_make_splits.py --config configs/data.yaml",
   "exit_code": 0,
   "git": {
-    "branch": "Clean",
-    "commit_sha": "7d9e0f8fa249249605752834a485726247affc0e",
+    "branch": "paper-test",
+    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
     "clean_working_tree": false
   },
   "environment": {
-    "os": "Windows-11-10.0.26200-SP0",
+    "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
     "architecture": "AMD64",
     "packages": {
-      "torch": "2.14.0+cpu",
+      "torch": "2.15.0+cpu",
       "torch_geometric": "2.8.0.post1",
       "pandas": "3.0.1",
       "numpy": "2.5.4",
@@ -89,6 +89,26 @@
       "is_by_reference": false
     },
     {
+      "name": "hybrid_AB_split.json",
+      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/files/hybrid_AB_split.json",
+      "source_path": "data/splits/hybrid_AB_split.json",
+      "size_bytes": 6641,
+      "sha256": "843f7fc60d65fb2e85f0533a6ff6d39ac82eb3f1e85418f305ad749c34c758b4",
+      "file_type": "split_manifest",
+      "generator": "make_advanced_splits.py",
+      "is_by_reference": false
+    },
+    {
+      "name": "set_a_crossfit_5fold.json",
+      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/files/set_a_crossfit_5fold.json",
+      "source_path": "data/splits/set_a_crossfit_5fold.json",
+      "size_bytes": 17950,
+      "sha256": "067c67390d37ed4afe6d8fd99835d97cd7aa6a98413a07a1e31c4412e4b6d461",
+      "file_type": "split_manifest",
+      "generator": "make_advanced_splits.py",
+      "is_by_reference": false
+    },
+    {
       "name": "split_checks.csv",
       "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/files/split_checks.csv",
       "source_path": "results/tables/official/split_checks.csv",
@@ -99,51 +119,31 @@
       "is_by_reference": false
     },
     {
-      "name": "04_split_distribution.png",
-      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/figures/04_split_distribution.png",
-      "source_path": "results/figures/official/04_split_distribution.png",
-      "size_bytes": 143851,
-      "sha256": "babdf20c83e38af10a846f8cd3d87416190ea1b294e6ba4dd20a0b7844bd9008",
-      "file_type": "figure",
-      "generator": "notebooks/04",
+      "name": "split_protocols_overview.csv",
+      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/files/split_protocols_overview.csv",
+      "source_path": "results/tables/official/split_protocols_overview.csv",
+      "size_bytes": 413,
+      "sha256": "372b000b8b7404b1caa6aa5d71b8e8440b3bff93ceecd1afb8c040c20e639ca2",
+      "file_type": "table",
+      "generator": "make_advanced_splits.py",
       "is_by_reference": false
     },
     {
-      "name": "04_split_distribution.svg",
-      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/figures/04_split_distribution.svg",
-      "source_path": "results/figures/official/04_split_distribution.svg",
-      "size_bytes": 61853,
-      "sha256": "50690810cbbd0aa5f031efb18e0b0c01a4d7ec4f72930c34bffcbdacd0d1eff9",
-      "file_type": "figure",
-      "generator": "notebooks/04",
-      "is_by_reference": false
-    },
-    {
-      "name": "04_split_balance.png",
-      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/figures/04_split_balance.png",
-      "source_path": "results/figures/official/04_split_balance.png",
-      "size_bytes": 80711,
-      "sha256": "c7ebca25a66577007de12a10f42d4181c1510418e2d11ceb159cd33716b6c169",
-      "file_type": "figure",
-      "generator": "notebooks/04",
-      "is_by_reference": false
-    },
-    {
-      "name": "04_split_balance.svg",
-      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/figures/04_split_balance.svg",
-      "source_path": "results/figures/official/04_split_balance.svg",
-      "size_bytes": 52474,
-      "sha256": "073a4ca8b3701359a700b5c160d602de0e9abee73cb7d6304aa7a4dd7d6c4571",
-      "file_type": "figure",
-      "generator": "notebooks/04",
+      "name": "split_protocols_checks.csv",
+      "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/files/split_protocols_checks.csv",
+      "source_path": "results/tables/official/split_protocols_checks.csv",
+      "size_bytes": 384,
+      "sha256": "6d70a7f8a89203fc854b03682e23f857311bb2c7b20668950ed8e7b46c41ea8b",
+      "file_type": "table",
+      "generator": "make_advanced_splits.py",
       "is_by_reference": false
     },
     {
       "name": "split_report.md",
       "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/reports/split_report.md",
       "source_path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/reports/split_report.md",
-      "size_bytes": 667,
-      "sha256": "466d169b0e5bf7ede726b353854a8b5a31737b8069d7334727eb068638b9e93e",
+      "size_bytes": 1046,
+      "sha256": "c4490fec8360863580211e629220f4aca96e4f6435ca519041598a3c02150722",
       "file_type": "report",
       "generator": "report",
       "is_by_reference": false
@@ -152,8 +152,8 @@
       "name": "step_04_split.log",
       "path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/logs/step_04_split.log",
       "source_path": "outputs/step_04_match_level_split/runs/official_evaluation_20261021_184358/logs/step_04_split.log",
-      "size_bytes": 852,
-      "sha256": "beb9d6776b5e013918ee202fb380d3d089a78e4403b65f78425aef333fee417c",
+      "size_bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
       "file_type": "log",
       "generator": "step_04",
       "is_by_reference": false
@@ -163,7 +163,7 @@
     {
       "name": "match_disjoint_split",
       "status": "PASS",
-      "details": "0 overlap between Train (266), Val (57), Test (57)"
+      "details": "0 overlap between Train (266), Val (57), Test (57) | Total = 380"
     },
     {
       "name": "total_matches_covered",
@@ -173,7 +173,7 @@
     {
       "name": "no_temporal_leakage",
       "status": "PASS",
-      "details": "Stratified by match; no event cross-contamination"
+      "details": "Verified from split_checks.csv: no train-val, train-test, or val-test match leakage (0.0). Retrospective sequence: within-possession events strictly precede shot/outcome."
     }
   ],
   "dependencies": [],

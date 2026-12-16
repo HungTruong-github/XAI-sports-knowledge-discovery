@@ -1,2 +1,7 @@
-﻿explainer,n_graphs,fidelity_plus_mean,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_std,sparsity_mean,sparsity_std,deletion_auc_mean,deletion_auc_std,insertion_auc_mean,insertion_auc_std,stability_mean,stability_std
-gnn_explainer,5,-0.0506,0.0698,-0.0483,0.0435,0.39,0.2966,0.1475,0.1257,0.1541,0.1044,0.6267,0.3328
+﻿explainer,n_graphs,fidelity_plus_mean,fidelity_plus_std,fidelity_minus_mean,fidelity_minus_std,sparsity_mean,sparsity_std,deletion_auc_mean,deletion_auc_std,insertion_auc_mean,insertion_auc_std,stability_mean,stability_std,zero_mask_fraction,mean_max_mask,gate_d17_delta_fid_diff,gate_d17_ci_lo,gate_d17_ci_hi,gate_d17_status,run_id,run_name,sample_mode,split,git_commit,checkpoint_sha256,provenance_status
+gnn_explainer,1222,0.0804,0.1908,-0.056,0.2706,0.6939,0.0525,0.3931,0.2298,0.4992,0.2541,0.345,0.2139,0.0,1.0,0.1453,0.1244,0.1662,PASS,official_test,official,official,test,9b38b0ab,69a16fb9,OFFICIAL_VERIFIED
+pg_explainer,1222,0.1543,0.2761,-0.0527,0.1395,0.6939,0.0525,0.3823,0.2419,0.489,0.2674,1.0,0.0,0.599,0.401,0.2159,0.1887,0.2437,PASS,official_test,official,official,test,9b38b0ab,69a16fb9,OFFICIAL_VERIFIED
+edge_gradient,1222,0.1396,0.2831,-0.0567,0.1268,0.6939,0.0525,0.3804,0.165,0.4927,0.3153,0.9568,0.1135,0.0,1.0,0.2052,0.1788,0.2331,PASS,official_test,official,official,test,9b38b0ab,69a16fb9,OFFICIAL_VERIFIED
+progressive_pass,1222,0.0175,0.1863,0.0263,0.2588,0.6939,0.0525,0.445,0.2572,0.4406,0.2424,,,0.0,1.0,0.0001,-0.0214,0.022,FAIL,official_test,official,official,test,9b38b0ab,69a16fb9,OFFICIAL_VERIFIED
+last_edge,1222,0.1698,0.2899,-0.0617,0.1353,0.6939,0.0525,0.3867,0.2172,0.5014,0.3044,,,0.0,1.0,0.2404,0.2129,0.2674,PASS,official_test,official,official,test,9b38b0ab,69a16fb9,OFFICIAL_VERIFIED
+random,1222,0.0155,0.1865,0.0244,0.2598,0.6939,0.0525,0.4441,0.2524,0.4413,0.2501,,,0.0,1.0,,,,REF,official_test,official,official,test,9b38b0ab,69a16fb9,OFFICIAL_VERIFIED
