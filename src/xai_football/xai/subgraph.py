@@ -146,7 +146,7 @@ def aggregate_player_importance(
             u = int(graph.edge_index[0, k].item())
             v = int(graph.edge_index[1, k].item())
             val = float(edge_mask[k])
-            is_last = (k == (n_edges - 1))
+            is_last = k == (n_edges - 1)
 
             if u < n_nodes:
                 out_scores[u] += val
@@ -176,9 +176,7 @@ def aggregate_player_importance(
 
         mean_imp = round(float(total_scores[i] / n_part), 4) if n_part > 0 else 0.0
         mean_imp_no_last = (
-            round(float(total_scores_no_last[i] / n_part_no_last), 4)
-            if n_part_no_last > 0
-            else 0.0
+            round(float(total_scores_no_last[i] / n_part_no_last), 4) if n_part_no_last > 0 else 0.0
         )
 
         rows.append(

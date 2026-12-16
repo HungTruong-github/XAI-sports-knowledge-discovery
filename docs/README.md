@@ -24,7 +24,6 @@ Báo cáo kiểm toán độc lập Pipeline Bước 0–10 ([`PIPELINE_COMPLETI
 Tài liệu định hướng thực nghiệm và hoàn thiện bản thảo bài báo (`paper/`):
 - [`CROSS_LEAGUE_EVALUATION.md`](research/CROSS_LEAGUE_EVALUATION.md)
 - [`Ke_hoach_hoan_thien_paper_XAI_Football.md`](research/Ke_hoach_hoan_thien_paper_XAI_Football.md)
-- [`PAPER_EXPERIMENTAL_ROADMAP.md`](research/PAPER_EXPERIMENTAL_ROADMAP.md)
 
 ### `thesis/`
 Bản thảo nội dung khóa luận ([`ket_qua_va_thao_luan.md`](thesis/ket_qua_va_thao_luan.md)).

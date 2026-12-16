@@ -267,7 +267,7 @@
   },
   "git": {
     "branch": "paper-test",
-    "commit_sha": "923cd1409d624804c3d4d1107482c7c982ae571b",
+    "commit_sha": "6f1fece802893626a69204f8c09323b6478150bb",
     "clean_working_tree": false,
     "is_git_repo": true
   }

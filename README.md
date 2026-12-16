@@ -60,7 +60,7 @@ Branch hiện tại: `paper-test`
 ├── models/               # Trọng số chính thức & crossfit (có commit ~14,4 MB để tái lập 100%; debug/pilot bị gitignore)
 ├── results/              # Bảng số liệu, metadata và biểu đồ phục vụ báo cáo
 │   ├── figures/official/     Biểu đồ định dạng PNG + SVG
-│   ├── metadata/             RUN_REGISTRY.json & metadata official
+│   ├── metadata/             Metadata & manifest official (`pipeline_audit.json`, `environment.json`)
 │   ├── tables/official/      Bảng kết quả đối sánh và kiểm tra chất lượng
 │   └── xai/                  Artifact và mask giải thích XAI
 └── docs/                 # Tài liệu quy trình, báo cáo tái lập và Decision Records

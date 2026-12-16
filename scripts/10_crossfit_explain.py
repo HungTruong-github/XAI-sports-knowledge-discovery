@@ -48,7 +48,9 @@ from xai_football.xai.subgraph import aggregate_player_importance, map_explanati
 logger = get_logger("crossfit_explain")
 
 
-def _explain_chunk_worker(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], list[pd.DataFrame], list[pd.DataFrame]]:
+def _explain_chunk_worker(
+    payload: dict[str, Any],
+) -> tuple[list[dict[str, Any]], list[pd.DataFrame], list[pd.DataFrame]]:
     """Worker song song để chạy giải thích một phần danh sách đồ thị trên CPU."""
     torch.set_num_threads(1)
     model_cfg = payload["model_cfg"]
@@ -138,15 +140,42 @@ def main() -> int:
     )
     parser.add_argument("--max-graphs-per-match", type=int, default=30)
     parser.add_argument("--min-edges", type=int, default=4)
-    parser.add_argument("--model-dir", default="models/crossfit_set_a", help="Thư mục chứa checkpoints của các fold")
-    parser.add_argument("--fold-name", default=None, help="Tên checkpoint đơn (vd: full_set_a) khi chạy chế độ Set A -> Set B")
-    parser.add_argument("--full-train-key", default="set_a", help="Key chứa tập trận train trong --split-file khi dùng --fold-name")
-    parser.add_argument("--target-matches-file", default=None, help="Tệp split JSON chứa các trận đấu đích cần giải thích (vd: Set B)")
-    parser.add_argument("--target-split-key", default=None, help="Key trong tệp split JSON chứa danh sách trận (vd: set_b)")
+    parser.add_argument(
+        "--model-dir", default="models/crossfit_set_a", help="Thư mục chứa checkpoints của các fold"
+    )
+    parser.add_argument(
+        "--fold-name",
+        default=None,
+        help="Tên checkpoint đơn (vd: full_set_a) khi chạy chế độ Set A -> Set B",
+    )
+    parser.add_argument(
+        "--full-train-key",
+        default="set_a",
+        help="Key chứa tập trận train trong --split-file khi dùng --fold-name",
+    )
+    parser.add_argument(
+        "--target-matches-file",
+        default=None,
+        help="Tệp split JSON chứa các trận đấu đích cần giải thích (vd: Set B)",
+    )
+    parser.add_argument(
+        "--target-split-key",
+        default=None,
+        help="Key trong tệp split JSON chứa danh sách trận (vd: set_b)",
+    )
     parser.add_argument("--output-dir", default="results/xai/paper_clean/default")
-    parser.add_argument("--output-player-file", default="player_importance_oof.parquet", help="Tên tệp parquet điểm cầu thủ đầu ra")
+    parser.add_argument(
+        "--output-player-file",
+        default="player_importance_oof.parquet",
+        help="Tên tệp parquet điểm cầu thủ đầu ra",
+    )
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--workers", type=int, default=1, help="Số tiến trình song song CPU cho GNNExplainer/Baselines")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Số tiến trình song song CPU cho GNNExplainer/Baselines",
+    )
     parser.add_argument("--device", default=None)
     args = parser.parse_args()
 
@@ -173,23 +202,36 @@ def main() -> int:
             override_test_mids = {int(m) for m in t_data[key]["matches"]}
         elif key in t_data and isinstance(t_data[key], list):
             override_test_mids = {int(m) for m in t_data[key]}
-        logger.info("Đã tải %d trận đấu đích từ %s (key=%s)", len(override_test_mids) if override_test_mids else 0, t_path, key)
+        logger.info(
+            "Đã tải %d trận đấu đích từ %s (key=%s)",
+            len(override_test_mids) if override_test_mids else 0,
+            t_path,
+            key,
+        )
 
     data_cfg = load_yaml(args.config)
     xai_cfg = load_yaml(args.xai_config)
     xai_cfg.setdefault("sampling", {})["seed"] = args.seed
-    model_cfg = load_yaml(args.model_config) if args.model_config else load_yaml("configs/model/mpnn.yaml")
+    model_cfg = (
+        load_yaml(args.model_config) if args.model_config else load_yaml("configs/model/mpnn.yaml")
+    )
 
     processed_dir = get_processed_dir(data_cfg)
     graphs, _, _ = load_graphs(processed_dir)
 
-    device = torch.device(args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu"))
+    device = torch.device(
+        args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu")
+    )
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     sample_g = graphs[0]
     node_in_dim = sample_g.x.shape[1]
-    edge_in_dim = sample_g.edge_attr.shape[1] if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None else 12
+    edge_in_dim = (
+        sample_g.edge_attr.shape[1]
+        if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None
+        else 12
+    )
 
     # Xây dựng danh sách tác vụ chạy theo fold hoặc chạy 1 mô hình full_set_a -> set_b
     execution_jobs: list[tuple[str, dict[str, Any]]] = []
@@ -197,22 +239,38 @@ def main() -> int:
         if "folds" in split_meta and args.fold_name in split_meta["folds"]:
             f_data = split_meta["folds"][args.fold_name]
             tr_mids = [int(m) for m in f_data["train_matches"]]
-            te_mids = sorted(override_test_mids) if override_test_mids is not None else [int(m) for m in f_data["test_matches"]]
+            te_mids = (
+                sorted(override_test_mids)
+                if override_test_mids is not None
+                else [int(m) for m in f_data["test_matches"]]
+            )
         else:
-            tr_raw = split_meta[args.full_train_key]["matches"] if isinstance(split_meta[args.full_train_key], dict) else split_meta[args.full_train_key]
+            tr_raw = (
+                split_meta[args.full_train_key]["matches"]
+                if isinstance(split_meta[args.full_train_key], dict)
+                else split_meta[args.full_train_key]
+            )
             tr_mids = [int(m) for m in tr_raw]
             if override_test_mids is not None:
                 te_mids = sorted(override_test_mids)
             else:
                 tgt_k = args.target_split_key or "set_b"
-                te_raw = split_meta[tgt_k]["matches"] if isinstance(split_meta[tgt_k], dict) else split_meta[tgt_k]
+                te_raw = (
+                    split_meta[tgt_k]["matches"]
+                    if isinstance(split_meta[tgt_k], dict)
+                    else split_meta[tgt_k]
+                )
                 te_mids = [int(m) for m in te_raw]
         execution_jobs.append((args.fold_name, {"train_matches": tr_mids, "test_matches": te_mids}))
     else:
         folds = split_meta["folds"]
         for f_name, f_data in folds.items():
             tr_mids = [int(m) for m in f_data["train_matches"]]
-            te_mids = sorted(override_test_mids) if override_test_mids is not None else [int(m) for m in f_data["test_matches"]]
+            te_mids = (
+                sorted(override_test_mids)
+                if override_test_mids is not None
+                else [int(m) for m in f_data["test_matches"]]
+            )
             execution_jobs.append((f_name, {"train_matches": tr_mids, "test_matches": te_mids}))
 
     for job_name, job_mids in execution_jobs:
@@ -229,20 +287,32 @@ def main() -> int:
     all_player_rows: list[pd.DataFrame] = []
     fold_manifests: dict[str, Any] = {}
 
-    pg_train_samples = int(xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500))
+    pg_train_samples = int(
+        xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500)
+    )
 
     for fold_idx, (fold_name, fold_data) in enumerate(execution_jobs):
         ckpt_path = Path(args.model_dir) / fold_name / "best_model.pt"
         if not ckpt_path.exists():
-            logger.error("Không tìm thấy checkpoint %s. Hãy chạy scripts/06d_crossfit_train.py trước.", ckpt_path)
+            logger.error(
+                "Không tìm thấy checkpoint %s. Hãy chạy scripts/06d_crossfit_train.py trước.",
+                ckpt_path,
+            )
             return 1
 
         train_mids = {int(m) for m in fold_data["train_matches"]}
         test_mids = {int(m) for m in fold_data["test_matches"]}
-        assert train_mids.isdisjoint(test_mids), f"VI PHẠM CHỐNG RÒ RỈ: train_matches giao nhau với test_matches tại {fold_name}!"
+        assert train_mids.isdisjoint(
+            test_mids
+        ), f"VI PHẠM CHỐNG RÒ RỈ: train_matches giao nhau với test_matches tại {fold_name}!"
 
         ckpt_sha = compute_file_sha256(ckpt_path)
-        logger.info("\n========== GIẢI THÍCH OOF (%s) VỚI %s (SHA: %s) ==========", args.explainer.upper(), fold_name.upper(), ckpt_sha[:8])
+        logger.info(
+            "\n========== GIẢI THÍCH OOF (%s) VỚI %s (SHA: %s) ==========",
+            args.explainer.upper(),
+            fold_name.upper(),
+            ckpt_sha[:8],
+        )
 
         model = build_gnn_model(model_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
         checkpoint = torch.load(ckpt_path, map_location=device)
@@ -252,11 +322,18 @@ def main() -> int:
         model.eval()
 
         fold_graphs, n_matches_explained = _select_fold_graphs(
-            graphs, target_mids=test_mids, min_edges=args.min_edges, max_graphs_per_match=args.max_graphs_per_match
+            graphs,
+            target_mids=test_mids,
+            min_edges=args.min_edges,
+            max_graphs_per_match=args.max_graphs_per_match,
         )
         logger.info(
             "[%s] Số đồ thị đích thỏa điều kiện (>=%d cạnh, max %d/trận): %d đồ thị trên %d trận",
-            fold_name, args.min_edges, args.max_graphs_per_match, len(fold_graphs), n_matches_explained,
+            fold_name,
+            args.min_edges,
+            args.max_graphs_per_match,
+            len(fold_graphs),
+            n_matches_explained,
         )
 
         explainer_name_norm = args.explainer.strip().lower()
@@ -269,8 +346,11 @@ def main() -> int:
             explainer = build_explainer(args.explainer, model=model, xai_cfg=xai_cfg, device=device)
             assert isinstance(explainer, FootballPGExplainer)
             train_pool = [
-                g for g in graphs
-                if int(getattr(g, "match_id", 0)) in train_mids and g.edge_index is not None and g.edge_index.shape[1] >= args.min_edges
+                g
+                for g in graphs
+                if int(getattr(g, "match_id", 0)) in train_mids
+                and g.edge_index is not None
+                and g.edge_index.shape[1] >= args.min_edges
             ]
             train_sub = stratified_sample(
                 train_pool,
@@ -317,11 +397,19 @@ def main() -> int:
                     "seed": args.seed + fold_idx,
                     "items": chunk,
                 }
-                for chunk in chunks if chunk
+                for chunk in chunks
+                if chunk
             ]
-            logger.info("[%s] Chạy song song %d CPU workers cho %d đồ thị...", fold_name, len(payloads), len(fold_graphs))
+            logger.info(
+                "[%s] Chạy song song %d CPU workers cho %d đồ thị...",
+                fold_name,
+                len(payloads),
+                len(fold_graphs),
+            )
             with ProcessPoolExecutor(max_workers=len(payloads)) as ex:
-                for exp_rows_c, pass_rows_c, player_rows_c in ex.map(_explain_chunk_worker, payloads):
+                for exp_rows_c, pass_rows_c, player_rows_c in ex.map(
+                    _explain_chunk_worker, payloads
+                ):
                     all_exp_rows.extend(exp_rows_c)
                     all_pass_rows.extend(pass_rows_c)
                     all_player_rows.extend(player_rows_c)
@@ -349,7 +437,9 @@ def main() -> int:
                     all_player_rows.append(player_df)
 
                 if (idx + 1) % 250 == 0 or idx == len(fold_graphs) - 1:
-                    logger.info("[%s] Đã giải thích %d/%d đồ thị", fold_name, idx + 1, len(fold_graphs))
+                    logger.info(
+                        "[%s] Đã giải thích %d/%d đồ thị", fold_name, idx + 1, len(fold_graphs)
+                    )
 
         inf_time = time.perf_counter() - t_inf_start
         fold_manifests[fold_name] = {
@@ -365,13 +455,21 @@ def main() -> int:
             "pg_train_time_sec": round(pg_train_time, 3),
             "inference_time_sec": round(inf_time, 3),
         }
-        logger.info("[%s] Hoàn tất sau %.2fs (train=%.2fs, inf=%.2fs)", fold_name, pg_train_time + inf_time, pg_train_time, inf_time)
+        logger.info(
+            "[%s] Hoàn tất sau %.2fs (train=%.2fs, inf=%.2fs)",
+            fold_name,
+            pg_train_time + inf_time,
+            pg_train_time,
+            inf_time,
+        )
 
     # Lưu kết quả tổng hợp Out-of-Fold
     if all_exp_rows:
         exp_df = pd.DataFrame(all_exp_rows)
         exp_df.to_parquet(out_dir / "explanations_oof.parquet", index=False)
-        logger.info("Đã lưu %d giải thích vào %s", len(exp_df), out_dir / "explanations_oof.parquet")
+        logger.info(
+            "Đã lưu %d giải thích vào %s", len(exp_df), out_dir / "explanations_oof.parquet"
+        )
 
     player_out_path = out_dir / args.output_player_file
     if all_player_rows:
@@ -396,7 +494,9 @@ def main() -> int:
         "target_matches_file": str(args.target_matches_file) if args.target_matches_file else None,
         "n_total_explanations": len(all_exp_rows),
         "player_file": str(player_out_path),
-        "player_file_sha256": compute_file_sha256(player_out_path) if player_out_path.exists() else "",
+        "player_file_sha256": (
+            compute_file_sha256(player_out_path) if player_out_path.exists() else ""
+        ),
         "folds": fold_manifests,
         "git": get_git_info(),
     }

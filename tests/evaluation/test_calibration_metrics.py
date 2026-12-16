@@ -16,7 +16,9 @@ from xai_football.evaluation.metrics import (
 )
 
 
-def _synthetic_miscalibrated_data(n: int = 800, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def _synthetic_miscalibrated_data(
+    n: int = 800, seed: int = 7
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     rng = np.random.default_rng(seed)
     z = rng.normal(0.0, 1.4, size=n * 2)
     true_p = 1.0 / (1.0 + np.exp(-(-1.8 + z)))
@@ -51,7 +53,9 @@ def test_temperature_scaling_preserves_ranking_and_improves_brier():
 
     # Strict monotonicity in logit preserves ROC-AUC and PR-AUC identically
     assert np.isclose(roc_auc_score(y_test, p_cal), roc_auc_score(y_test, p_test), atol=1e-6)
-    assert np.isclose(average_precision_score(y_test, p_cal), average_precision_score(y_test, p_test), atol=1e-6)
+    assert np.isclose(
+        average_precision_score(y_test, p_cal), average_precision_score(y_test, p_test), atol=1e-6
+    )
     assert brier_score_loss(y_test, p_cal) < brier_score_loss(y_test, p_test)
 
 

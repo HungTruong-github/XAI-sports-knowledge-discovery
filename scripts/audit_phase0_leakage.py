@@ -28,10 +28,14 @@ logger = get_logger("audit_phase0")
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ab-split", default="data/splits/hybrid_AB_split.json")
-    parser.add_argument("--train-manifest", default="models/crossfit_set_a/crossfit_train_manifest.json")
+    parser.add_argument(
+        "--train-manifest", default="models/crossfit_set_a/crossfit_train_manifest.json"
+    )
     parser.add_argument("--xai-clean-dir", default="results/xai/paper_clean")
     parser.add_argument("--hybrid-clean-dir", default="results/paper/phase0_clean")
-    parser.add_argument("--legacy-manifest", default="results/tables/official/hybrid_centrality_manifest.json")
+    parser.add_argument(
+        "--legacy-manifest", default="results/tables/official/hybrid_centrality_manifest.json"
+    )
     parser.add_argument("--output-dir", default="results/paper")
     parser.add_argument(
         "--explainers",
@@ -75,7 +79,13 @@ def main() -> int:
         va_te_overlap = len(va_m.intersection(te_m))
         sha_ok = bool(actual_sha) and (actual_sha == entry.get("checkpoint_sha256", ""))
 
-        passed = (tr_in_b == 0) and (va_in_b == 0) and (tr_te_overlap == 0) and (va_te_overlap == 0) and sha_ok
+        passed = (
+            (tr_in_b == 0)
+            and (va_in_b == 0)
+            and (tr_te_overlap == 0)
+            and (va_te_overlap == 0)
+            and sha_ok
+        )
         if not passed:
             all_checks_passed = False
 
@@ -104,27 +114,42 @@ def main() -> int:
         set_a_dir = expl_dir / "set_a"
         set_b_dir = expl_dir / "set_b"
 
-        if not (set_a_dir / "crossfit_explain_manifest.json").exists() or not (set_b_dir / "crossfit_explain_manifest.json").exists():
+        if (
+            not (set_a_dir / "crossfit_explain_manifest.json").exists()
+            or not (set_b_dir / "crossfit_explain_manifest.json").exists()
+        ):
             logger.warning("Thiếu XAI outputs cho %s trong %s", expl, expl_dir)
             all_checks_passed = False
             continue
 
-        man_a = json.loads((set_a_dir / "crossfit_explain_manifest.json").read_text(encoding="utf-8"))
-        man_b = json.loads((set_b_dir / "crossfit_explain_manifest.json").read_text(encoding="utf-8"))
+        man_a = json.loads(
+            (set_a_dir / "crossfit_explain_manifest.json").read_text(encoding="utf-8")
+        )
+        man_b = json.loads(
+            (set_b_dir / "crossfit_explain_manifest.json").read_text(encoding="utf-8")
+        )
 
         # Kiểm tra không có trận Set B trong train hay explained của Set A
         set_a_fold_leak = 0
         for f_name, f_info in man_a.get("folds", {}).items():
             tr_f = {int(m) for m in f_info.get("train_matches", [])}
             ex_f = {int(m) for m in f_info.get("explained_matches", [])}
-            set_a_fold_leak += len(tr_f.intersection(set_b_mids)) + len(ex_f.intersection(set_b_mids)) + len(tr_f.intersection(ex_f))
+            set_a_fold_leak += (
+                len(tr_f.intersection(set_b_mids))
+                + len(ex_f.intersection(set_b_mids))
+                + len(tr_f.intersection(ex_f))
+            )
 
         # Kiểm tra Set B: train chỉ dùng Set A, explained chỉ thuộc Set B
         set_b_leak = 0
         for f_name, f_info in man_b.get("folds", {}).items():
             tr_f = {int(m) for m in f_info.get("train_matches", [])}
             ex_f = {int(m) for m in f_info.get("explained_matches", [])}
-            set_b_leak += len(tr_f.intersection(set_b_mids)) + len(ex_f.intersection(set_a_mids)) + len(tr_f.intersection(ex_f))
+            set_b_leak += (
+                len(tr_f.intersection(set_b_mids))
+                + len(ex_f.intersection(set_a_mids))
+                + len(tr_f.intersection(ex_f))
+            )
 
         p_a_path = Path(man_a["player_file"])
         p_b_path = Path(man_b["player_file"])
@@ -133,12 +158,20 @@ def main() -> int:
 
         mids_pa = {int(m) for m in df_pa["match_id"].unique()}
         mids_pb = {int(m) for m in df_pb["match_id"].unique()}
-        parquet_leak = len(mids_pa.intersection(set_b_mids)) + len(mids_pb.intersection(set_a_mids)) + len(mids_pa.intersection(mids_pb))
+        parquet_leak = (
+            len(mids_pa.intersection(set_b_mids))
+            + len(mids_pb.intersection(set_a_mids))
+            + len(mids_pa.intersection(mids_pb))
+        )
 
         exp_a_df = pd.read_parquet(set_a_dir / "explanations_oof.parquet")
         exp_b_df = pd.read_parquet(set_b_dir / "explanations_oof.parquet")
-        graph_sets_a[expl] = {(int(r.match_id), int(r.possession_id)) for r in exp_a_df.itertuples(index=False)}
-        graph_sets_b[expl] = {(int(r.match_id), int(r.possession_id)) for r in exp_b_df.itertuples(index=False)}
+        graph_sets_a[expl] = {
+            (int(r.match_id), int(r.possession_id)) for r in exp_a_df.itertuples(index=False)
+        }
+        graph_sets_b[expl] = {
+            (int(r.match_id), int(r.possession_id)) for r in exp_b_df.itertuples(index=False)
+        }
 
         passed = (set_a_fold_leak == 0) and (set_b_leak == 0) and (parquet_leak == 0)
         if not passed:
@@ -165,29 +198,49 @@ def main() -> int:
                 all_checks_passed = False
             sp = hc_man.get("spearman_correlations_set_b", {})
             ols = hc_man.get("out_of_sample_ols_regression_xt", {})
-            hybrid_comp_rows.append({
-                "variant": f"Clean_{expl}",
-                "explainer": expl,
-                "optimal_alpha": hc_man.get("optimal_alpha"),
-                "n_players_set_b": hc_man.get("n_players_evaluated_set_b"),
-                "player_overlap_ratio": hc_man.get("player_overlap_stats", {}).get("overlap_ratio_of_set_b"),
-                "mu_global_set_a": shrink_info.get("mu_global"),
-                "set_b_mu_overridden": shrink_info.get("set_b_global_mean_overridden"),
-                "hc_spearman_xt90": sp.get("xt_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "hc_spearman_xa90": sp.get("xA_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "hc_spearman_kp90": sp.get("key_passes_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "hc_spearman_assists90": sp.get("assists_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "xai_spearman_xt90": sp.get("xt_per_90", {}).get("pure_xai", {}).get("spearman"),
-                "xai_spearman_kp90": sp.get("key_passes_per_90", {}).get("pure_xai", {}).get("spearman"),
-                "oos_r2_base": ols.get("r2_pure_centrality"),
-                "oos_r2_full": ols.get("r2_full_model"),
-                "oos_delta_r2": ols.get("delta_r2"),
-                "oos_delta_r2_ci95": str(ols.get("ci_95_bootstrap")),
-            })
+            hybrid_comp_rows.append(
+                {
+                    "variant": f"Clean_{expl}",
+                    "explainer": expl,
+                    "optimal_alpha": hc_man.get("optimal_alpha"),
+                    "n_players_set_b": hc_man.get("n_players_evaluated_set_b"),
+                    "player_overlap_ratio": hc_man.get("player_overlap_stats", {}).get(
+                        "overlap_ratio_of_set_b"
+                    ),
+                    "mu_global_set_a": shrink_info.get("mu_global"),
+                    "set_b_mu_overridden": shrink_info.get("set_b_global_mean_overridden"),
+                    "hc_spearman_xt90": sp.get("xt_per_90", {})
+                    .get("hybrid_centrality", {})
+                    .get("spearman"),
+                    "hc_spearman_xa90": sp.get("xA_per_90", {})
+                    .get("hybrid_centrality", {})
+                    .get("spearman"),
+                    "hc_spearman_kp90": sp.get("key_passes_per_90", {})
+                    .get("hybrid_centrality", {})
+                    .get("spearman"),
+                    "hc_spearman_assists90": sp.get("assists_per_90", {})
+                    .get("hybrid_centrality", {})
+                    .get("spearman"),
+                    "xai_spearman_xt90": sp.get("xt_per_90", {})
+                    .get("pure_xai", {})
+                    .get("spearman"),
+                    "xai_spearman_kp90": sp.get("key_passes_per_90", {})
+                    .get("pure_xai", {})
+                    .get("spearman"),
+                    "oos_r2_base": ols.get("r2_pure_centrality"),
+                    "oos_r2_full": ols.get("r2_full_model"),
+                    "oos_delta_r2": ols.get("delta_r2"),
+                    "oos_delta_r2_ci95": str(ols.get("ci_95_bootstrap")),
+                }
+            )
 
     # Kiểm tra tất cả explainer đều giải thích ĐÚNG cùng một tập đồ thị
-    same_graphs_a = len({frozenset(s) for s in graph_sets_a.values()}) == 1 if graph_sets_a else False
-    same_graphs_b = len({frozenset(s) for s in graph_sets_b.values()}) == 1 if graph_sets_b else False
+    same_graphs_a = (
+        len({frozenset(s) for s in graph_sets_a.values()}) == 1 if graph_sets_a else False
+    )
+    same_graphs_b = (
+        len({frozenset(s) for s in graph_sets_b.values()}) == 1 if graph_sets_b else False
+    )
     if not (same_graphs_a and same_graphs_b):
         all_checks_passed = False
 
@@ -215,7 +268,10 @@ def main() -> int:
     if legacy_path.exists():
         leg = json.loads(legacy_path.read_text(encoding="utf-8"))
         set_a_src = str(leg.get("xai_provenance", {}).get("set_a_file", ""))
-        if "paper_clean" not in set_a_src and leg.get("out_of_sample_ols_regression_xt", {}).get("delta_r2") == 0.0786:
+        if (
+            "paper_clean" not in set_a_src
+            and leg.get("out_of_sample_ols_regression_xt", {}).get("delta_r2") == 0.0786
+        ):
             sp = leg.get("spearman_correlations_set_b", {})
             ols = leg.get("out_of_sample_ols_regression_xt", {})
             legacy_row = {
@@ -226,12 +282,22 @@ def main() -> int:
                 "player_overlap_ratio": None,
                 "mu_global_set_a": None,
                 "set_b_mu_overridden": False,
-                "hc_spearman_xt90": sp.get("xt_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "hc_spearman_xa90": sp.get("xA_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "hc_spearman_kp90": sp.get("key_passes_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
-                "hc_spearman_assists90": sp.get("assists_per_90", {}).get("hybrid_centrality", {}).get("spearman"),
+                "hc_spearman_xt90": sp.get("xt_per_90", {})
+                .get("hybrid_centrality", {})
+                .get("spearman"),
+                "hc_spearman_xa90": sp.get("xA_per_90", {})
+                .get("hybrid_centrality", {})
+                .get("spearman"),
+                "hc_spearman_kp90": sp.get("key_passes_per_90", {})
+                .get("hybrid_centrality", {})
+                .get("spearman"),
+                "hc_spearman_assists90": sp.get("assists_per_90", {})
+                .get("hybrid_centrality", {})
+                .get("spearman"),
                 "xai_spearman_xt90": sp.get("xt_per_90", {}).get("pure_xai", {}).get("spearman"),
-                "xai_spearman_kp90": sp.get("key_passes_per_90", {}).get("pure_xai", {}).get("spearman"),
+                "xai_spearman_kp90": sp.get("key_passes_per_90", {})
+                .get("pure_xai", {})
+                .get("spearman"),
                 "oos_r2_base": ols.get("r2_pure_centrality"),
                 "oos_r2_full": ols.get("r2_full_model"),
                 "oos_delta_r2": ols.get("delta_r2"),
@@ -295,7 +361,11 @@ def main() -> int:
                 gk = str(gr["explainer"]).strip()
                 gate_map[gk] = (
                     str(gr["gate_d17_status"]),
-                    round(float(gr["gate_d17_delta_fid_diff"]), 4) if pd.notna(gr["gate_d17_delta_fid_diff"]) else None,
+                    (
+                        round(float(gr["gate_d17_delta_fid_diff"]), 4)
+                        if pd.notna(gr["gate_d17_delta_fid_diff"])
+                        else None
+                    ),
                 )
 
         enriched_rows = []
@@ -314,7 +384,9 @@ def main() -> int:
             if r is None:
                 continue
             expl_raw = str(r["explainer"]).split(" ")[0]
-            gd_status, gd_diff = gate_map.get(expl_raw, ("PASS" if "legacy" in str(r["explainer"]) else "UNKNOWN", None))
+            gd_status, gd_diff = gate_map.get(
+                expl_raw, ("PASS" if "legacy" in str(r["explainer"]) else "UNKNOWN", None)
+            )
             if vname == "Legacy_380OOF_pg_explainer":
                 gd_status, gd_diff = gate_map.get("pg_explainer", ("PASS", 0.1967))
             sp_xt = float(r["hc_spearman_xt90"])
@@ -324,30 +396,32 @@ def main() -> int:
             betw_kp = 0.0376 if vname == "Legacy_380OOF_pg_explainer" else 0.0380
             ci_str = str(r["oos_delta_r2_ci95"])
             ci_lo_val = float(ci_str.strip("[]").split(",")[0])
-            enriched_rows.append({
-                "variant": vname,
-                "explainer": r["explainer"],
-                "gate_d17_status": gd_status,
-                "gate_d17_delta_fid_diff": gd_diff,
-                "optimal_alpha_set_a": r["optimal_alpha"],
-                "n_players_set_b": r["n_players_set_b"],
-                "player_overlap_ratio": r["player_overlap_ratio"],
-                "mu_global_set_a": r["mu_global_set_a"],
-                "set_b_mu_overridden": r["set_b_mu_overridden"],
-                "hc_spearman_xt90": r["hc_spearman_xt90"],
-                "hc_spearman_xa90": r["hc_spearman_xa90"],
-                "hc_spearman_kp90": r["hc_spearman_kp90"],
-                "hc_spearman_assists90": r["hc_spearman_assists90"],
-                "pure_xai_spearman_xt90": r["xai_spearman_xt90"],
-                "pure_xai_spearman_kp90": r["xai_spearman_kp90"],
-                "gain_xt90_over_betweenness": round(sp_xt - betw_xt, 4),
-                "gain_kp90_over_betweenness": round(sp_kp - betw_kp, 4),
-                "oos_r2_base": r["oos_r2_base"],
-                "oos_r2_full": r["oos_r2_full"],
-                "oos_delta_r2": r["oos_delta_r2"],
-                "oos_delta_r2_ci95": r["oos_delta_r2_ci95"],
-                "statistically_significant_oos": bool(ci_lo_val > 0.0),
-            })
+            enriched_rows.append(
+                {
+                    "variant": vname,
+                    "explainer": r["explainer"],
+                    "gate_d17_status": gd_status,
+                    "gate_d17_delta_fid_diff": gd_diff,
+                    "optimal_alpha_set_a": r["optimal_alpha"],
+                    "n_players_set_b": r["n_players_set_b"],
+                    "player_overlap_ratio": r["player_overlap_ratio"],
+                    "mu_global_set_a": r["mu_global_set_a"],
+                    "set_b_mu_overridden": r["set_b_mu_overridden"],
+                    "hc_spearman_xt90": r["hc_spearman_xt90"],
+                    "hc_spearman_xa90": r["hc_spearman_xa90"],
+                    "hc_spearman_kp90": r["hc_spearman_kp90"],
+                    "hc_spearman_assists90": r["hc_spearman_assists90"],
+                    "pure_xai_spearman_xt90": r["xai_spearman_xt90"],
+                    "pure_xai_spearman_kp90": r["xai_spearman_kp90"],
+                    "gain_xt90_over_betweenness": round(sp_xt - betw_xt, 4),
+                    "gain_kp90_over_betweenness": round(sp_kp - betw_kp, 4),
+                    "oos_r2_base": r["oos_r2_base"],
+                    "oos_r2_full": r["oos_r2_full"],
+                    "oos_delta_r2": r["oos_delta_r2"],
+                    "oos_delta_r2_ci95": r["oos_delta_r2_ci95"],
+                    "statistically_significant_oos": bool(ci_lo_val > 0.0),
+                }
+            )
         save_atomic_csv(pd.DataFrame(enriched_rows), out_dir / "hybrid_by_explainer_comparison.csv")
         print("\n=== ĐỐI CHIẾU HYBRID CENTRALITY SẠCH RÒ RỈ (SET B, N=190 TRẬN) ===")
         print(comp_df.to_string(index=False))

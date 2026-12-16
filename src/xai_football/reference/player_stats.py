@@ -53,7 +53,18 @@ def compute_player_minutes(
     lineup_files = list(p_dir.glob("*.lineups.json"))
     if not lineup_files:
         logger.warning("Không tìm thấy tệp lineup nào tại %s", p_dir)
-        cols = ["match_id", "player_id", "minutes", "is_goalkeeper"] if return_match_level else ["player_id", "player_name", "team_name", "minutes_played", "match_count", "is_goalkeeper"]
+        cols = (
+            ["match_id", "player_id", "minutes", "is_goalkeeper"]
+            if return_match_level
+            else [
+                "player_id",
+                "player_name",
+                "team_name",
+                "minutes_played",
+                "match_count",
+                "is_goalkeeper",
+            ]
+        )
         return pd.DataFrame(columns=cols)
 
     rows: list[dict[str, Any]] = []
@@ -86,7 +97,10 @@ def compute_player_minutes(
                     continue
 
                 total_p_mins = 0.0
-                is_gk = any(pos.get("position") == "Goalkeeper" or pos.get("position_id") == 1 for pos in positions)
+                is_gk = any(
+                    pos.get("position") == "Goalkeeper" or pos.get("position_id") == 1
+                    for pos in positions
+                )
                 for pos in positions:
                     t_from = _parse_time_str(pos.get("from"), default_val=0.0)
                     t_to = _parse_time_str(pos.get("to"), default_val=90.0)
@@ -97,33 +111,50 @@ def compute_player_minutes(
                     total_p_mins += duration
 
                 if total_p_mins > 0.0:
-                    rows.append({
-                        "match_id": mid,
-                        "team_name": team_name,
-                        "player_id": int(pid),
-                        "player_name": pname,
-                        "minutes": total_p_mins,
-                        "is_goalkeeper": is_gk,
-                    })
+                    rows.append(
+                        {
+                            "match_id": mid,
+                            "team_name": team_name,
+                            "player_id": int(pid),
+                            "player_name": pname,
+                            "minutes": total_p_mins,
+                            "is_goalkeeper": is_gk,
+                        }
+                    )
 
     if not rows:
-        return pd.DataFrame(columns=["player_id", "player_name", "team_name", "minutes_played", "match_count", "is_goalkeeper"])
+        return pd.DataFrame(
+            columns=[
+                "player_id",
+                "player_name",
+                "team_name",
+                "minutes_played",
+                "match_count",
+                "is_goalkeeper",
+            ]
+        )
 
     df = pd.DataFrame(rows)
     if return_match_level:
         return df
 
     # Tổng hợp theo duy nhất player_id để đảm bảo 1 dòng / 1 cầu thủ
-    agg = df.groupby("player_id").agg(
-        player_name=("player_name", "last"),
-        team_name=("team_name", "last"),
-        minutes_played=("minutes", "sum"),
-        match_count=("match_id", "nunique"),
-        is_goalkeeper=("is_goalkeeper", "any"),
-    ).reset_index()
+    agg = (
+        df.groupby("player_id")
+        .agg(
+            player_name=("player_name", "last"),
+            team_name=("team_name", "last"),
+            minutes_played=("minutes", "sum"),
+            match_count=("match_id", "nunique"),
+            is_goalkeeper=("is_goalkeeper", "any"),
+        )
+        .reset_index()
+    )
 
     agg["minutes_played"] = np.round(agg["minutes_played"], 1)
-    logger.info("Đã tính số phút thi đấu cho %d cầu thủ trên %d trận", len(agg), df["match_id"].nunique())
+    logger.info(
+        "Đã tính số phút thi đấu cho %d cầu thủ trên %d trận", len(agg), df["match_id"].nunique()
+    )
     return agg
 
 
@@ -170,7 +201,7 @@ def compute_player_reference_stats(
             for _, shot in shots.iterrows():
                 shot_idx = shot["event_index"]
                 shot_xg = float(shot["shot_xg"]) if pd.notna(shot["shot_xg"]) else 0.0
-                is_goal = (shot.get("shot_outcome") == "Goal")
+                is_goal = shot.get("shot_outcome") == "Goal"
 
                 prior_passes = group[
                     (group["event_index"] < shot_idx)
@@ -187,26 +218,34 @@ def compute_player_reference_stats(
                     team_name = last_pass.get("team_name")
 
                     if pd.notna(passer_id):
-                        kp_rows.append({
-                            "player_id": int(passer_id),
-                            "player_name": passer_name,
-                            "team_name": team_name,
-                            "key_passes": 1,
-                            "assists": 1 if is_goal else 0,
-                            "xA": shot_xg,
-                        })
+                        kp_rows.append(
+                            {
+                                "player_id": int(passer_id),
+                                "player_name": passer_name,
+                                "team_name": team_name,
+                                "key_passes": 1,
+                                "assists": 1 if is_goal else 0,
+                                "xA": shot_xg,
+                            }
+                        )
 
         if not kp_rows:
-            kp_df = pd.DataFrame(columns=["player_id", "player_name", "team_name", "key_passes", "assists", "xA"])
+            kp_df = pd.DataFrame(
+                columns=["player_id", "player_name", "team_name", "key_passes", "assists", "xA"]
+            )
         else:
             kp_raw = pd.DataFrame(kp_rows)
-            kp_df = kp_raw.groupby("player_id").agg(
-                player_name=("player_name", "last"),
-                team_name=("team_name", "last"),
-                key_passes=("key_passes", "sum"),
-                assists=("assists", "sum"),
-                xA=("xA", "sum"),
-            ).reset_index()
+            kp_df = (
+                kp_raw.groupby("player_id")
+                .agg(
+                    player_name=("player_name", "last"),
+                    team_name=("team_name", "last"),
+                    key_passes=("key_passes", "sum"),
+                    assists=("assists", "sum"),
+                    xA=("xA", "sum"),
+                )
+                .reset_index()
+            )
     else:
         # Khi không truyền events_df, nạp từ cache chính thức hoặc raw JSON
         c_path = Path(cache_path) if cache_path else None
@@ -215,16 +254,24 @@ def compute_player_reference_stats(
             if match_ids is not None:
                 ref_match_df = ref_match_df[ref_match_df["match_id"].isin(match_ids)]
 
-            kp_df = ref_match_df.groupby("player_id").agg(
-                player_name=("player_name", "last"),
-                team_name=("team_name", "last"),
-                key_passes=("key_passes", "sum"),
-                assists=("assists", "sum"),
-                xA=("xA", "sum"),
-            ).reset_index()
+            kp_df = (
+                ref_match_df.groupby("player_id")
+                .agg(
+                    player_name=("player_name", "last"),
+                    team_name=("team_name", "last"),
+                    key_passes=("key_passes", "sum"),
+                    assists=("assists", "sum"),
+                    xA=("xA", "sum"),
+                )
+                .reset_index()
+            )
         else:
             raw_dir = Path(raw_json_dir) if raw_json_dir else None
-            json_files = [p for p in raw_dir.glob("*.json") if not p.name.endswith(".lineups.json")] if raw_dir and raw_dir.exists() else []
+            json_files = (
+                [p for p in raw_dir.glob("*.json") if not p.name.endswith(".lineups.json")]
+                if raw_dir and raw_dir.exists()
+                else []
+            )
             if json_files:
                 kp_records = []
                 for p in json_files:
@@ -262,51 +309,83 @@ def compute_player_reference_stats(
                             pid, pname, tname = pass_map[kpid]
                             xg = float(s_obj.get("statsbomb_xg", 0.0))
                             is_goal = s_obj.get("outcome", {}).get("name") == "Goal"
-                            kp_records.append({
-                                "match_id": mid,
-                                "player_id": int(pid),
-                                "player_name": pname,
-                                "team_name": tname,
-                                "key_passes": 1,
-                                "assists": 1 if is_goal else 0,
-                                "xA": xg,
-                            })
+                            kp_records.append(
+                                {
+                                    "match_id": mid,
+                                    "player_id": int(pid),
+                                    "player_name": pname,
+                                    "team_name": tname,
+                                    "key_passes": 1,
+                                    "assists": 1 if is_goal else 0,
+                                    "xA": xg,
+                                }
+                            )
 
                 if kp_records:
                     ref_match_df = pd.DataFrame(kp_records)
                     if c_path is not None:
                         c_path.parent.mkdir(parents=True, exist_ok=True)
                         ref_match_df.to_parquet(c_path, index=False)
-                    kp_df = ref_match_df.groupby("player_id").agg(
-                        player_name=("player_name", "last"),
-                        team_name=("team_name", "last"),
-                        key_passes=("key_passes", "sum"),
-                        assists=("assists", "sum"),
-                        xA=("xA", "sum"),
-                    ).reset_index()
+                    kp_df = (
+                        ref_match_df.groupby("player_id")
+                        .agg(
+                            player_name=("player_name", "last"),
+                            team_name=("team_name", "last"),
+                            key_passes=("key_passes", "sum"),
+                            assists=("assists", "sum"),
+                            xA=("xA", "sum"),
+                        )
+                        .reset_index()
+                    )
                 else:
-                    kp_df = pd.DataFrame(columns=["player_id", "player_name", "team_name", "key_passes", "assists", "xA"])
+                    kp_df = pd.DataFrame(
+                        columns=[
+                            "player_id",
+                            "player_name",
+                            "team_name",
+                            "key_passes",
+                            "assists",
+                            "xA",
+                        ]
+                    )
             else:
-                kp_df = pd.DataFrame(columns=["player_id", "player_name", "team_name", "key_passes", "assists", "xA"])
+                kp_df = pd.DataFrame(
+                    columns=["player_id", "player_name", "team_name", "key_passes", "assists", "xA"]
+                )
 
     # Ghép với số phút thi đấu nếu có
     if minutes_df is not None and not minutes_df.empty:
         merged = pd.merge(minutes_df, kp_df, on="player_id", how="left")
         merged["player_name"] = merged["player_name_x"].combine_first(merged["player_name_y"])
         merged["team_name"] = merged["team_name_x"].combine_first(merged["team_name_y"])
-        merged = merged.drop(columns=["player_name_x", "player_name_y", "team_name_x", "team_name_y"], errors="ignore")
+        merged = merged.drop(
+            columns=["player_name_x", "player_name_y", "team_name_x", "team_name_y"],
+            errors="ignore",
+        )
         merged["key_passes"] = merged["key_passes"].fillna(0).astype(int)
         merged["assists"] = merged["assists"].fillna(0).astype(int)
         merged["xA"] = np.round(merged["xA"].fillna(0.0), 3)
 
         # Tính per 90 (chỉ tính cho cầu thủ có >= 90 phút thi đấu để tránh mẫu nhỏ)
         mins = merged["minutes_played"]
-        merged["key_passes_per_90"] = np.where(mins >= 90.0, np.round((merged["key_passes"] / mins) * 90.0, 3), 0.0)
-        merged["assists_per_90"] = np.where(mins >= 90.0, np.round((merged["assists"] / mins) * 90.0, 3), 0.0)
+        merged["key_passes_per_90"] = np.where(
+            mins >= 90.0, np.round((merged["key_passes"] / mins) * 90.0, 3), 0.0
+        )
+        merged["assists_per_90"] = np.where(
+            mins >= 90.0, np.round((merged["assists"] / mins) * 90.0, 3), 0.0
+        )
         merged["xA_per_90"] = np.where(mins >= 90.0, np.round((merged["xA"] / mins) * 90.0, 3), 0.0)
-        return merged.drop_duplicates(subset=["player_id"]).sort_values(by="xA", ascending=False).reset_index(drop=True)
+        return (
+            merged.drop_duplicates(subset=["player_id"])
+            .sort_values(by="xA", ascending=False)
+            .reset_index(drop=True)
+        )
 
-    return kp_df.drop_duplicates(subset=["player_id"]).sort_values(by="xA", ascending=False).reset_index(drop=True)
+    return (
+        kp_df.drop_duplicates(subset=["player_id"])
+        .sort_values(by="xA", ascending=False)
+        .reset_index(drop=True)
+    )
 
 
 def map_position_group(position_name: str | None) -> str:
@@ -341,7 +420,9 @@ def compute_player_position_groups(
         return pd.DataFrame(columns=["player_id", "dominant_position", "position_group"])
 
     counts = sub.groupby(["player_id", "position_name"]).size().reset_index(name="n")
-    dom = counts.sort_values(["player_id", "n"], ascending=[True, False]).drop_duplicates("player_id")
+    dom = counts.sort_values(["player_id", "n"], ascending=[True, False]).drop_duplicates(
+        "player_id"
+    )
     dom["player_id"] = dom["player_id"].astype(int)
     dom["dominant_position"] = dom["position_name"].astype(str)
     dom["position_group"] = dom["dominant_position"].map(map_position_group)
@@ -355,9 +436,13 @@ def compute_player_tactical_metrics(
 ) -> pd.DataFrame:
     """Tính các biến đếm chuyền bóng chiến thuật độc lập (tổng chuyền, progressive passes, final-third passes)."""
     cols = [
-        "player_id", "total_passes", "total_passes_per_90",
-        "progressive_passes", "progressive_passes_per_90",
-        "final_third_passes", "final_third_passes_per_90",
+        "player_id",
+        "total_passes",
+        "total_passes_per_90",
+        "progressive_passes",
+        "progressive_passes_per_90",
+        "final_third_passes",
+        "final_third_passes_per_90",
     ]
     if events_df is None or events_df.empty:
         return pd.DataFrame(columns=cols)
@@ -383,7 +468,9 @@ def compute_player_tactical_metrics(
     y1 = passes["pass_end_y"].to_numpy(dtype=float)
     d_start = np.hypot(120.0 - x0, 40.0 - y0)
     d_end = np.hypot(120.0 - x1, 40.0 - y1)
-    prog_mask = ((d_start - d_end) / np.maximum(d_start, 1e-6) >= 0.25) | ((x1 - x0 >= 10.0) & (x1 >= 60.0))
+    prog_mask = ((d_start - d_end) / np.maximum(d_start, 1e-6) >= 0.25) | (
+        (x1 - x0 >= 10.0) & (x1 >= 60.0)
+    )
     f3_mask = x1 >= 80.0
 
     passes["player_id"] = passes["player_id"].astype(int)
@@ -391,14 +478,22 @@ def compute_player_tactical_metrics(
     passes["progressive_passes"] = prog_mask.astype(int)
     passes["final_third_passes"] = f3_mask.astype(int)
 
-    agg = passes.groupby("player_id", as_index=False)[["total_passes", "progressive_passes", "final_third_passes"]].sum()
+    agg = passes.groupby("player_id", as_index=False)[
+        ["total_passes", "progressive_passes", "final_third_passes"]
+    ].sum()
     if minutes_df is not None and not minutes_df.empty:
-        agg = pd.merge(agg, minutes_df[["player_id", "minutes_played"]].drop_duplicates("player_id"), on="player_id", how="left")
+        agg = pd.merge(
+            agg,
+            minutes_df[["player_id", "minutes_played"]].drop_duplicates("player_id"),
+            on="player_id",
+            how="left",
+        )
         mins = agg["minutes_played"].fillna(0.0)
         for col in ["total_passes", "progressive_passes", "final_third_passes"]:
-            agg[f"{col}_per_90"] = np.where(mins >= 90.0, np.round((agg[col] / mins) * 90.0, 3), 0.0)
+            agg[f"{col}_per_90"] = np.where(
+                mins >= 90.0, np.round((agg[col] / mins) * 90.0, 3), 0.0
+            )
     else:
         for col in ["total_passes", "progressive_passes", "final_third_passes"]:
             agg[f"{col}_per_90"] = 0.0
     return agg[cols].reset_index(drop=True)
-

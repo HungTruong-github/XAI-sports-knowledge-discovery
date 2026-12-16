@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [main, Clean, "feature/**"]
+    branches: [main, Clean, paper-test, "feature/**"]
   pull_request:
-    branches: [main, Clean, "feature/**"]
+    branches: [main, Clean, paper-test, "feature/**"]
 
 jobs:
   test-and-lint:
@@ -14,10 +14,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: "pip"
 
       - name: Install dependencies

@@ -22,7 +22,9 @@ logger = get_logger("expected_threat")
 class ExpectedThreatModel:
     """Mô hình Markov Expected Threat (xT) dạng lưới 16x12."""
 
-    def __init__(self, n_cols: int = 16, n_rows: int = 12, max_iter: int = 25, tol: float = 1e-4) -> None:
+    def __init__(
+        self, n_cols: int = 16, n_rows: int = 12, max_iter: int = 25, tol: float = 1e-4
+    ) -> None:
         self.n_cols = n_cols
         self.n_rows = n_rows
         self.n_cells = n_cols * n_rows
@@ -52,7 +54,9 @@ class ExpectedThreatModel:
         rows = np.clip(np.floor(ys / self.cell_h), 0, self.n_rows - 1).astype(int)
         return rows * self.n_cols + cols
 
-    def fit(self, events_df: pd.DataFrame, match_ids: set[int] | None = None) -> ExpectedThreatModel:
+    def fit(
+        self, events_df: pd.DataFrame, match_ids: set[int] | None = None
+    ) -> ExpectedThreatModel:
         """Huấn luyện mô hình xT bằng quy hoạch động Bellman trên dữ liệu sự kiện.
 
         BẮT BUỘC: match_ids chỉ nên chứa các trận thuộc Set A để chống rò rỉ.
@@ -61,7 +65,9 @@ class ExpectedThreatModel:
         if match_ids is not None:
             df = df[df["match_id"].isin(match_ids)]
 
-        logger.info("Huấn luyện mô hình xT trên %d sự kiện (%d trận)", len(df), df["match_id"].nunique())
+        logger.info(
+            "Huấn luyện mô hình xT trên %d sự kiện (%d trận)", len(df), df["match_id"].nunique()
+        )
 
         # Khởi tạo ma trận đếm
         total_actions = np.zeros(self.n_cells, dtype=float)
@@ -168,9 +174,15 @@ class ExpectedThreatModel:
 
         # Lọc passes thành công và carries
         valid_mask = (
-            ((df["event_type"] == "Pass") & df["pass_outcome"].isna())
-            | (df["event_type"] == "Carry")
-        ) & (df["x"].notna()) & (df["y"].notna()) & (df["pass_end_x"].notna()) & (df["pass_end_y"].notna())
+            (
+                ((df["event_type"] == "Pass") & df["pass_outcome"].isna())
+                | (df["event_type"] == "Carry")
+            )
+            & (df["x"].notna())
+            & (df["y"].notna())
+            & (df["pass_end_x"].notna())
+            & (df["pass_end_y"].notna())
+        )
 
         actions = df[valid_mask].copy()
         if actions.empty:
@@ -205,13 +217,19 @@ class ExpectedThreatModel:
         """Tổng hợp xT theo cầu thủ và tính xT/90."""
         actions = self.compute_action_xt(events_df, match_ids=match_ids)
         if actions.empty:
-            return pd.DataFrame(columns=["player_id", "player_name", "team_name", "total_xt", "xt_per_90"])
+            return pd.DataFrame(
+                columns=["player_id", "player_name", "team_name", "total_xt", "xt_per_90"]
+            )
 
-        agg = actions.groupby(["player_id", "player_name"]).agg(
-            team_name=("team_name", "last"),
-            total_xt=("delta_xt", "sum"),
-            action_count=("event_id", "count"),
-        ).reset_index()
+        agg = (
+            actions.groupby(["player_id", "player_name"])
+            .agg(
+                team_name=("team_name", "last"),
+                total_xt=("delta_xt", "sum"),
+                action_count=("event_id", "count"),
+            )
+            .reset_index()
+        )
 
         agg["total_xt"] = np.round(agg["total_xt"], 4)
 
@@ -223,7 +241,9 @@ class ExpectedThreatModel:
             merged["action_count"] = merged["action_count"].fillna(0).astype(int)
 
             mins = merged["minutes_played"]
-            merged["xt_per_90"] = np.where(mins >= 90.0, np.round((merged["total_xt"] / mins) * 90.0, 4), 0.0)
+            merged["xt_per_90"] = np.where(
+                mins >= 90.0, np.round((merged["total_xt"] / mins) * 90.0, 4), 0.0
+            )
             return merged.sort_values(by="total_xt", ascending=False).reset_index(drop=True)
 
         return agg.sort_values(by="total_xt", ascending=False).reset_index(drop=True)

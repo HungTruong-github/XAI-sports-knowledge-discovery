@@ -190,7 +190,9 @@ def compute_player_ranking_stability(
         if metric_col in ("seed_a", "seed_b"):
             continue
         summary[f"{metric_col}_mean"] = round(float(pairs_df[metric_col].mean()), 4)
-        summary[f"{metric_col}_std"] = round(float(pairs_df[metric_col].std(ddof=1)), 4) if len(pairs_df) > 1 else 0.0
+        summary[f"{metric_col}_std"] = (
+            round(float(pairs_df[metric_col].std(ddof=1)), 4) if len(pairs_df) > 1 else 0.0
+        )
         summary[f"{metric_col}_min"] = round(float(pairs_df[metric_col].min()), 4)
 
     return {"summary": summary, "pairs_df": pairs_df}
@@ -265,7 +267,9 @@ PERTURBATION_MODES: tuple[str, ...] = (
 
 
 @torch.no_grad()
-def _predict_single_graph_prob(model: torch.nn.Module, graph: Data, device: str | torch.device = "cpu") -> float:
+def _predict_single_graph_prob(
+    model: torch.nn.Module, graph: Data, device: str | torch.device = "cpu"
+) -> float:
     dev = torch.device(device)
     model.eval()
     g = graph.to(dev)
@@ -311,7 +315,11 @@ def perturb_graph_variant(
         return g_pert, None
 
     if mode == "pass_coord_perturbation":
-        if getattr(graph, "edge_attr", None) is None or graph.edge_attr.shape[1] < 7 or n_edges == 0:
+        if (
+            getattr(graph, "edge_attr", None) is None
+            or graph.edge_attr.shape[1] < 7
+            or n_edges == 0
+        ):
             return g_pert, None
         ea = graph.edge_attr.detach().clone()
         coord_noise = torch.tensor(
@@ -412,7 +420,9 @@ def evaluate_multi_perturbation_reliability(
             base_results.append(expl_obj.explain_graph(g, graph_index=idx, target_class=1))
 
         for mode in modes:
-            for idx, (g, base_res, base_p) in enumerate(zip(graphs, base_results, base_probs, strict=True)):
+            for idx, (g, base_res, base_p) in enumerate(
+                zip(graphs, base_results, base_probs, strict=True)
+            ):
                 base_mask = np.asarray(base_res.edge_mask, dtype=float)
                 base_max = float(np.max(base_mask)) if base_mask.size else 0.0
                 base_zero = bool(base_max <= zero_tol)

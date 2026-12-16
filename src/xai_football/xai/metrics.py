@@ -198,7 +198,9 @@ def compute_stability(
         return 1.0
 
     effective_k = resolve_top_k(n_edges, top_k) if threshold is None else None
-    base_set = set(np.where(select_important_edges(base_mask, top_k=effective_k, threshold=threshold))[0])
+    base_set = set(
+        np.where(select_important_edges(base_mask, top_k=effective_k, threshold=threshold))[0]
+    )
     if not base_set:
         return 1.0
 
@@ -426,7 +428,9 @@ def compute_gate_d17_cluster_bootstrap(
         columns={"delta_fid": "delta_fid_rand"}
     )
     if rand_df.empty:
-        raise ValueError("DataFrame không chứa kết quả của 'random' explainer để đối sánh ghép cặp.")
+        raise ValueError(
+            "DataFrame không chứa kết quả của 'random' explainer để đối sánh ghép cặp."
+        )
 
     # Tránh trùng lặp khóa ghép cặp nếu có
     rand_df = rand_df.drop_duplicates(subset=merge_keys)
@@ -438,9 +442,11 @@ def compute_gate_d17_cluster_bootstrap(
         if expl == "random":
             continue
 
-        expl_df = df[df["explainer"] == expl][merge_keys + ["delta_fid"]].rename(
-            columns={"delta_fid": "delta_fid_expl"}
-        ).drop_duplicates(subset=merge_keys)
+        expl_df = (
+            df[df["explainer"] == expl][merge_keys + ["delta_fid"]]
+            .rename(columns={"delta_fid": "delta_fid_expl"})
+            .drop_duplicates(subset=merge_keys)
+        )
 
         merged = pd.merge(expl_df, rand_df, on=merge_keys, how="inner")
         if len(merged) == 0:
@@ -451,7 +457,9 @@ def compute_gate_d17_cluster_bootstrap(
         n_matches = len(match_ids)
 
         # Ánh xạ match_id sang mảng paired_diff của trận đó
-        match_to_diffs = {m: merged[merged["match_id"] == m]["paired_diff"].values for m in match_ids}
+        match_to_diffs = {
+            m: merged[merged["match_id"] == m]["paired_diff"].values for m in match_ids
+        }
 
         boot_means = []
         for _ in range(n_bootstraps):

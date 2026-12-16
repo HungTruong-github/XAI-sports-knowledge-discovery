@@ -49,9 +49,14 @@ ALLOWED = {
     "1.4": "list indentation",
     "0.66": "figure width; also Jaccard 0.6608",
     "0.7": "figure width",
-    "2.9": "table column width", "2.3": "table column width", "2.5": "table column width",
-    "3.4": "table column width", "6.6": "table column width", "7.2": "table column width",
-    "2.6": "table column width", "11.8": "table column width",
+    "2.9": "table column width",
+    "2.3": "table column width",
+    "2.5": "table column width",
+    "3.4": "table column width",
+    "6.6": "table column width",
+    "7.2": "table column width",
+    "2.6": "table column width",
+    "11.8": "table column width",
 }
 
 errors: list[str] = []
@@ -85,7 +90,9 @@ for m in re.finditer(r"\\(begin|end)\{([^}]+)\}", body):
     if kind == "begin":
         stack.append((env, line))
     elif not stack or stack[-1][0] != env:
-        errors.append(f"\\end{{{env}}} at line {line} does not match {stack[-1] if stack else 'nothing'}")
+        errors.append(
+            f"\\end{{{env}}} at line {line} does not match {stack[-1] if stack else 'nothing'}"
+        )
     else:
         stack.pop()
 for env, line in stack:
@@ -121,7 +128,9 @@ for f in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", body):
         errors.append(f"figure missing: figures/{f}.pdf")
 
 if "\\todo{" in body:
-    notes.append(f"{body.count(chr(92) + 'todo{') - 1} placeholders (\\todo) remain for the authors to fill in")
+    notes.append(
+        f"{body.count(chr(92) + 'todo{') - 1} placeholders (\\todo) remain for the authors to fill in"
+    )
 
 # ------------------------------------------------------------------ numbers ---
 values: list[float] = []
@@ -157,7 +166,11 @@ for src in SOURCES:
 
 # derived quantities used in the prose
 paired = pd.read_csv(ROOT / "results/tables/official/significance_tests.csv", encoding="utf-8-sig")
-values += (-paired["diff_a_minus_b"]).tolist() + (-paired["ci95_low"]).tolist() + (-paired["ci95_high"]).tolist()
+values += (
+    (-paired["diff_a_minus_b"]).tolist()
+    + (-paired["ci95_low"]).tolist()
+    + (-paired["ci95_high"]).tolist()
+)
 gate = pd.read_csv(ROOT / "results/paper/xai_gate_d17_extended.csv", encoding="utf-8-sig")
 values += (gate["fidelity_plus_mean"] - gate["fidelity_minus_mean"]).tolist()
 
@@ -171,7 +184,11 @@ def supported(token: str) -> bool:
     return any(abs(v - target) <= tol or abs(100 * v - target) <= tol for v in abs_values)
 
 
-prose = re.sub(r"\\(?:label|ref|eqref|cite[tp]?|input|includegraphics|bibliography\w*|usepackage|documentclass)(?:\[[^\]]*\])?\{[^}]*\}", " ", body)
+prose = re.sub(
+    r"\\(?:label|ref|eqref|cite[tp]?|input|includegraphics|bibliography\w*|usepackage|documentclass)(?:\[[^\]]*\])?\{[^}]*\}",
+    " ",
+    body,
+)
 prose = prose.replace("{,}", "")
 decimals = sorted(set(re.findall(r"(?<![\w.])\d+\.\d+(?![\w.]*\w*cm)", prose)))
 integers = sorted({t for t in re.findall(r"(?<![\w.])\d{3,}(?![\w.])", prose)}, key=int)
@@ -184,8 +201,28 @@ for tok in decimals:
         continue
     unsupported.append(tok)
 
-INT_SETTINGS = {"2015", "120", "200", "256", "500", "100", "380", "190", "150", "1000", "10000", "11400",
-                "2026", "5700", "445", "285", "314", "611", "1222", "147"}
+INT_SETTINGS = {
+    "2015",
+    "120",
+    "200",
+    "256",
+    "500",
+    "100",
+    "380",
+    "190",
+    "150",
+    "1000",
+    "10000",
+    "11400",
+    "2026",
+    "5700",
+    "445",
+    "285",
+    "314",
+    "611",
+    "1222",
+    "147",
+}
 unsupported_int = [t for t in integers if not supported(t) and t not in INT_SETTINGS]
 
 print(f"structure: {len(errors)} error(s)")

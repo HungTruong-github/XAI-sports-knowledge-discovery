@@ -308,7 +308,11 @@ def train_and_eval_matched_pytorch_mlp(
             else None
         )
 
-    th = find_best_threshold(y_va_arr, va_probs, metric="f1") if threshold_strategy == "val_optimal" else 0.5
+    th = (
+        find_best_threshold(y_va_arr, va_probs, metric="f1")
+        if threshold_strategy == "val_optimal"
+        else 0.5
+    )
     out: dict[str, Any] = {
         "model": model,
         "scaler": scaler,

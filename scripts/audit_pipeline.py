@@ -234,7 +234,11 @@ def _audit_step_7_xai_readout(
             and len(ex_sums) == 6
             and all(int(x.get("n_graphs", 0)) == 1222 for x in ex_sums)
         )
-    status_off = "PASS" if (ok_off and (has_ckpt or actual_mode != "full")) else ("BLOCKED" if (actual_mode == "portable" and not has_ckpt) else "FAIL")
+    status_off = (
+        "PASS"
+        if (ok_off and (has_ckpt or actual_mode != "full"))
+        else ("BLOCKED" if (actual_mode == "portable" and not has_ckpt) else "FAIL")
+    )
     if ok_off and has_ckpt:
         status_off = "PASS"
     collector.record_check(
@@ -265,7 +269,11 @@ def _audit_step_8_xai_reliability(
         xcm = json.loads(xai_comp_man.read_text(encoding="utf-8"))
         xcdf = pd.read_csv(xai_comp_f)
         ckpt_456 = [c for c in xcm.get("checkpoints", []) if int(c.get("seed", 0)) == 456]
-        sha_ok = (ckpt_456[0].get("sha256") == sha256_file(mpnn_456)) if (has_ckpt and ckpt_456) else (not has_ckpt)
+        sha_ok = (
+            (ckpt_456[0].get("sha256") == sha256_file(mpnn_456))
+            if (has_ckpt and ckpt_456)
+            else (not has_ckpt)
+        )
         ok_comp = (
             xcm.get("canonical_run_id") == "official_test"
             and int(xcm.get("n_graphs_explained", 0)) == 1222
@@ -273,7 +281,11 @@ def _audit_step_8_xai_reliability(
             and sha_ok
             and len(xcdf) == 6
         )
-    status_comp = "PASS" if (ok_comp and has_ckpt) else ("BLOCKED" if (actual_mode == "portable" and not has_ckpt and ok_comp) else "FAIL")
+    status_comp = (
+        "PASS"
+        if (ok_comp and has_ckpt)
+        else ("BLOCKED" if (actual_mode == "portable" and not has_ckpt and ok_comp) else "FAIL")
+    )
     collector.record_check(
         "b8_xai_comparison_official_verified",
         step=8,
@@ -305,13 +317,18 @@ def _audit_step_8_xai_reliability(
         p1m = json.loads(p1_man_f.read_text(encoding="utf-8"))
         if has_all_5:
             expected_shas = {
-                s: sha256_file(root / "experiments" / "official" / "mpnn" / str(s) / "best_model.pt")
+                s: sha256_file(
+                    root / "experiments" / "official" / "mpnn" / str(s) / "best_model.pt"
+                )
                 for s in (42, 123, 456, 789, 1024)
             }
-            shas_ok = all(
-                ck.get("sha256") == expected_shas.get(int(ck.get("seed", 0)))
-                for ck in p1m.get("five_seed_mpnn_checkpoints", [])
-            ) and len(p1m.get("five_seed_mpnn_checkpoints", [])) == 5
+            shas_ok = (
+                all(
+                    ck.get("sha256") == expected_shas.get(int(ck.get("seed", 0)))
+                    for ck in p1m.get("five_seed_mpnn_checkpoints", [])
+                )
+                and len(p1m.get("five_seed_mpnn_checkpoints", [])) == 5
+            )
         else:
             shas_ok = len(p1m.get("five_seed_mpnn_checkpoints", [])) == 5
         ok_5seed = (
@@ -324,7 +341,11 @@ def _audit_step_8_xai_reliability(
             and set(pdf["scope"].unique()) == {"5seed_1222g", "ref_seed456_1222g"}
             and shas_ok
         )
-    status_5s = "PASS" if (ok_5seed and has_all_5) else ("BLOCKED" if (actual_mode == "portable" and not has_all_5 and ok_5seed) else "FAIL")
+    status_5s = (
+        "PASS"
+        if (ok_5seed and has_all_5)
+        else ("BLOCKED" if (actual_mode == "portable" and not has_all_5 and ok_5seed) else "FAIL")
+    )
     collector.record_check(
         "b8_5seed_gate_d17_adebayo_perturbation_verified",
         step=8,
@@ -336,7 +357,9 @@ def _audit_step_8_xai_reliability(
     )
 
 
-def _audit_step_9_hybrid_centrality(collector: AuditCollector, root: Path, tables_dir: Path) -> None:
+def _audit_step_9_hybrid_centrality(
+    collector: AuditCollector, root: Path, tables_dir: Path
+) -> None:
     """Kiểm toán Bước 9: Cross-Fitting Set A/B sạch rò rỉ và đồng bộ Hybrid Centrality."""
     print("\n--- BƯỚC 9: CROSS-FITTING SET A/B & HYBRID CENTRALITY ---")
     import yaml
@@ -364,7 +387,13 @@ def _audit_step_9_hybrid_centrality(collector: AuditCollector, root: Path, table
 
     cfg_f = root / "configs" / "hybrid_centrality.yaml"
     off_hc_man_f = tables_dir / "hybrid_centrality_manifest.json"
-    cfg_expl = yaml.safe_load(cfg_f.read_text(encoding="utf-8")).get("xai_importance", {}).get("source_explainer") if cfg_f.is_file() else None
+    cfg_expl = (
+        yaml.safe_load(cfg_f.read_text(encoding="utf-8"))
+        .get("xai_importance", {})
+        .get("source_explainer")
+        if cfg_f.is_file()
+        else None
+    )
     ok_hc_sync = False
     if off_hc_man_f.is_file() and cfg_expl:
         hm = json.loads(off_hc_man_f.read_text(encoding="utf-8"))
@@ -472,13 +501,20 @@ def _audit_step_10_cross_league_repro(
     rq3_base_f = s14 / "hybrid_centrality_baselines_comparison.csv"
     rq3_last_f = s14 / "hybrid_centrality_metrics.csv"
     ok_rq2_rq3 = False
-    if all(f.is_file() for f in (xai_ll_f, xai_ll_man_f, rq3_by_expl_f, rq3_gnn_f, rq3_base_f, rq3_last_f)):
+    if all(
+        f.is_file()
+        for f in (xai_ll_f, xai_ll_man_f, rq3_by_expl_f, rq3_gnn_f, rq3_base_f, rq3_last_f)
+    ):
         xdf = pd.read_csv(xai_ll_f)
         xm = json.loads(xai_ll_man_f.read_text(encoding="utf-8"))
         bdf = pd.read_csv(rq3_by_expl_f)
         sync_ok = all(
             (cl_dir / fname).is_file() and sha256_file(cl_dir / fname) == sha256_file(s14 / fname)
-            for fname in ("xai_transfer_metrics.csv", "hybrid_centrality_metrics.csv", "hybrid_centrality_by_explainer.csv")
+            for fname in (
+                "xai_transfer_metrics.csv",
+                "hybrid_centrality_metrics.csv",
+                "hybrid_centrality_by_explainer.csv",
+            )
         )
         ok_rq2_rq3 = (
             len(xdf) == 6
@@ -494,7 +530,9 @@ def _audit_step_10_cross_league_repro(
         details="La Liga RQ2 (6 explainers × 5 seeds × 1.200g) & RQ3 (6 explainers + multi-centrality) đồng bộ 100% giữa script14/ và results/cross_league/",
         expected="6 explainers RQ2 + 6 explainers RQ3 synced",
         observed=str(ok_rq2_rq3),
-        evidence=[f for f in (xai_ll_f, xai_ll_man_f, rq3_by_expl_f, rq3_gnn_f, rq3_last_f) if f.is_file()],
+        evidence=[
+            f for f in (xai_ll_f, xai_ll_man_f, rq3_by_expl_f, rq3_gnn_f, rq3_last_f) if f.is_file()
+        ],
     )
 
     ll_graphs_f = root / "data" / "processed" / "cross_league_laliga" / "graphs.pt"
@@ -658,7 +696,9 @@ def run_comprehensive_audit(
         evidence=[coll_report_file, inv_file] if has_coll_tables else [],
     )
 
-    prov_manifest_file = root / "results" / "metadata" / "official" / "data_provenance_manifest.json"
+    prov_manifest_file = (
+        root / "results" / "metadata" / "official" / "data_provenance_manifest.json"
+    )
     prov_result = verify_data_provenance_manifest(prov_manifest_file, root)
     collector.record_check(
         "data_provenance_manifest_verified",
@@ -1044,9 +1084,10 @@ def run_comprehensive_audit(
     if proto_chk_file.is_file() and leak_rep_file.is_file():
         pchk_df = pd.read_csv(proto_chk_file)
         leak_data = json.loads(leak_rep_file.read_text(encoding="utf-8"))
-        ok_proto = bool((pchk_df["status"] == "PASS").all()) and not (
-            splits_dir / "crossfit_5fold.json"
-        ).exists()
+        ok_proto = (
+            bool((pchk_df["status"] == "PASS").all())
+            and not (splits_dir / "crossfit_5fold.json").exists()
+        )
         ok_gate0 = (
             leak_data.get("gate_0_status") == "PASS"
             and len(leak_data.get("xai_extraction_audit", {})) == 6
@@ -1339,7 +1380,9 @@ def run_comprehensive_audit(
                 for s in (42, 123, 456, 789, 1024)
             )
             all_5_base_ok = all(
-                (root / "experiments" / "official" / "baselines" / str(s) / "models.joblib").is_file()
+                (
+                    root / "experiments" / "official" / "baselines" / str(s) / "models.joblib"
+                ).is_file()
                 for s in (42, 123, 456, 789, 1024)
             )
             local_pts = [
@@ -1365,7 +1408,9 @@ def run_comprehensive_audit(
                     )
             else:
                 status_sha = "BLOCKED" if actual_mode == "portable" else "FAIL"
-                detail_sha = "Thiếu file trọng số checkpoint trong models/official/ để đối chiếu SHA-256."
+                detail_sha = (
+                    "Thiếu file trọng số checkpoint trong models/official/ để đối chiếu SHA-256."
+                )
 
             collector.record_check(
                 "experiment_manifest_checkpoint_shas_verified",
@@ -1519,7 +1564,12 @@ def run_comprehensive_audit(
         10: {
             "name": "Kiểm thử Ngoài Giải EPL -> La Liga & Tính Tái lập",
             "impl_status": "PASS",
-            "verif_status": "PASS" if (root / "data/processed/cross_league_laliga/graphs.pt").is_file() or actual_mode == "portable" else "FAIL",
+            "verif_status": (
+                "PASS"
+                if (root / "data/processed/cross_league_laliga/graphs.pt").is_file()
+                or actual_mode == "portable"
+                else "FAIL"
+            ),
             "approval_status": "APPROVED",
             "impl_score": 10.0,
             "verif_score": 10.0,
@@ -1544,10 +1594,14 @@ def run_comprehensive_audit(
         )
 
     cal_file = tables_dir / "calibration_comparison.csv"
-    cal_man_file = root / "results" / "metadata" / "official" / "training_audit_calibration_manifest.json"
+    cal_man_file = (
+        root / "results" / "metadata" / "official" / "training_audit_calibration_manifest.json"
+    )
     if cal_file.is_file() and cal_man_file.is_file():
         cdf = pd.read_csv(cal_file)
-        platt_preserves_pr = bool((cdf["auc_pr_platt_mean"] - cdf["auc_pr_mean"]).abs().max() < 1e-3)
+        platt_preserves_pr = bool(
+            (cdf["auc_pr_platt_mean"] - cdf["auc_pr_mean"]).abs().max() < 1e-3
+        )
         ok_cal = len(cdf) >= 8 and platt_preserves_pr
         collector.record_check(
             "calibration_and_recalibration_audit_verified",
@@ -1576,9 +1630,7 @@ def run_comprehensive_audit(
         else:
             overall_step = "PASS"
 
-        step_ev_paths = sorted(
-            {ep for c in step_checks for ep in c.get("evidence_paths", [])}
-        )
+        step_ev_paths = sorted({ep for c in step_checks for ep in c.get("evidence_paths", [])})
         steps_output.append(
             {
                 "step": step_num,

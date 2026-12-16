@@ -72,7 +72,9 @@ def train_single_fold(
     test_mids = set(int(m) for m in fold_data["test_matches"])
     assert train_mids.isdisjoint(test_mids), f"Rò rỉ trận đấu giữa train và test ở {fold_name}!"
 
-    actual_train_mids, val_mids = _split_match_ids_for_early_stopping(train_mids, val_ratio=0.15, seed=seed)
+    actual_train_mids, val_mids = _split_match_ids_for_early_stopping(
+        train_mids, val_ratio=0.15, seed=seed
+    )
     assert actual_train_mids.isdisjoint(test_mids) and val_mids.isdisjoint(test_mids)
 
     actual_train = [g for g in graphs if int(getattr(g, "match_id", 0)) in actual_train_mids]
@@ -92,7 +94,11 @@ def train_single_fold(
 
     sample_g = graphs[0]
     node_in_dim = sample_g.x.shape[1]
-    edge_in_dim = sample_g.edge_attr.shape[1] if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None else 12
+    edge_in_dim = (
+        sample_g.edge_attr.shape[1]
+        if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None
+        else 12
+    )
 
     model = build_gnn_model(model_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
     model.to(device)
@@ -163,10 +169,16 @@ def main() -> int:
     parser.add_argument("--model-config", default=None)
     parser.add_argument("--train-config", default="configs/train.yaml")
     parser.add_argument("--split-file", default="data/splits/set_a_crossfit_5fold.json")
-    parser.add_argument("--full-split-file", default="data/splits/hybrid_AB_split.json", help="Tệp split JSON (vd: hybrid_AB_split.json) để huấn luyện thêm mô hình full_set_a")
+    parser.add_argument(
+        "--full-split-file",
+        default="data/splits/hybrid_AB_split.json",
+        help="Tệp split JSON (vd: hybrid_AB_split.json) để huấn luyện thêm mô hình full_set_a",
+    )
     parser.add_argument("--full-train-key", default="set_a")
     parser.add_argument("--full-eval-key", default="set_b")
-    parser.add_argument("--output-dir", default="models/crossfit_set_a", help="Thư mục lưu checkpoints và manifest")
+    parser.add_argument(
+        "--output-dir", default="models/crossfit_set_a", help="Thư mục lưu checkpoints và manifest"
+    )
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--seed", type=int, default=42)
@@ -183,12 +195,16 @@ def main() -> int:
 
     data_cfg = load_yaml(args.config)
     train_cfg = load_yaml(args.train_config)
-    model_cfg = load_yaml(args.model_config) if args.model_config else load_yaml("configs/model/mpnn.yaml")
+    model_cfg = (
+        load_yaml(args.model_config) if args.model_config else load_yaml("configs/model/mpnn.yaml")
+    )
 
     processed_dir = get_processed_dir(data_cfg)
     graphs, _, _ = load_graphs(processed_dir)
 
-    device = torch.device(args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu"))
+    device = torch.device(
+        args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu")
+    )
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -227,9 +243,21 @@ def main() -> int:
             return 1
         with open(full_p, encoding="utf-8") as f:
             full_meta = json.load(f)
-        tr_matches = full_meta[args.full_train_key]["matches"] if isinstance(full_meta[args.full_train_key], dict) else full_meta[args.full_train_key]
-        ev_matches = full_meta[args.full_eval_key]["matches"] if isinstance(full_meta[args.full_eval_key], dict) else full_meta[args.full_eval_key]
-        logger.info("\n========== HUẤN LUYỆN MÔ HÌNH FULL_%s (ĐỘC LẬP HOÀN TOÀN VỚI %s) ==========", args.full_train_key.upper(), args.full_eval_key.upper())
+        tr_matches = (
+            full_meta[args.full_train_key]["matches"]
+            if isinstance(full_meta[args.full_train_key], dict)
+            else full_meta[args.full_train_key]
+        )
+        ev_matches = (
+            full_meta[args.full_eval_key]["matches"]
+            if isinstance(full_meta[args.full_eval_key], dict)
+            else full_meta[args.full_eval_key]
+        )
+        logger.info(
+            "\n========== HUẤN LUYỆN MÔ HÌNH FULL_%s (ĐỘC LẬP HOÀN TOÀN VỚI %s) ==========",
+            args.full_train_key.upper(),
+            args.full_eval_key.upper(),
+        )
         res_full = train_single_fold(
             fold_name=f"full_{args.full_train_key}",
             fold_data={"train_matches": tr_matches, "test_matches": ev_matches},
@@ -259,7 +287,10 @@ def main() -> int:
     with open(out_dir / "crossfit_train_manifest.json", "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
 
-    logger.info("Hoàn tất huấn luyện Cross-fitting! Manifest lưu tại %s", out_dir / "crossfit_train_manifest.json")
+    logger.info(
+        "Hoàn tất huấn luyện Cross-fitting! Manifest lưu tại %s",
+        out_dir / "crossfit_train_manifest.json",
+    )
     return 0
 
 

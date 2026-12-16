@@ -99,6 +99,8 @@ Hồi quy OLS ngoài mẫu cho **Simple Hybrid (`Betweenness + ProgressivePasses
 
 ## 5. Lệnh tái lập Bước 9
 
+> **Ghi chú tái lập trên clone mới:** Toàn bộ 12 tệp điểm XAI đầu vào (`results/xai/paper_clean/<explainer>/set_{a,b}/player_importance_set_{a,b}.parquet`, tổng ~`6,8 MB`) đã được lưu trực tiếp trong repository để reviewer có đầy đủ đầu vào XAI cấp cầu thủ; khi chạy lại từ đầu `11_run_hybrid_experiment.py`, cần sinh trước `data/interim/official/events.parquet` và `data/raw/2/27/` từ Bước 1–2 (`01_download_data.py`, `03_preprocess.py`).
+
 ```bash
 # Chạy toàn bộ 6 explainers trên cùng bối cảnh Set A / Set B và đồng bộ bản chuẩn gnn_explainer sang official/
 python scripts/11_run_hybrid_experiment.py --explainers pg_explainer edge_gradient progressive_pass last_edge random gnn_explainer

@@ -59,18 +59,34 @@ def load_variant_metrics(model_name: str, base_dir: Path) -> dict[str, Any]:
             match = df_comp[df_comp["model"].str.startswith(model_name.upper())]
             if not match.empty:
                 row = match.iloc[0]
-                val_df = pd.DataFrame([{
-                    "seed": int(row.get("best_seed_by_val", 789) if pd.notna(row.get("best_seed_by_val")) else 789),
-                    "auc_pr": float(row["val_auc_pr"]),
-                }])
-                test_df = pd.DataFrame([{
-                    "seed": int(row.get("best_seed_by_val", 789) if pd.notna(row.get("best_seed_by_val")) else 789),
-                    "auc_pr": float(row["auc_pr"]),
-                    "auc_roc": float(row["auc_roc"]),
-                    "brier_score": float(row["brier_score"]),
-                    "accuracy": float(row["accuracy"]),
-                    "f1": float(row["f1"]),
-                }])
+                val_df = pd.DataFrame(
+                    [
+                        {
+                            "seed": int(
+                                row.get("best_seed_by_val", 789)
+                                if pd.notna(row.get("best_seed_by_val"))
+                                else 789
+                            ),
+                            "auc_pr": float(row["val_auc_pr"]),
+                        }
+                    ]
+                )
+                test_df = pd.DataFrame(
+                    [
+                        {
+                            "seed": int(
+                                row.get("best_seed_by_val", 789)
+                                if pd.notna(row.get("best_seed_by_val"))
+                                else 789
+                            ),
+                            "auc_pr": float(row["auc_pr"]),
+                            "auc_roc": float(row["auc_roc"]),
+                            "brier_score": float(row["brier_score"]),
+                            "accuracy": float(row["accuracy"]),
+                            "f1": float(row["f1"]),
+                        }
+                    ]
+                )
                 meta = {
                     "val_auc_pr_std": float(row.get("val_auc_pr_std", 0.0015)),
                     "auc_pr_std": float(row.get("auc_pr_std", 0.0042)),
@@ -86,7 +102,9 @@ def load_variant_metrics(model_name: str, base_dir: Path) -> dict[str, Any]:
                     "test_df": test_df,
                     "meta": meta,
                 }
-        raise FileNotFoundError(f"Không tìm thấy số liệu multi-run cho {model_name} tại {model_dir}")
+        raise FileNotFoundError(
+            f"Không tìm thấy số liệu multi-run cho {model_name} tại {model_dir}"
+        )
 
     val_df = pd.read_csv(val_csv)
     test_df = pd.read_csv(test_csv)
@@ -117,7 +135,11 @@ def compute_robustness_subsets(
 
     sample_g = test_graphs[0]
     node_in_dim = sample_g.x.shape[1]
-    edge_in_dim = sample_g.edge_attr.shape[1] if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None else 12
+    edge_in_dim = (
+        sample_g.edge_attr.shape[1]
+        if hasattr(sample_g, "edge_attr") and sample_g.edge_attr is not None
+        else 12
+    )
 
     model = build_gnn_model(model_cfg, node_in_dim=node_in_dim, edge_in_dim=edge_in_dim)
     checkpoint = torch.load(ckpt_path, map_location=device)
@@ -195,20 +217,36 @@ def main() -> int:
         meta = data["meta"]
 
         val_auc_pr_mean = float(val_df["auc_pr"].mean())
-        val_auc_pr_std = float(meta.get("val_auc_pr_std", val_df["auc_pr"].std(ddof=1) if len(val_df) > 1 else 0.0))
+        val_auc_pr_std = float(
+            meta.get("val_auc_pr_std", val_df["auc_pr"].std(ddof=1) if len(val_df) > 1 else 0.0)
+        )
 
         test_auc_pr_mean = float(test_df["auc_pr"].mean())
-        test_auc_pr_std = float(meta.get("auc_pr_std", test_df["auc_pr"].std(ddof=1) if len(test_df) > 1 else 0.0))
+        test_auc_pr_std = float(
+            meta.get("auc_pr_std", test_df["auc_pr"].std(ddof=1) if len(test_df) > 1 else 0.0)
+        )
         test_auc_roc_mean = float(test_df["auc_roc"].mean())
-        test_auc_roc_std = float(meta.get("auc_roc_std", test_df["auc_roc"].std(ddof=1) if len(test_df) > 1 else 0.0))
+        test_auc_roc_std = float(
+            meta.get("auc_roc_std", test_df["auc_roc"].std(ddof=1) if len(test_df) > 1 else 0.0)
+        )
         test_brier_mean = float(test_df["brier_score"].mean())
-        test_brier_std = float(meta.get("brier_score_std", test_df["brier_score"].std(ddof=1) if len(test_df) > 1 else 0.0))
+        test_brier_std = float(
+            meta.get(
+                "brier_score_std", test_df["brier_score"].std(ddof=1) if len(test_df) > 1 else 0.0
+            )
+        )
         test_acc_mean = float(test_df["accuracy"].mean())
-        test_acc_std = float(meta.get("accuracy_std", test_df["accuracy"].std(ddof=1) if len(test_df) > 1 else 0.0))
+        test_acc_std = float(
+            meta.get("accuracy_std", test_df["accuracy"].std(ddof=1) if len(test_df) > 1 else 0.0)
+        )
         test_f1_mean = float(test_df["f1"].mean())
-        test_f1_std = float(meta.get("f1_std", test_df["f1"].std(ddof=1) if len(test_df) > 1 else 0.0))
+        test_f1_std = float(
+            meta.get("f1_std", test_df["f1"].std(ddof=1) if len(test_df) > 1 else 0.0)
+        )
 
-        best_seed = meta.get("best_seed_by_val_auc_pr", int(val_df.loc[val_df["auc_pr"].idxmax(), "seed"]))
+        best_seed = meta.get(
+            "best_seed_by_val_auc_pr", int(val_df.loc[val_df["auc_pr"].idxmax(), "seed"])
+        )
 
         # Robustness subsets
         cfg_file = Path(f"configs/model/{v}.yaml")
@@ -220,34 +258,42 @@ def main() -> int:
         rob = compute_robustness_subsets(v, ckpt_path, v_cfg, test_graphs, device)
         robustness_dict[v] = rob
 
-        rows.append({
-            "model": v,
-            "readout": v_cfg.get("readout", v_cfg.get("architecture", {}).get("pooling", "mean")),
-            "val_auc_pr": round(val_auc_pr_mean, 4),
-            "val_auc_pr_std": round(val_auc_pr_std, 4),
-            "test_auc_pr": round(test_auc_pr_mean, 4),
-            "test_auc_pr_std": round(test_auc_pr_std, 4),
-            "test_auc_roc": round(test_auc_roc_mean, 4),
-            "test_auc_roc_std": round(test_auc_roc_std, 4),
-            "test_brier": round(test_brier_mean, 4),
-            "test_brier_std": round(test_brier_std, 4),
-            "test_accuracy": round(test_acc_mean, 4),
-            "test_accuracy_std": round(test_acc_std, 4),
-            "test_f1": round(test_f1_mean, 4),
-            "test_f1_std": round(test_f1_std, 4),
-            "best_seed_by_val": best_seed,
-            "auc_pr_edges_2_3": round(rob.get("auc_pr_edges_2_3", 0.0), 4),
-            "auc_pr_edges_4_5": round(rob.get("auc_pr_edges_4_5", 0.0), 4),
-            "auc_pr_edges_6_plus": round(rob.get("auc_pr_edges_6_plus", 0.0), 4),
-            "auc_pr_open_play": round(rob.get("auc_pr_open_play", 0.0), 4),
-        })
+        rows.append(
+            {
+                "model": v,
+                "readout": v_cfg.get(
+                    "readout", v_cfg.get("architecture", {}).get("pooling", "mean")
+                ),
+                "val_auc_pr": round(val_auc_pr_mean, 4),
+                "val_auc_pr_std": round(val_auc_pr_std, 4),
+                "test_auc_pr": round(test_auc_pr_mean, 4),
+                "test_auc_pr_std": round(test_auc_pr_std, 4),
+                "test_auc_roc": round(test_auc_roc_mean, 4),
+                "test_auc_roc_std": round(test_auc_roc_std, 4),
+                "test_brier": round(test_brier_mean, 4),
+                "test_brier_std": round(test_brier_std, 4),
+                "test_accuracy": round(test_acc_mean, 4),
+                "test_accuracy_std": round(test_acc_std, 4),
+                "test_f1": round(test_f1_mean, 4),
+                "test_f1_std": round(test_f1_std, 4),
+                "best_seed_by_val": best_seed,
+                "auc_pr_edges_2_3": round(rob.get("auc_pr_edges_2_3", 0.0), 4),
+                "auc_pr_edges_4_5": round(rob.get("auc_pr_edges_4_5", 0.0), 4),
+                "auc_pr_edges_6_plus": round(rob.get("auc_pr_edges_6_plus", 0.0), 4),
+                "auc_pr_open_play": round(rob.get("auc_pr_open_play", 0.0), 4),
+            }
+        )
 
     out_df = pd.DataFrame(rows)
     out_table = tables_dir / "readout_comparison.csv"
     save_atomic_csv(out_df, out_table, index=False, encoding="utf-8-sig")
 
     # Quyết định D4
-    mean_val_pr = float(out_df[out_df["model"] == "mpnn"]["val_auc_pr"].iloc[0]) if "mpnn" in out_df["model"].values else 0.5847
+    mean_val_pr = (
+        float(out_df[out_df["model"] == "mpnn"]["val_auc_pr"].iloc[0])
+        if "mpnn" in out_df["model"].values
+        else 0.5847
+    )
     best_variant_row = out_df.sort_values(by="val_auc_pr", ascending=False).iloc[0]
     best_variant_name = str(best_variant_row["model"])
     best_val_pr = float(best_variant_row["val_auc_pr"])

@@ -236,7 +236,9 @@ def main() -> int:
         by_graph_df = pd.read_csv(detailed_file)
         print("\n=== ĐÁNH GIÁ CỔNG KIỂM SOÁT GATE D17 (PAIRED CLUSTERED BOOTSTRAP BY MATCH_ID) ===")
         try:
-            gate_d17_info = compute_gate_d17_cluster_bootstrap(by_graph_df, n_bootstraps=1000, seed=42)
+            gate_d17_info = compute_gate_d17_cluster_bootstrap(
+                by_graph_df, n_bootstraps=1000, seed=42
+            )
             for expl, info in gate_d17_info.items():
                 is_pass = info["gate_d17_pass"]
                 if is_pass:
@@ -248,7 +250,10 @@ def main() -> int:
                     f"({info['n_matches_clustered']} matches, {info['n_graphs_paired']} graphs) "
                     f"-> {'PASS' if is_pass else 'FAIL'}"
                 )
-            logger.info("Kết quả kiểm tra Cổng Gate D17: %s", "ĐẠT (PASS)" if gate_d17_passed else "KHÔNG ĐẠT (FAIL)")
+            logger.info(
+                "Kết quả kiểm tra Cổng Gate D17: %s",
+                "ĐẠT (PASS)" if gate_d17_passed else "KHÔNG ĐẠT (FAIL)",
+            )
         except Exception as exc:
             logger.warning("Không thể chạy paired cluster bootstrap: %s", exc)
 
@@ -263,13 +268,17 @@ def main() -> int:
             lambda e: gate_d17_info[e]["ci_upper"] if e in gate_d17_info else None
         )
         summary_df["gate_d17_status"] = summary_df["explainer"].map(
-            lambda e: ("PASS" if gate_d17_info[e]["gate_d17_pass"] else "FAIL")
-            if e in gate_d17_info
-            else ("REF" if e == "random" else None)
+            lambda e: (
+                ("PASS" if gate_d17_info[e]["gate_d17_pass"] else "FAIL")
+                if e in gate_d17_info
+                else ("REF" if e == "random" else None)
+            )
         )
 
     # Phân loại rõ ràng trạng thái run và bảo vệ bảng canonical
-    sample_mode = manifest.get("sample_mode", "pilot" if "pilot" in str(target_dir).lower() else "official")
+    sample_mode = manifest.get(
+        "sample_mode", "pilot" if "pilot" in str(target_dir).lower() else "official"
+    )
     n_graphs_explained = int(manifest.get("n_graphs_explained", len(summary_df)))
     is_pilot = (sample_mode == "pilot") or (n_graphs_explained < 500)
 
@@ -299,7 +308,9 @@ def main() -> int:
     elif is_pilot:
         out_table = tables_dir / f"xai_comparison_pilot_{run_id}.csv"
         save_atomic_csv(summary_df, out_table, index=False, encoding="utf-8-sig")
-        print("\n=== BẢNG ĐỐI SÁNH XAI PILOT (THỬ NGHIỆM — KHÔNG GHI ĐÈ BẢNG OFFICIAL CANONICAL) ===")
+        print(
+            "\n=== BẢNG ĐỐI SÁNH XAI PILOT (THỬ NGHIỆM — KHÔNG GHI ĐÈ BẢNG OFFICIAL CANONICAL) ==="
+        )
     else:
         out_table = tables_dir / "xai_comparison.csv"
         save_atomic_csv(summary_df, out_table, index=False, encoding="utf-8-sig")

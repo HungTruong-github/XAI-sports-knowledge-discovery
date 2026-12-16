@@ -446,13 +446,15 @@ def compute_protocol_overlap(
                 int(not all_clubs_present),
                 "PASS" if all_clubs_present else "FAIL",
                 note=(
-                    f"Set A: {len([c for c in clubs_a if c > 0])}/{len(team_matches)} CLB "
-                    f"[{min(clubs_a)}..{max(clubs_a)} trận]; "
-                    f"Set B: {len([c for c in clubs_b if c > 0])}/{len(team_matches)} CLB "
-                    f"[{min(clubs_b)}..{max(clubs_b)} trận]"
-                )
-                if clubs_a and clubs_b
-                else "",
+                    (
+                        f"Set A: {len([c for c in clubs_a if c > 0])}/{len(team_matches)} CLB "
+                        f"[{min(clubs_a)}..{max(clubs_a)} trận]; "
+                        f"Set B: {len([c for c in clubs_b if c > 0])}/{len(team_matches)} CLB "
+                        f"[{min(clubs_b)}..{max(clubs_b)} trận]"
+                    )
+                    if clubs_a and clubs_b
+                    else ""
+                ),
             )
         )
 

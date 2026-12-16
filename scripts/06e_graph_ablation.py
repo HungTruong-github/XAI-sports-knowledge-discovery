@@ -203,7 +203,11 @@ def _run_worker_job(job: dict[str, Any]) -> dict[str, Any]:
     device_str: str = job["device"]
 
     metrics_out_path: str = job["metrics_out_path"]
-    if not job.get("overwrite", False) and Path(metrics_out_path).exists() and Path(pred_out_path).exists():
+    if (
+        not job.get("overwrite", False)
+        and Path(metrics_out_path).exists()
+        and Path(pred_out_path).exists()
+    ):
         import json as _json
 
         return _json.loads(Path(metrics_out_path).read_text(encoding="utf-8"))
@@ -345,7 +349,9 @@ def _aggregate_seed_rows(
             "edge_in_dim": int(sub["edge_in_dim"].iloc[0]),
             "n_params": int(sub["n_params"].iloc[0]),
             "val_auc_pr_mean": round(float(sub["val_auc_pr"].mean()), 4),
-            "val_auc_pr_std": round(float(sub["val_auc_pr"].std(ddof=1)) if len(sub) > 1 else 0.0, 4),
+            "val_auc_pr_std": round(
+                float(sub["val_auc_pr"].std(ddof=1)) if len(sub) > 1 else 0.0, 4
+            ),
         }
         for m in METRICS:
             row[f"{m}_mean"] = round(float(sub[m].mean()), 4)
@@ -440,7 +446,12 @@ def main() -> int:
             "edges_after_coalesce": e_after,
             "reduction_pct": round(100.0 * (e_before - e_after) / max(1, e_before), 2),
         }
-        logger.info("Coalesce weighted: %d -> %d cạnh (-%.2f%%)", e_before, e_after, coal_stats["reduction_pct"])
+        logger.info(
+            "Coalesce weighted: %d -> %d cạnh (-%.2f%%)",
+            e_before,
+            e_after,
+            coal_stats["reduction_pct"],
+        )
         variant_meta["mpnn_coalesce_weighted"] = {
             "group": "structural",
             "description": "MPNN gộp đa cạnh cùng (u,v) + trọng số bội số (13D edge_attr)",
@@ -476,7 +487,12 @@ def main() -> int:
             "nodes_total": n_tot,
             "pct_nodes_changed": round(100.0 * n_chg / max(1, n_tot), 4),
         }
-        logger.info("Starting roles: %d/%d nút đổi vai trò (%.2f%%)", n_chg, n_tot, role_stats["pct_nodes_changed"])
+        logger.info(
+            "Starting roles: %d/%d nút đổi vai trò (%.2f%%)",
+            n_chg,
+            n_tot,
+            role_stats["pct_nodes_changed"],
+        )
         variant_meta["starting_roles"] = {
             "group": "sensitivity",
             "description": "Thay vai trò chủ đạo trận bằng vai trò xuất phát đầu trận",
@@ -508,7 +524,8 @@ def main() -> int:
         variant_graphs["open_play_only"] = (sub_op, mpnn_cfg)
 
     play_patterns_by_key: dict[tuple[int, int], str | None] = {
-        (int(g.match_id), int(g.possession_id)): getattr(g, "play_pattern", None) for g in raw_graphs
+        (int(g.match_id), int(g.possession_id)): getattr(g, "play_pattern", None)
+        for g in raw_graphs
     }
     edges_by_key: dict[tuple[int, int], int] = {
         (int(g.match_id), int(g.possession_id)): int(g.edge_index.size(1)) for g in raw_graphs
@@ -538,7 +555,9 @@ def main() -> int:
                         "model_cfg": v_cfg,
                         "train_cfg": train_cfg,
                         "pack_path": str(pack_file),
-                        "pred_out_path": str(pred_dir / variant / f"seed_{seed}_test_predictions.parquet"),
+                        "pred_out_path": str(
+                            pred_dir / variant / f"seed_{seed}_test_predictions.parquet"
+                        ),
                         "metrics_out_path": str(pred_dir / variant / f"seed_{seed}_metrics.json"),
                         "overwrite": bool(args.overwrite),
                         "epochs": epochs,
@@ -609,12 +628,21 @@ def main() -> int:
     # Tách sensitivity riêng (nếu có mpnn_full thì đưa thêm dòng match_dominant_roles tham chiếu vào sensitivity)
     if not df_struct_all.empty:
         struct_agg = _aggregate_seed_rows(df_struct_all, variant_meta)
-        save_atomic_csv(df_struct_all.drop(columns=["pred_path"]), tables_dir / "graph_ablation_all_seeds.csv")
+        save_atomic_csv(
+            df_struct_all.drop(columns=["pred_path"]), tables_dir / "graph_ablation_all_seeds.csv"
+        )
         save_atomic_csv(struct_agg, tables_dir / "graph_ablation_comparison.csv")
         print("\n=== GRAPH STRUCTURAL ABLATION (TEST MEAN ± STD) ===")
         print(
             struct_agg[
-                ["variant", "n_test_graphs", "auc_pr_mean", "auc_pr_std", "auc_roc_mean", "brier_score_mean"]
+                [
+                    "variant",
+                    "n_test_graphs",
+                    "auc_pr_mean",
+                    "auc_pr_std",
+                    "auc_roc_mean",
+                    "brier_score_mean",
+                ]
             ].to_string(index=False)
         )
 
@@ -628,13 +656,27 @@ def main() -> int:
         sens_agg = _aggregate_seed_rows(df_sens_all, sens_meta)
         # Bổ sung lát cắt in-domain từ mpnn_full (không retrain) cho >=3, >=4 và Open-Play
         if "mpnn_full" in variant_meta:
-            mpnn_seed_files = df_all[df_all["variant"] == "mpnn_full"].sort_values("seed")[
-                ["seed", "threshold", "pred_path"]
-            ].to_dict("records")
+            mpnn_seed_files = (
+                df_all[df_all["variant"] == "mpnn_full"]
+                .sort_values("seed")[["seed", "threshold", "pred_path"]]
+                .to_dict("records")
+            )
             slice_specs = [
-                ("mpnn_full_slice_ge3", "Cắt test >= 3 cạnh trên MPNN chính thức (không retrain)", lambda k: edges_by_key.get(k, 0) >= 3),
-                ("mpnn_full_slice_ge4", "Cắt test >= 4 cạnh trên MPNN chính thức (không retrain)", lambda k: edges_by_key.get(k, 0) >= 4),
-                ("mpnn_full_slice_open_play", "Cắt test Regular Play trên MPNN chính thức (không retrain)", lambda k: play_patterns_by_key.get(k) == "Regular Play"),
+                (
+                    "mpnn_full_slice_ge3",
+                    "Cắt test >= 3 cạnh trên MPNN chính thức (không retrain)",
+                    lambda k: edges_by_key.get(k, 0) >= 3,
+                ),
+                (
+                    "mpnn_full_slice_ge4",
+                    "Cắt test >= 4 cạnh trên MPNN chính thức (không retrain)",
+                    lambda k: edges_by_key.get(k, 0) >= 4,
+                ),
+                (
+                    "mpnn_full_slice_open_play",
+                    "Cắt test Regular Play trên MPNN chính thức (không retrain)",
+                    lambda k: play_patterns_by_key.get(k) == "Regular Play",
+                ),
             ]
             slice_rows: list[dict[str, Any]] = []
             for s_name, s_desc, s_pred in slice_specs:
@@ -642,7 +684,10 @@ def main() -> int:
                 n_sub_test = 0
                 for rec in mpnn_seed_files:
                     pf = pd.read_parquet(rec["pred_path"])
-                    mask = [(s_pred((int(m), int(p)))) for m, p in zip(pf["match_id"], pf["possession_id"], strict=True)]
+                    mask = [
+                        (s_pred((int(m), int(p))))
+                        for m, p in zip(pf["match_id"], pf["possession_id"], strict=True)
+                    ]
                     sub_pf = pf[mask]
                     n_sub_test = len(sub_pf)
                     if n_sub_test:
@@ -660,27 +705,46 @@ def main() -> int:
                         "group": "sensitivity_slice",
                         "description": s_desc,
                         "n_seeds": len(sm_df),
-                        "n_train_graphs": int(sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_train_graphs"].iloc[0]),
-                        "n_val_graphs": int(sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_val_graphs"].iloc[0]),
+                        "n_train_graphs": int(
+                            sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_train_graphs"].iloc[
+                                0
+                            ]
+                        ),
+                        "n_val_graphs": int(
+                            sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_val_graphs"].iloc[0]
+                        ),
                         "n_test_graphs": n_sub_test,
                         "edge_in_dim": 12,
-                        "n_params": int(sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_params"].iloc[0]),
+                        "n_params": int(
+                            sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_params"].iloc[0]
+                        ),
                         "val_auc_pr_mean": None,
                         "val_auc_pr_std": None,
                     }
                     for m in METRICS:
                         s_row[f"{m}_mean"] = round(float(sm_df[m].mean()), 4)
-                        s_row[f"{m}_std"] = round(float(sm_df[m].std(ddof=1)) if len(sm_df) > 1 else 0.0, 4)
+                        s_row[f"{m}_std"] = round(
+                            float(sm_df[m].std(ddof=1)) if len(sm_df) > 1 else 0.0, 4
+                        )
                     s_row["best_epoch_mean"] = None
                     slice_rows.append(s_row)
             if slice_rows:
                 sens_agg = pd.concat([sens_agg, pd.DataFrame(slice_rows)], ignore_index=True)
-        save_atomic_csv(df_sens_all.drop(columns=["pred_path"]), tables_dir / "graph_sensitivity_all_seeds.csv")
+        save_atomic_csv(
+            df_sens_all.drop(columns=["pred_path"]), tables_dir / "graph_sensitivity_all_seeds.csv"
+        )
         save_atomic_csv(sens_agg, tables_dir / "graph_sensitivity_comparison.csv")
         print("\n=== GRAPH CONSTRUCTION SENSITIVITY (TEST MEAN ± STD) ===")
         print(
             sens_agg[
-                ["variant", "n_test_graphs", "auc_pr_mean", "auc_pr_std", "auc_roc_mean", "brier_score_mean"]
+                [
+                    "variant",
+                    "n_test_graphs",
+                    "auc_pr_mean",
+                    "auc_pr_std",
+                    "auc_roc_mean",
+                    "brier_score_mean",
+                ]
             ].to_string(index=False)
         )
 

@@ -94,31 +94,39 @@ def test_player_ranking_stability_and_spatial_audit():
     rng = np.random.default_rng(7)
     n = 60
     true_skill = np.linspace(0.0, 1.0, n)
-    df = pd.DataFrame({
-        "player_id": np.arange(100, 100 + n),
-        "seed_1": true_skill + rng.normal(0, 0.02, n),
-        "seed_2": true_skill + rng.normal(0, 0.02, n),
-        "seed_3": true_skill + rng.normal(0, 0.02, n),
-    })
+    df = pd.DataFrame(
+        {
+            "player_id": np.arange(100, 100 + n),
+            "seed_1": true_skill + rng.normal(0, 0.02, n),
+            "seed_2": true_skill + rng.normal(0, 0.02, n),
+            "seed_3": true_skill + rng.normal(0, 0.02, n),
+        }
+    )
     res = compute_player_ranking_stability(df, ["seed_1", "seed_2", "seed_3"])
     assert res["summary"]["n_players"] == 60
     assert res["summary"]["n_pairs"] == 3
     assert res["summary"]["spearman_rho_mean"] > 0.95
     assert res["summary"]["icc_2_1"] > 0.95
 
-    sim = compute_mask_pair_similarity(np.array([0.1, 0.9, 0.4, 0.2]), np.array([0.1, 0.9, 0.4, 0.2]))
+    sim = compute_mask_pair_similarity(
+        np.array([0.1, 0.9, 0.4, 0.2]), np.array([0.1, 0.9, 0.4, 0.2])
+    )
     assert sim["cosine"] == pytest.approx(1.0)
     assert sim["jaccard"] == pytest.approx(1.0)
     assert sim["spearman"] == pytest.approx(1.0)
 
     spatial_x = np.linspace(30.0, 90.0, n)
     indep_skill = rng.normal(0.0, 1.0, n)
-    spatial_df = pd.DataFrame({
-        "player_mean_x": spatial_x,
-        "xai_score": 0.02 * spatial_x + 0.3 * indep_skill,
-        "key_passes_per_90": 2.0 * indep_skill,
-    })
-    audit = compute_spatial_bias_audit(spatial_df, xai_col="xai_score", targets=("key_passes_per_90",))
+    spatial_df = pd.DataFrame(
+        {
+            "player_mean_x": spatial_x,
+            "xai_score": 0.02 * spatial_x + 0.3 * indep_skill,
+            "key_passes_per_90": 2.0 * indep_skill,
+        }
+    )
+    audit = compute_spatial_bias_audit(
+        spatial_df, xai_col="xai_score", targets=("key_passes_per_90",)
+    )
     assert audit["r2_explained_by_spatial"] > 0.20
     assert audit["residual_spearman_key_passes_per_90"] > 0.90
 
@@ -135,7 +143,9 @@ def test_multi_perturbation_reliability_suite(mpnn_and_graph):
 
     g_coord, keep_none = perturb_graph_variant(graph, "pass_coord_perturbation", rng)
     assert keep_none is None
-    assert torch.all(g_coord.edge_attr[:, 0:4] >= 0.0) and torch.all(g_coord.edge_attr[:, 0:4] <= 1.0)
+    assert torch.all(g_coord.edge_attr[:, 0:4] >= 0.0) and torch.all(
+        g_coord.edge_attr[:, 0:4] <= 1.0
+    )
     # sin^2 + cos^2 == 1 preserved after recalculation
     unit_circle = g_coord.edge_attr[:, 5] ** 2 + g_coord.edge_attr[:, 6] ** 2
     assert torch.allclose(unit_circle, torch.ones_like(unit_circle), atol=1e-5)
@@ -163,9 +173,15 @@ def test_multi_perturbation_reliability_suite(mpnn_and_graph):
         seed=42,
     )
     assert len(df) == len(expls) * len(PERTURBATION_MODES) * 2
-    assert {"cosine_sim", "jaccard_topk", "spearman_rho", "abs_pred_prob_shift", "pert_zero_mask"}.issubset(
-        df.columns
-    )
+    assert {
+        "cosine_sim",
+        "jaccard_topk",
+        "spearman_rho",
+        "abs_pred_prob_shift",
+        "pert_zero_mask",
+    }.issubset(df.columns)
     # Last-edge is invariant to edge-attribute perturbations (jaccard == 1.0)
-    le_coord = df[(df["explainer"] == "last_edge") & (df["perturbation_mode"] == "pass_coord_perturbation")]
+    le_coord = df[
+        (df["explainer"] == "last_edge") & (df["perturbation_mode"] == "pass_coord_perturbation")
+    ]
     assert (le_coord["jaccard_topk"] == 1.0).all()

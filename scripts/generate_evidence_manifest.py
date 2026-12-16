@@ -191,9 +191,21 @@ def main():
         ("results/cross_league/official_5seed/script14/xai_transfer_adebayo.csv", "table", 10),
         ("results/cross_league/official_5seed/script14/xai_transfer_reliability.csv", "table", 10),
         ("results/cross_league/official_5seed/script14/hybrid_centrality_metrics.csv", "table", 10),
-        ("results/cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv", "table", 10),
-        ("results/cross_league/official_5seed/script14/hybrid_centrality_by_explainer.csv", "table", 10),
-        ("results/cross_league/official_5seed/script14/hybrid_centrality_baselines_comparison.csv", "table", 10),
+        (
+            "results/cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv",
+            "table",
+            10,
+        ),
+        (
+            "results/cross_league/official_5seed/script14/hybrid_centrality_by_explainer.csv",
+            "table",
+            10,
+        ),
+        (
+            "results/cross_league/official_5seed/script14/hybrid_centrality_baselines_comparison.csv",
+            "table",
+            10,
+        ),
         ("results/cross_league/official_5seed/script14/cross_league_manifest.json", "manifest", 10),
         ("paper/main.tex", "manuscript", 10),
     ]

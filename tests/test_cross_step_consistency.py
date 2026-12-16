@@ -56,7 +56,9 @@ def test_all_20_gnn_checkpoints_and_baselines_present_and_synced() -> None:
         assert _sha256(p_ckpt) == _sha256(e_ckpt)
 
         # Kiểm tra 5 bundle models.joblib của tabular baselines
-        base_bundle = REPO_ROOT / "experiments" / "official" / "baselines" / str(seed) / "models.joblib"
+        base_bundle = (
+            REPO_ROOT / "experiments" / "official" / "baselines" / str(seed) / "models.joblib"
+        )
         assert base_bundle.is_file(), f"Thiếu {base_bundle}"
 
 
@@ -135,7 +137,9 @@ def test_epl_xai_uniform_1222_sample_and_checkpoint_provenance() -> None:
 
 def test_laliga_uniform_1200_and_20_checkpoint_provenance() -> None:
     """Bước 10 La Liga: 20/20 source verification PASS và đủ 1.200 đồ thị × 5 seed khớp SHA."""
-    sv = pd.read_csv(REPO_ROOT / "results" / "cross_league" / "official_5seed" / "source_verification.csv")
+    sv = pd.read_csv(
+        REPO_ROOT / "results" / "cross_league" / "official_5seed" / "source_verification.csv"
+    )
     assert len(sv) == 20
     assert (sv["status"] == "PASS").all()
 

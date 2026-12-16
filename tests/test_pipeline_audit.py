@@ -94,7 +94,9 @@ def test_evidence_manifest_validity_steps_0_to_10() -> None:
     for item in artifacts:
         if item.get("verification_status") == "VERIFIED":
             assert item.get("sha256"), f"Thiếu SHA-256 cho artifact VERIFIED: {item.get('path')}"
-            assert (PROJECT_ROOT / item["path"]).exists(), f"Thiếu file VERIFIED: {item.get('path')}"
+            assert (
+                PROJECT_ROOT / item["path"]
+            ).exists(), f"Thiếu file VERIFIED: {item.get('path')}"
 
 
 def test_step9_hybrid_centrality_synchronized_and_clean() -> None:
@@ -137,7 +139,9 @@ def test_step9_hybrid_centrality_synchronized_and_clean() -> None:
         "scripts/audit_steps_0_6.py",
         "results/reproducibility/step_0_6_evidence_manifest.json",
     ):
-        assert not (PROJECT_ROOT / legacy_rel).exists(), f"Còn tồn tại artifact lỗi thời: {legacy_rel}"
+        assert not (
+            PROJECT_ROOT / legacy_rel
+        ).exists(), f"Còn tồn tại artifact lỗi thời: {legacy_rel}"
 
 
 def test_step10_cross_league_rq3_all_explainers_synced() -> None:
