@@ -70,19 +70,38 @@ data/external/**
 !data/splits/**/*.csv
 !data/splits/*.csv
 !outputs/**/*.csv
+!models/**/*.csv
+!models/**/*.parquet
+!models/**/*.pt
+!models/**/*.pth
+!models/**/*.ckpt
+!models/**/*.pkl
+!models/**/*.joblib
+!experiments/official/**/*.csv
+!experiments/official/**/*.parquet
+!experiments/official/**/*.pt
+!experiments/official/**/*.pth
+!experiments/official/**/*.ckpt
+!experiments/official/**/*.pkl
+!experiments/official/**/*.joblib
 
 # ============================================================
 # ĐẦU RA THỰC NGHIỆM
 # ============================================================
-# experiments/ : output thô của từng lần chạy (log, checkpoint tạm)
-experiments/**
+# experiments/ : giữ toàn bộ đầu ra/checkpoint chính thức (official/), chỉ ignore bản debug/pilot
+experiments/*
 !experiments/.gitkeep
 !experiments/README.md
+!experiments/official/
 
-# models/ : model đã huấn luyện (nặng) — chỉ giữ cấu trúc + mô tả
-models/**
+# models/ : lưu trữ đầy đủ checkpoint chính thức & crossfit để tái lập 100% trên máy khác
+models/*
 !models/.gitkeep
 !models/README.md
+!models/official/
+!models/paper_mpnn_5seed/
+!models/crossfit_set_a/
+!models/crossfit/
 
 # --- Experiment tracking ---
 mlruns/

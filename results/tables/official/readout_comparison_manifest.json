@@ -1,17 +1,17 @@
 {
   "step": "Phase 1: GNN Readout Comparison",
-  "decision_D4": "Giữ nguyên mpnn (mean pooling) làm backbone chính thức (margin cao nhất: +0.0074 < 0.01)",
+  "decision_D4": "Giữ nguyên mpnn (mean pooling) làm backbone chính thức (margin cao nhất: +0.0093 < 0.01)",
   "selected_backbone": "mpnn",
-  "mean_pooling_val_auc_pr": 0.5847,
+  "mean_pooling_val_auc_pr": 0.5828,
   "best_variant": "mpnn_lastedge",
   "best_variant_val_auc_pr": 0.5921,
-  "margin": 0.0074,
+  "margin": 0.0093,
   "robustness": {
     "mpnn": {
-      "auc_pr_edges_2_3": 0.568872050024359,
-      "auc_pr_edges_4_5": 0.6037180410909735,
-      "auc_pr_edges_6_plus": 0.5693205263471431,
-      "auc_pr_open_play": 0.5843260836798477
+      "auc_pr_edges_2_3": 0.564052317435773,
+      "auc_pr_edges_4_5": 0.6286507890015046,
+      "auc_pr_edges_6_plus": 0.5828817902109052,
+      "auc_pr_open_play": 0.580537817387716
     },
     "mpnn_max": {
       "auc_pr_edges_2_3": 0.5916284169155275,
@@ -33,8 +33,8 @@
     }
   },
   "git": {
-    "branch": "feature/08-xai-completion",
-    "commit_sha": "d0b92db86fdc1fa08303a618fa2abb67ac3227d6",
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
     "clean_working_tree": false,
     "is_git_repo": true
   }

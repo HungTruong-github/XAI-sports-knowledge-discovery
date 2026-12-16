@@ -117,15 +117,15 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 
 ### 5.3. Cấu hình huấn luyện & lựa chọn checkpoint (`configs/train.yaml`)
 - **5 seed cố định trên cùng chia tập `266/57/57`:** `[42, 123, 456, 789, 1024]`.
-- **Hàm mất mát & tối ưu:** `BCEWithLogitsLoss(pos_weight = n_neg / n_pos ≈ 6.31)` tính duy nhất trên tập Train, `AdamW(lr=0.001, weight_decay=0.0001)`, batch `64`, tối đa `200` epoch (thực nghiệm ablation `06e_graph_ablation.py` chạy tối đa `50` epoch cho kết quả tương đương `0.5991` vs `0.5996`), `ReduceLROnPlateau(patience=10, factor=0.5)` và `EarlyStopping(patience=20)` theo `val_auc_pr`.
+- **Hàm mất mát & tối ưu:** `BCEWithLogitsLoss(pos_weight = n_neg / n_pos ≈ 6.31)` tính duy nhất trên tập Train, `AdamW(lr=0.001, weight_decay=0.0001)`, batch `64`, tối đa `200` epoch (thực nghiệm ablation `06e_graph_ablation.py` chạy tối đa `50` epoch cho kết quả `0.5991 ± 0.0069` vs `0.5945 ± 0.0139`), `ReduceLROnPlateau(patience=10, factor=0.5)` và `EarlyStopping(patience=20)` theo `val_auc_pr`.
 
 ---
 
 ## 6. Đánh giá mô hình dự đoán & Calibration hậu kiểm (Evaluation — `scripts/07_evaluate.py`, `06f_training_audit_and_calibration.py`)
 
 - **Bộ độ đo:** **AUC-PR** (chỉ số chính dưới mất cân bằng lớp 13,66%), **AUC-ROC**, **Precision / Recall / F1** (ngưỡng tối ưu F1 chọn duy nhất trên Validation), **Brier Score**, **ECE / MCE**, và phân rã Murphy (`Brier = REL - RES + UNC`).
-- **Kiểm định thống kê có cụm trận:** Paired cluster bootstrap theo `match_id` ($10.000$ vòng lấy mẫu lại 57 trận Test, trung bình hóa qua 5 seed trong mỗi mẫu) kèm hiệu chỉnh đa kiểm định **Holm–Bonferroni** (`results/tables/official/significance_tests.csv`). MPNN (`0.5996`) dẫn đầu nhóm GNN có ý nghĩa ($p_{\text{Holm}} < 0.01$ so với GraphSAGE `0.5159`, GATv2 `0.4620`, GCN `0.4526`), trong khi chênh lệch với Random Forest (`0.6198`) và ANN (`0.6117`) không có ý nghĩa thống kê ($p_{\text{Holm}} = 0.273$).
-- **Calibration hậu kiểm (fit trên Validation → đánh giá trên Test):** `weighted_bce` làm sai lệch độ tin cậy thô (Brier `0.1302–0.1688` ở GNN; PyTorch MLP tăng từ `0.0783` lên `0.1385`, ECE `0.0113 → 0.1966`), và **Temperature Scaling** không khắc phục được phần lệch intercept $\approx \log(\text{pos\_weight})$. **Platt Scaling** fit trên logits Validation đưa toàn bộ xác suất về thang hiệu chuẩn thực (PyTorch weighted MLP: Brier `0.1385 → 0.0780`, ECE `0.0092`; 5-seed `mpnn_{max,attn,lastedge}`: Brier `0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`) mà giữ nguyên 100% AUC-PR (`results/tables/official/calibration_comparison.csv`).
+- **Kiểm định thống kê có cụm trận:** Paired cluster bootstrap theo `match_id` ($10.000$ vòng lấy mẫu lại 57 trận Test, trung bình hóa qua 5 seed trong mỗi mẫu) kèm hiệu chỉnh đa kiểm định **Holm–Bonferroni** (`results/tables/official/significance_tests.csv`). MPNN (`0.5945 ± 0.0139`) dẫn đầu nhóm GNN có ý nghĩa ($p_{\text{Holm}} = 0.0042$ so với GraphSAGE `0.5159`, GATv2 `0.4600`, GCN `0.4526`), trong khi chênh lệch với Random Forest (`0.6198`) và ANN (`0.6117`) sau hiệu chỉnh Holm chưa đạt mức $\alpha = 0.05$ ($p_{\text{Holm}} = 0.0588$ và $0.0528$).
+- **Calibration hậu kiểm (fit trên Validation → đánh giá trên Test):** `weighted_bce` làm sai lệch độ tin cậy thô (Brier `0.1264–0.1688` ở GNN; PyTorch MLP tăng từ `0.0783` lên `0.1385`, ECE `0.0113 → 0.1966`), và **Temperature Scaling** không khắc phục được phần lệch intercept $\approx \log(\text{pos\_weight})$. **Platt Scaling** fit trên logits Validation đưa toàn bộ xác suất về thang hiệu chuẩn thực (PyTorch weighted MLP: Brier `0.1385 → 0.0780`, ECE `0.0092`; 4 GNN chính thức: Brier `0.1264–0.1688 → 0.0814–0.0950`, ECE `0.0108–0.0193`; 3 biến thể `mpnn_{max,attn,lastedge}`: Brier `0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`) mà giữ nguyên 100% AUC-PR (`results/tables/official/calibration_comparison.csv`).
 - Chọn mô hình tốt nhất trên Validation (`MPNN`) để chuyển sang Bước 7 (Readout & XAI) mà không dùng tập Test trong quá trình chọn kiến trúc.
 
 ---
@@ -133,7 +133,7 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 ## 7. Áp dụng XAI (Bài toán 2 – Explainability, `scripts/08_explain.py`, `17_xai_reliability_and_benchmark.py`)
 
 ### 7.1. Chọn mô hình XAI & Phân tầng Validation / Test
-- Chọn **MPNN** làm kiến trúc GNN giải thích dựa hoàn toàn trên kết quả **Validation** (`auc_pr = 0,5847 ± 0,0015`, `auc_roc = 0,8799 ± 0,0042`, `brier = 0,1236 ± 0,0105`, dẫn đầu nhóm GNN; trong 5 checkpoint `models/paper_mpnn_5seed/{42,123,456,789,1024}/best_model.pt`, `seed = 456` đạt `val_auc_pr = 0,5866` làm checkpoint tham chiếu `official_test`). Không dùng kết quả Test để chọn mô hình.
+- Chọn **MPNN** làm kiến trúc GNN giải thích dựa hoàn toàn trên kết quả **Validation** (`auc_pr = 0,5828 ± 0,0031`, `auc_roc = 0,8767 ± 0,0056`, `brier = 0,1199 ± 0,0069`, dẫn đầu nhóm GNN; trong 5 checkpoint `models/paper_mpnn_5seed/{42,123,456,789,1024}/best_model.pt` đã đồng bộ sang `experiments/official/mpnn/`, `seed = 456` đạt `val_auc_pr = 0,5866` làm checkpoint tham chiếu `official_test`). Không dùng kết quả Test để chọn mô hình.
 - **Validation Dev (`--modules V`):** Kiểm định và khóa cấu hình explainer trên 200 đồ thị Validation (`PGExplainer` fit thuần trên 500 đồ thị Train phân tầng) trước khi đánh giá Test.
 - **Official Test (`--modules M5`):** Giải thích đồng bộ 1.222 đồ thị Test EPL (611 dương, 611 âm, $E \ge 4$, phủ trọn 57 trận Test) trên **toàn bộ 5 checkpoint MPNN chính thức**.
 
@@ -146,7 +146,7 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
   4. **Progressive-Pass**: heuristic bóng đá dựa trên độ tiến bóng dọc sân (`end_x - start_x`).
   5. **Last-Edge**: heuristic gán trọng số 1,0 cho đường chuyền cuối cùng.
   6. **Random Baseline**: mặt nạ ngẫu nhiên phân bố đều (trung bình 5 lần chạy) làm mốc chuẩn cho Gate D17.
-- Baseline phi đồ thị bổ trợ: **SHAP TreeExplainer** trên Random Forest (`shap_feature_importance.csv`).
+- Baseline phi đồ thị bổ trợ: **SHAP TreeExplainer** từ `models.joblib` Random Forest (`seed = 456`) đánh giá trên đúng 1.222 đồ thị Test (`shap_feature_importance.csv`).
 
 ### 7.3. Đầu ra & Trực quan hóa
 - Mỗi possession xuất subgraph top-$k$ (`k = max(1, round(0,3 * E))`), đường cong `sparsity_fidelity_curves.csv`, bảng gán điểm cầu thủ, và `xai_run_manifest.json` khóa SHA-256 checkpoint & commit Git.
@@ -157,10 +157,10 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
 
 - **Faithfulness & Cổng Gate D17:** Đo `Fidelity+`, `Fidelity−`, `ΔFidelity`, `Sparsity`, `Deletion AUC`, `Insertion AUC`; kiểm định vượt chuẩn **Gate D17** bằng Paired Clustered Bootstrap 1.000 lần theo `match_id` đối chứng với `Random`.
 - **Kiểm soát suy biến mask:** Theo dõi tường minh `zero_mask_fraction` ($\max w_e \le 10^{-8}$) và `mean_max_mask` để phát hiện hiện tượng bão hòa mặt nạ của `PGExplainer`.
-- **Adebayo Parameter Randomization:** So sánh mask và `ΔFidelity` giữa mô hình đã huấn luyện và mô hình khởi tạo ngẫu nhiên trọng số (200 đồ thị × 5 checkpoints).
-- **Stability & Cross-seed Consistency:** Độ ổn định qua seed explainer (`tier1_determinism`), seed huấn luyện PG (`tier2`), và độ đồng nhất mask qua 5 MPNN checkpoints trên 1.222 đồ thị Test.
-- **Multi-Perturbation Robustness (`--modules P`):** Đánh giá 5 chế độ nhiễu (`node_gaussian_noise`, `pass_coord_perturbation`, `edge_attr_gaussian_noise`, `edge_removal`, `structure_rewiring`) trên 100 đồ thị × 3 lần lặp (checkpoint `seed = 456`) và 50 đồ thị × 2 lần lặp qua cả 5 MPNN checkpoints.
-- **Chuyển giao XAI ngoài giải (La Liga RQ2, `scripts/14_evaluate_cross_league_laliga.py --rq2-only`):** Chạy đủ 6 explainers (`PGExplainer` fit thuần trên 500 đồ thị Train EPL, zero leakage) + Adebayo + Robustness 5 nhiễu qua 5 MPNN checkpoints trên La Liga 2015/16.
+- **Adebayo Parameter Randomization:** So sánh mask và `ΔFidelity` giữa mô hình đã huấn luyện và mô hình khởi tạo ngẫu nhiên trọng số đồng bộ trên **toàn bộ 1.222 đồ thị × 5 checkpoints**.
+- **Stability & Cross-seed Consistency:** Độ ổn định qua seed explainer (`tier1_determinism`), seed huấn luyện PG (`tier2`), Benchmark chi phí CPU, và độ đồng nhất mask qua 5 MPNN checkpoints đồng bộ trên **đủ 1.222 đồ thị Test**.
+- **Multi-Perturbation Robustness (`--modules P`):** Đánh giá 5 chế độ nhiễu (`node_gaussian_noise`, `pass_coord_perturbation`, `edge_attr_gaussian_noise`, `edge_removal`, `structure_rewiring`) đồng bộ trên **đủ 1.222 đồ thị** (3 lần lặp ở checkpoint `seed = 456` và 2 lần lặp qua cả 5 MPNN checkpoints).
+- **Chuyển giao XAI ngoài giải (La Liga RQ2, `scripts/14_evaluate_cross_league_laliga.py`):** Chạy đủ 6 explainers (`PGExplainer` fit thuần trên 500 đồ thị Train EPL, zero leakage) + Adebayo + Robustness 5 nhiễu qua **5 MPNN checkpoints trên đồng bộ 1.200 đồ thị La Liga 2015/16**.
 
 ---
 

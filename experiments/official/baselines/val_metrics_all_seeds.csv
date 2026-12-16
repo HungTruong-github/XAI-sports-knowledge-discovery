@@ -1,0 +1,16 @@
+model,tier,type,split,seed,accuracy,precision,recall,f1,auc_roc,auc_pr,brier_score,threshold
+logistic_regression,Tier 3(a) — Non-graph Baseline,Tabular,validation,42,0.7978,0.3556,0.6229,0.4527,0.8253,0.3517,0.1803,0.6591
+random_forest,Tier 3(a) — Non-graph Baseline,Tabular,validation,42,0.8704,0.5124,0.7067,0.5941,0.889,0.6093,0.0846,0.4136
+ann,Tier 3(a) — Non-graph Baseline,Tabular,validation,42,0.8766,0.5311,0.6869,0.599,0.8951,0.6203,0.0751,0.2773
+logistic_regression,Tier 3(a) — Non-graph Baseline,Tabular,validation,123,0.7978,0.3556,0.6229,0.4527,0.8253,0.3517,0.1803,0.6591
+random_forest,Tier 3(a) — Non-graph Baseline,Tabular,validation,123,0.8686,0.5075,0.7078,0.5912,0.8884,0.6104,0.0846,0.4045
+ann,Tier 3(a) — Non-graph Baseline,Tabular,validation,123,0.8878,0.5772,0.6141,0.5951,0.8912,0.6101,0.0755,0.3227
+logistic_regression,Tier 3(a) — Non-graph Baseline,Tabular,validation,456,0.7978,0.3556,0.6229,0.4527,0.8253,0.3517,0.1803,0.6591
+random_forest,Tier 3(a) — Non-graph Baseline,Tabular,validation,456,0.8781,0.5374,0.6571,0.5913,0.8882,0.6074,0.0846,0.4591
+ann,Tier 3(a) — Non-graph Baseline,Tabular,validation,456,0.8779,0.536,0.6736,0.597,0.8926,0.6052,0.0755,0.2864
+logistic_regression,Tier 3(a) — Non-graph Baseline,Tabular,validation,789,0.7978,0.3556,0.6229,0.4527,0.8253,0.3517,0.1803,0.6591
+random_forest,Tier 3(a) — Non-graph Baseline,Tabular,validation,789,0.8702,0.5121,0.7023,0.5923,0.8885,0.6068,0.0847,0.4136
+ann,Tier 3(a) — Non-graph Baseline,Tabular,validation,789,0.8863,0.5694,0.6284,0.5975,0.8929,0.6066,0.0754,0.3227
+logistic_regression,Tier 3(a) — Non-graph Baseline,Tabular,validation,1024,0.7978,0.3556,0.6229,0.4527,0.8253,0.3517,0.1803,0.6591
+random_forest,Tier 3(a) — Non-graph Baseline,Tabular,validation,1024,0.8757,0.5288,0.6792,0.5946,0.8885,0.6058,0.0847,0.4409
+ann,Tier 3(a) — Non-graph Baseline,Tabular,validation,1024,0.8689,0.5085,0.6891,0.5852,0.8874,0.6015,0.0774,0.2864

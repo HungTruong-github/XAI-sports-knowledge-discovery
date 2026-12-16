@@ -65,7 +65,14 @@ def plot_readout_comparison() -> None:
     ax.set_xticklabels(labels)
     ax.set_ylim(0.50, 0.65)
     ax.grid(axis="y", linestyle="--", alpha=0.5)
-    ax.axhline(0.5847, color="#2b5c8f", linestyle=":", label="Mean Pooling Baseline (0.5847)")
+    mpnn_rows = df[df["model"] == "mpnn"]
+    baseline_val = float(mpnn_rows["val_auc_pr"].iloc[0]) if not mpnn_rows.empty else float(df["val_auc_pr"].iloc[0])
+    ax.axhline(
+        baseline_val,
+        color="#2b5c8f",
+        linestyle=":",
+        label=f"Mean Pooling Baseline ({baseline_val:.4f})",
+    )
     ax.legend(frameon=True, loc="upper right")
 
     plt.tight_layout()

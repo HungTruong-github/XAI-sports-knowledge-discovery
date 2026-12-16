@@ -16,8 +16,8 @@ Dự án đã xây dựng hoàn chỉnh pipeline 12 bước (kèm 20 checkpoints
    - Mỗi đồ thị gồm **8 node features** và **12 edge features** (`data/processed/official/feature_names.json`).
    - StatsBomb Open Data La Liga 2015/16 (`competition_id: 11`, `season_id: 27`, 380 trận): **46.480 đồ thị** (`configs/data_cross_league_laliga.yaml`).
 2. **Hiệu năng 4 GNN $\times$ 5 seeds & Kiểm định cặp (`results/tables/official/model_comparison.csv`, `significance_tests.csv`):**
-   - Test AUC-PR (6.646 đồ thị / 57 trận test): Random Forest (`0.6198`), ANN (`0.6117`), **MPNN (`0.5996 ± 0.0042`)**, GraphSAGE (`0.5159`), GATv2 (`0.4620`), GCN (`0.4526`), Logistic Regression (`0.3378`).
-   - Kiểm định Holm-Bonferroni (`significance_tests.csv`): Chênh lệch AUC-PR giữa MPNN với RF (`-0.0203`, CI `[-0.0418, +0.0016]`, $p_{\text{Holm}} = 0.2728$) và ANN (`-0.0121`, CI `[-0.0264, +0.0018]`, $p_{\text{Holm}} = 0.2728$) không đạt ngưỡng khác biệt thống kê truyền thống.
+   - Test AUC-PR (6.646 đồ thị / 57 trận test): Random Forest (`0.6198`), ANN (`0.6117`), **MPNN (`0.5945 ± 0.0139`)**, GraphSAGE (`0.5159`), GATv2 (`0.4600`), GCN (`0.4526`), Logistic Regression (`0.3378`).
+   - Kiểm định Holm-Bonferroni (`significance_tests.csv`): Chênh lệch AUC-PR giữa MPNN với RF (`-0.0254`, CI `[-0.0468, -0.0039]`, $p_{\text{Holm}} = 0.0588$) và ANN (`-0.0172`, CI `[-0.0317, -0.0035]`, $p_{\text{Holm}} = 0.0528$) không đạt ngưỡng ý nghĩa $\alpha = 0.05$ sau hiệu chỉnh đa kiểm định.
 3. **Thí nghiệm Fairness & Feature Ablation cho Tabular Baselines (`scripts/06c_baseline_feature_ablation.py`):**
    - Kết quả tại `results/tables/official/baseline_feature_ablation.csv`, `rf_permutation_importance.csv`, `final_x_by_label.csv` đã giải trình nguyên nhân RF/ANN đạt điểm cao: gần như toàn bộ lợi thế đến từ cặp tọa độ kết thúc `final_x, final_y` (tỷ lệ rơi vào vòng cấm ở nhãn 1 là **44,62%** so với **4,63%** ở nhãn 0).
    - Khi chỉ giữ `final_x, final_y` (2 đặc trưng), ANN đạt `0.6228` AUC-PR. Khi bỏ `final_x, final_y` (`B_no_final_xy`), AUC-PR của RF tụt từ `0.6198` xuống **`0.2678`** và ANN xuống **`0.2713`**, thấp hơn mọi GNN.

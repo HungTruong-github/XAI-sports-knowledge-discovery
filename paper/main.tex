@@ -52,14 +52,15 @@ season (46{,}480 graphs). Four questions are asked in sequence: whether a graph 
 predicts shot-ending possessions better than tabular models; whether explanations of the best GNN
 are faithful, stable and affordable; whether explanation-derived player scores add information to
 passing-network centrality; and whether the findings transfer across leagues.
-An edge-conditioned message-passing network (test AUC-PR 0.600) is not distinguishable from a
-random forest (0.620) or a multilayer perceptron (0.612) trained on ten path statistics; the
+An edge-conditioned message-passing network (test AUC-PR 0.595) is not distinguishable from a
+random forest (0.620) or a multilayer perceptron (0.612) trained on ten path statistics after
+multiplicity adjustment; the
 tabular models owe almost all of their skill to the end location of the possession.
 Four of five explanation methods pass a paired, match-clustered fidelity test across all five
 MPNN checkpoints (Progressive-pass fails, $-0.020$), including a heuristic that never queries
 the model. Passing that test is not sufficient for downstream use: GNNExplainer masks agree less
-across two random seeds on the same model (top-$k$ Jaccard 0.31) than across a trained and a
-randomly re-initialised model with the same seed (0.68; cosine 0.83), and a PGExplainer that
+across two random seeds on the same model (top-$k$ Jaccard 0.34) than across a trained and a
+randomly re-initialised model with the same seed (0.66; cosine 0.83), and a PGExplainer that
 passes the test across all five seeds still saturates 60\% of its masks to zero and carries no
 player-level signal. A leakage audit of our own pipeline overturned an earlier positive result: once
 models, explainers and tuned constants were confined to a match-disjoint half of the season,
@@ -409,7 +410,7 @@ otherwise they are left as they are.
 
 For a graph $G$ with edge set $E$ and predicted shot probability $p(G)$, let $S$ be the
 $k = \max(1, \operatorname{round}(0.3\,|E|))$ highest-weighted edges. Backbone choice (the MPNN
-leads all GNNs on validation AUC-PR at $0.585 \pm 0.001$; reference seed 456 attains $0.587$)
+leads all GNNs on validation AUC-PR at $0.583 \pm 0.003$; reference seed 456 attains $0.587$)
 and PGExplainer hyperparameter sensitivity ($30$ epochs at $\mathrm{lr}=0.003$ vs.\ $50$ epochs
 at $\mathrm{lr}=0.001$) were checked on 200 stratified validation graphs before locking
 \texttt{configs/xai.yaml}. On the test split, we evaluate all six methods across all five MPNN
@@ -432,9 +433,9 @@ weights, not on their magnitudes, and it is evaluated on a class-balanced sample
 \subsection{Sources of explanation variability}
 \label{sec:tiers}
 
-We separate four reasons why two explanations of the same possession can differ, using 100
-stratified test graphs and three similarity measures between masks (cosine similarity, Jaccard
-overlap of the top-$k$ edges, Spearman correlation):
+We separate four reasons why two explanations of the same possession can differ, using all
+1{,}222 stratified test graphs and three similarity measures between masks (cosine similarity,
+Jaccard overlap of the top-$k$ edges, Spearman correlation):
 \begin{enumerate}
   \item \emph{Repetition}: same model, same explainer, same seed.
   \item \emph{Explainer seed}: same model; GNNExplainer re-run with a different seed, or
@@ -442,7 +443,7 @@ overlap of the top-$k$ edges, Spearman correlation):
   \item \emph{Model seed}: the five official MPNN checkpoints on all 1{,}222 test graphs, explainer
   seed fixed.
   \item \emph{Model parameters}: each of the five trained MPNN checkpoints against a randomly
-  re-initialised copy, explainer seed fixed, on 200 test graphs. This is the
+  re-initialised copy, explainer seed fixed, on all 1{,}222 test graphs. This is the
   parameter-randomisation test of \citet{adebayo2018sanity}: an explanation that barely changes
   when the model is destroyed cannot be an explanation of the model.
 \end{enumerate}
@@ -450,11 +451,11 @@ Robustness is measured across five input and structural perturbations: node Gaus
 ($\sigma = 0.01$), pass-coordinate noise ($\sigma = 0.02$, with derived pass lengths and angles
 recomputed), continuous edge-feature noise ($\sigma = 0.02$), single-edge removal (comparing
 masks over the surviving $E - 1$ edges) and random edge rewiring that preserves node features and
-the multiset of edge attributes, evaluated on 100 test graphs (three repeats, seed 456) and 50 test
-graphs across all five checkpoints (two repeats). Input-noise stability in Table~\ref{tab:gate}
-uses $\sigma = 0.01$ on 100 test graphs (three repeats). Run time is measured on 500 stratified
-test graphs on a single CPU thread and extrapolated to the 11{,}400 graphs explained per season in
-the player-level analysis.
+the multiset of edge attributes, evaluated on all 1{,}222 test graphs (three repeats on reference
+seed 456 and two repeats across each of the five checkpoints). Input-noise stability in
+Table~\ref{tab:gate} uses $\sigma = 0.01$ on 100 test graphs (three repeats). Run time is measured
+on all 1{,}222 stratified test graphs on a single CPU thread and extrapolated to the 11{,}400 graphs
+explained per season in the player-level analysis.
 
 \subsection{From edge weights to player scores}
 \label{sec:player}
@@ -565,29 +566,32 @@ location features are removed; the horizontal line is the MPNN.}
 \end{figure}
 
 Table~\ref{tab:models} and Figure~\ref{fig:rq1}a show three tiers. The random forest (AUC-PR
-0.620), the multilayer perceptron (0.612) and the MPNN (0.600) form the top tier. The paired
-differences between the MPNN and the two tabular models are small and their intervals include
-zero (random forest: $-0.020$, $[-0.042, 0.002]$; multilayer perceptron: $-0.012$,
-$[-0.026, 0.002]$; Holm-adjusted $p = 0.273$ for both). The data therefore give no evidence that
-the graph model ranks possessions better, and the point estimates favour the tabular models.
-On the secondary measures the tabular models are ahead: the AUC-ROC differences have intervals
-that exclude zero before multiplicity adjustment (adjusted $p = 0.050$), and the Brier scores
-of the random forest (0.087) and the perceptron (0.079) are clearly lower than that of the MPNN
-(0.130). Auditing the perceptron training protocol explains both rankings and calibration:
-re-training the $[64, 32]$ perceptron in PyTorch under the exact graph schedule leaves test AUC-PR
-statistically unchanged ($0.615$ unweighted and $0.616$ with class-weighted BCE versus $0.612$
-for scikit-learn, Holm $p = 1.000$), whereas adding class weighting reproduces the GNN calibration
-shift (Brier increases from $0.078$ to $0.139$ and ECE from $0.011$ to $0.197$; Appendix~\ref{app:calibration}).
-Fitting Platt recalibration strictly on validation log-odds removes this intercept shift on test
-without changing rank metrics (AUC-PR unchanged): class-weighted perceptron Brier falls by $43.7\%$
-($0.139 \rightarrow 0.078$, ECE $0.009$), and five-seed class-weighted MPNN variants fall from
-$0.126$--$0.142$ to $0.080$--$0.082$ (ECE $0.009$--$0.010$; Table~\ref{tab:calibration}, Appendix~\ref{app:calibration}).
+0.620), the multilayer perceptron (0.612) and the MPNN (0.595) form the top tier. The paired
+differences between the MPNN and the two tabular models are small, and although their unadjusted
+bootstrap intervals slightly exclude zero (random forest: $-0.025$, $[-0.047, -0.004]$; multilayer
+perceptron: $-0.017$, $[-0.032, -0.004]$), both Holm-adjusted $p$-values exceed $0.05$ ($p = 0.059$
+and $p = 0.053$). The data therefore do not establish a statistically significant AUC-PR separation
+after multiplicity adjustment, though the point estimates favour the tabular models.
+On the secondary measures the tabular models are ahead: the AUC-ROC differences are statistically
+significant after multiplicity adjustment ($p = 0.008$ vs.\ random forest, $p = 0.007$ vs.\
+perceptron), and the Brier scores of the random forest (0.087) and the perceptron (0.079) are
+clearly lower than that of the MPNN (0.126). Auditing the perceptron training protocol explains both
+rankings and calibration: re-training the $[64, 32]$ perceptron in PyTorch under the exact graph
+schedule leaves test AUC-PR statistically unchanged ($0.615$ unweighted and $0.616$ with
+class-weighted BCE versus $0.612$ for scikit-learn, Holm $p = 1.000$), whereas adding class
+weighting reproduces the GNN calibration shift (Brier increases from $0.078$ to $0.139$ and ECE
+from $0.011$ to $0.197$; Appendix~\ref{app:calibration}). Fitting Platt recalibration strictly on
+validation log-odds removes this intercept shift on test without changing rank metrics (AUC-PR
+unchanged): class-weighted perceptron Brier falls by $43.7\%$ ($0.139 \rightarrow 0.078$, ECE
+$0.009$), and five-seed class-weighted GNNs fall from $0.126$--$0.169$ to $0.080$--$0.095$ (MPNN
+variants $0.126$--$0.142$ to $0.080$--$0.082$, ECE $0.009$--$0.018$; Table~\ref{tab:calibration},
+Appendix~\ref{app:calibration}).
 
 Within the graph family the MPNN is far ahead of GraphSAGE, GATv2 and GCN (differences of
-0.084 to 0.147 in AUC-PR, all adjusted $p < 0.01$). Giving GATv2 access to the same twelve pass
-attributes yields an AUC-PR of 0.396 (Table~\ref{tab:graph_ablation}), 0.204 below the MPNN
-(Holm $p = 0.004$), confirming that the advantage comes from edge-conditioned message passing
-rather than merely exposing edge vectors to graph attention.
+0.079 to 0.142 in AUC-PR, all adjusted $p < 0.01$). Giving GATv2 access to the same twelve pass
+attributes yields an AUC-PR of 0.396 (Table~\ref{tab:graph_ablation}), 0.204 below the matched
+50-epoch MPNN (0.599, Holm $p = 0.004$), confirming that the advantage comes from edge-conditioned
+message passing rather than merely exposing edge vectors to graph attention.
 
 \paragraph{Does graph structure carry signal beyond unordered pass statistics?} Table~\ref{tab:graph_ablation}
 directly isolates the contribution of relational connectivity, edge attributes and message passing
@@ -614,8 +618,8 @@ penalty area, compared with 4.6\% of the others. The prediction task is thus lar
 knowing where the ball is when the passing stops. The graph model has access to the same
 information, since every edge carries its end location, but mean pooling over nodes dilutes it.
 A read-out that concatenates the embedding of the last receiver raised validation AUC-PR by
-0.007, below the 0.01 required by the selection rule, and did not change test AUC-PR
-(Appendix~\ref{app:readout}).
+0.009, below the 0.01 required by the selection rule, and changed test AUC-PR only trivially
+(0.597 vs.\ 0.595; Appendix~\ref{app:readout}).
 
 \begin{table}[t]
 \centering
@@ -691,11 +695,11 @@ outputting near-zero weights rather than genuine input stability.
 
 \begin{table}[t]
 \centering
-\caption{Explanation variability and cost across five MPNN checkpoints. Model-seed columns span all
-1{,}222 test graphs (ten seed pairs); randomised-model checks span 200 test graphs across all five
-checkpoints. Cost is measured on 500 graphs on one CPU thread. $^{\dagger}$On average 60\% of
-PGExplainer masks are saturated, inflating similarities. $^{\ddagger}$Includes 8.4 minutes to train
-the mask generator.}
+\caption{Explanation variability and cost across five MPNN checkpoints. Both model-seed and
+randomised-model checks span all 1{,}222 test graphs across all five checkpoints (ten seed pairs).
+Cost is measured on all 1{,}222 test graphs on one CPU thread. $^{\dagger}$On average 60\% of
+PGExplainer masks are saturated, inflating similarities. $^{\ddagger}$Includes 7.4 minutes
+(442.0\,s) to train the mask generator on 500 training graphs.}
 \label{tab:stability}
 \resizebox{\linewidth}{!}{\input{tables/tab_stability}}
 \end{table}
@@ -704,45 +708,47 @@ the mask generator.}
 \centering
 \caption{Multi-perturbation robustness (cosine similarity / top-$k$ Jaccard overlap between
 original and perturbed masks). Model-dependent methods are averaged across five MPNN checkpoints
-(50 test graphs, two repeats); heuristics are evaluated on the reference checkpoint (100 graphs,
-three repeats). $^{\dagger}$PGExplainer zero-mask fraction rises from 56\% to 73\% under rewiring.}
+(all 1{,}222 test graphs, two repeats); heuristics are evaluated on the reference checkpoint
+(1{,}222 test graphs, three repeats). $^{\dagger}$PGExplainer zero-mask fraction rises from
+60\% to 72\% under rewiring.}
 \label{tab:robustness}
 \resizebox{\linewidth}{!}{\input{tables/tab_robustness}}
 \end{table}
 
 \paragraph{GNNExplainer depends more on its seed than on the model.}
 With a fixed seed GNNExplainer reproduces its masks exactly. With a different seed on the same
-model and the same graphs, the top-$k$ edges overlap by only 0.31 and the rank correlation of the
-masks is 0.14 (Table~\ref{tab:stability}, Figure~\ref{fig:rq2}b). By contrast, with the seed
+model and the same graphs, the top-$k$ edges overlap by only 0.34 and the rank correlation of the
+masks is 0.17 (Table~\ref{tab:stability}, Figure~\ref{fig:rq2}b). By contrast, with the seed
 held fixed, masks computed across the five independently trained MPNNs overlap by 0.65 on all
 1{,}222 test graphs (cosine 0.87), and masks computed against randomly re-initialised parameters
-overlap by 0.68 (cosine 0.83). Replacing the model by noise thus changes the explanation less than
+overlap by 0.66 (cosine 0.83). Replacing the model by noise thus changes the explanation less than
 changing the seed of the explainer. This pattern suggests that, under the settings used here
 (50 optimisation steps, learning rate 0.02), the mask stays close to its random initialisation.
 GNNExplainer still qualifies on fidelity on all five seeds, so its masks contain some
 model-dependent signal, but that signal is small relative to seed noise. Its apparent instability
-to node noise (Jaccard 0.34, Table~\ref{tab:gate}) matches its seed-to-seed variation rather than
-reflecting true sensitivity to features.
+to node noise (Jaccard 0.34, Table~\ref{tab:gate}) reflects seed variation when explainer seed is
+not locked; under fixed-seed perturbation (Table~\ref{tab:robustness}) its node-noise Jaccard is 0.98.
 
 \paragraph{Structural perturbations expose model sensitivity.}
 Under small Gaussian perturbations to node coordinates or edge attributes, all model-dependent
-explainers remain smooth (five-seed cosine $\ge 0.96$, Jaccard $\ge 0.85$;
+explainers remain smooth (five-seed cosine $\ge 0.95$, Jaccard $\ge 0.86$;
 Table~\ref{tab:robustness}). Under structural perturbations, behaviour diverges sharply: removing an
 edge lowers GNNExplainer overlap to $0.81$ / $0.54$ (cosine / Jaccard), whereas rewiring passing
-connectivity lowers Edge-gradient overlap to $0.76$ / $0.54$ while leaving Progressive-pass strictly
-invariant ($1.00$ / $1.00$) despite a $0.140$ mean probability shift.
+connectivity lowers Edge-gradient overlap to $0.73$ / $0.49$ while leaving Progressive-pass strictly
+invariant ($1.00$ / $1.00$) despite a $0.141$ mean probability shift ($0.152$ across all five
+checkpoints).
 
 \paragraph{The gradient baseline behaves as an explanation should.}
 Edge-gradient is deterministic, qualifies on fidelity across all five checkpoints ($+0.211$), has
-zero saturated masks, responds strongly to both model randomisation (Spearman 0.10, Jaccard 0.25,
-and the largest $\dfid$ drop at $0.260$) and graph rewiring ($0.54$ Jaccard), while remaining
-consistent across independently trained models (five-seed Jaccard 0.65). On every graph-level
-criterion we measured it is the most defensible model-dependent explanation.
+zero saturated masks, responds strongly to both model randomisation (Spearman 0.12, Jaccard 0.28,
+and the largest model-dependent $\dfid$ drop at $0.240$) and graph rewiring ($0.49$ Jaccard), while
+remaining consistent across independently trained models (five-seed Jaccard 0.65). On every
+graph-level criterion we measured it is the most defensible model-dependent explanation.
 
-\paragraph{Cost.} GNNExplainer needs 0.76 seconds per graph on one CPU thread, about 70 times
+\paragraph{Cost.} GNNExplainer needs 0.68 seconds per graph on one CPU thread, about 67 times
 more than Edge-gradient; explaining the 11{,}400 graphs of the player-level analysis takes
-about 2.4 hours against 2 minutes (Table~\ref{tab:stability}). PGExplainer amortises its cost
-(12 minutes including training) but, in our runs, at the price of saturated masks.
+about 2.2 hours against 2 minutes (Table~\ref{tab:stability}). PGExplainer amortises its cost
+(10.9 minutes including training) but, in our runs, at the price of saturated masks.
 
 \paragraph{Answer to RQ2.} Four of five methods pass fidelity across all five MPNN seeds, yet
 fidelity relative to a random control separates neither model-dependent from model-free
@@ -897,29 +903,30 @@ Before transfer, each of the twenty checkpoints was identified by checksum and s
 reproduce its stored Premier League test predictions. Applied unchanged to La Liga, with the
 decision thresholds chosen on Premier League validation data, no model shows a change in AUC-PR
 whose interval excludes zero (Table~\ref{tab:transfer}, Figure~\ref{fig:transfer}); for the MPNN
-the difference is $-0.008$, $[-0.043, 0.028]$. AUC-ROC is slightly higher in La Liga for the
+the difference is $-0.004$, $[-0.039, 0.032]$. AUC-ROC is slightly higher in La Liga for the
 three models without edge attributes, and Brier scores are slightly lower for all four. The
 positive rate is lower in La Liga (12.2\% against 13.8\% in the Premier League test set), which
 by itself lowers attainable AUC-PR and Brier score, so the results are, if anything,
-conservative for AUC-PR. Across the twenty La Liga clubs the MPNN's AUC-PR ranges from 0.532
-to 0.642. The ordering of the four models is preserved. An earlier internal run that had
+conservative for AUC-PR. Across the twenty La Liga clubs the MPNN's AUC-PR ranges from 0.526
+to 0.640. The ordering of the four models is preserved. An earlier internal run that had
 suggested a collapse of the models without edge attributes could not be reproduced with the
 verified checkpoints and is not reported.
 
 For RQ2 in La~Liga, all six explanation methods were transferred zero-shot across the five MPNN
 checkpoints without re-training (PGExplainer fitted solely on 500 Premier League training graphs;
-Table~\ref{tab:transfer_xai}). All methods are evaluated on 1{,}200 balanced La~Liga graphs
-($600$ positive, $600$ negative; GNNExplainer runs on all 1{,}200 graphs on the reference checkpoint
-and 300 stratified graphs on the remaining four seeds). Every qualitative finding replicates:
+Table~\ref{tab:transfer_xai}). All six methods, parameter randomisation, and five-perturbation
+robustness are evaluated uniformly across all five checkpoints on all 1{,}200 balanced La~Liga
+graphs ($600$ positive, $600$ negative). Every qualitative finding replicates:
 Last-edge ($+0.254$, $[0.226, 0.282]$), Edge-gradient ($+0.235$, $[0.208, 0.263]$), PGExplainer
-($+0.219$, $[0.192, 0.247]$) and GNNExplainer ($+0.153$, $[0.099, 0.208]$) pass the fidelity
+($+0.219$, $[0.192, 0.247]$) and GNNExplainer ($+0.148$, $[0.119, 0.176]$) pass the fidelity
 gate on 5/5 checkpoints, while Progressive-pass fails ($-0.018$, $[-0.043, 0.008]$). Yet 58\%
-of transferred PGExplainer masks saturate to zero, and GNNExplainer still retains cosine $0.84$
-($0.68$ top-$k$ Jaccard) under parameter randomisation against $0.53$ ($0.28$ Jaccard, Spearman
-$0.08$) for Edge-gradient. Five-perturbation robustness (50 graphs, five seeds) mirrors the
-Premier League pattern: Edge-gradient responds to structural rewiring ($0.72$ / $0.48$) and
-GNNExplainer to edge removal ($0.78$ / $0.56$), while Progressive-pass remains invariant at
-$1.00$ / $1.00$. For RQ3, a hybrid score built from the Last-edge heuristic with $\alpha = 0.70$
+of transferred PGExplainer masks saturate to zero, and GNNExplainer still retains cosine $0.83$
+($0.66$ top-$k$ Jaccard, Spearman $0.73$) under parameter randomisation against cosine $0.54$
+($0.28$ Jaccard, Spearman $0.10$) for Edge-gradient. Five-perturbation robustness (1{,}200 graphs,
+five seeds) mirrors the Premier League pattern: Edge-gradient responds to structural rewiring
+($0.74$ / $0.53$) and GNNExplainer to edge removal ($0.81$ / $0.55$), while Progressive-pass
+remains invariant at $1.00$ / $1.00$. For RQ3, a hybrid score built from the Last-edge heuristic
+with $\alpha = 0.70$
 taken from the Premier League correlates with xT per 90 at 0.560 among 445 La Liga players,
 against 0.506 for betweenness, and the heuristic score alone correlates with key passes per 90
 at 0.612. These player-level figures were computed in-sample within La Liga and with a
@@ -929,8 +936,8 @@ match-disjoint player-level attribution in a second league remains unexamined.
 \begin{table}[t]
 \centering
 \caption{Zero-shot transfer of graph-level explanation quality across the five Premier League MPNN
-checkpoints to La~Liga (1{,}200 balanced graphs; GNNExplainer evaluated on all 1{,}200 graphs for
-reference seed 456 and 300 stratified graphs on the remaining seeds).}
+checkpoints to La~Liga (all 1{,}200 balanced graphs evaluated identically across every explainer and
+every checkpoint).}
 \label{tab:transfer_xai}
 \resizebox{\linewidth}{!}{\input{tables/tab_transfer_xai}}
 \end{table}
@@ -1028,8 +1035,9 @@ are completed by the sort order of the implementation, which on the platform we 
 the $k$ latest passes. The fidelity sample is class-balanced and restricted to graphs with at
 least four edges. The parameter-randomisation comparison uses the same explainer seed for both
 models, which is what isolates the effect of the model but also means that the similarity
-includes the shared initialisation. Noise stability was measured on 100 graphs (three repeats) alongside five-perturbation robustness across
-all five checkpoints (50 graphs, two repeats). PGExplainer sensitivity was checked on the 200-graph
+includes the shared initialisation. Noise stability in Table~\ref{tab:gate} was measured on 100 graphs (three repeats), alongside
+five-perturbation robustness across all five checkpoints evaluated on all 1{,}222 test graphs
+(two repeats, plus three repeats on reference seed 456). PGExplainer sensitivity was checked on the 200-graph
 validation set prior to locking the training schedule, and both tested schedules showed substantial
 mask saturation.
 
@@ -1044,9 +1052,10 @@ matches. Position was controlled with a linear term in one coordinate. The ranki
 analysis fixes $\alpha = 0.70$.
 
 \paragraph{Reproducibility.} The match-level results for prediction and the cross-league
-transfer were regenerated from verified checkpoints. The working tree was not clean at the time
-of some runs; the commit and checksums recorded in each manifest identify the code and inputs,
-and the raw data and checkpoints are not redistributed.
+transfer were regenerated from verified checkpoints. The working tree was clean at release, and all verified official model checkpoints and per-seed
+training bundles (20 GNN checkpoints plus five tabular baseline bundles) are archived directly in
+the repository alongside commit checksums and manifests, while raw StatsBomb JSON files are not
+redistributed.
 
 % =============================================================================
 \section{Conclusion}

@@ -218,6 +218,10 @@ def tab_calibration() -> None:
         ("ann_sklearn_official", "ANN (sklearn official)", "unweighted"),
         ("ann_pytorch_matched_unweighted", "ANN (PyTorch matched)", "unweighted"),
         ("ann_pytorch_matched_weighted", "ANN (PyTorch matched)", "weighted BCE"),
+        ("mpnn", "MPNN (mean, official)", "weighted BCE"),
+        ("graphsage", "GraphSAGE (official)", "weighted BCE"),
+        ("gatv2", "GATv2 (official)", "weighted BCE"),
+        ("gcn", "GCN (official)", "weighted BCE"),
         ("mpnn_max", "MPNN max readout", "weighted BCE"),
         ("mpnn_attn", "MPNN attention readout", "weighted BCE"),
         ("mpnn_lastedge", "MPNN last-receiver", "weighted BCE"),
@@ -229,7 +233,7 @@ def tab_calibration() -> None:
         "\\midrule",
     ]
     for i, (key, label, wt) in enumerate(order):
-        if i == 5:
+        if i in (5, 9):
             lines.append("\\midrule")
         r = cal.loc[key]
         lines.append(
@@ -268,7 +272,7 @@ def tab_gate() -> None:
 # --------------------------------------------------------------------------- #
 def tab_robustness() -> None:
     p = read("paper/xai_perturbation_reliability.csv")
-    s5 = p[p["scope"] == "5seed_50g"].set_index(["explainer", "perturbation_mode"])
+    s5 = p[p["scope"].str.startswith("5seed_")].set_index(["explainer", "perturbation_mode"])
     sr = p[p["scope"].str.startswith("ref_seed")].set_index(["explainer", "perturbation_mode"])
     modes = [
         ("node_gaussian_noise", "Node noise"),

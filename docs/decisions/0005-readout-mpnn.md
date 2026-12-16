@@ -32,16 +32,16 @@ Bảng tổng hợp từ `results/tables/official/readout_comparison.csv`:
 
 | Mô hình | Cơ chế Readout | Val AUC-PR | Test AUC-PR | Test AUC-ROC | Test Brier Score | Best Seed |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`mpnn`** (baseline) | `mean` | 0.5847 ± 0.0015 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.1302 ± 0.0114 | 789 |
+| **`mpnn`** (baseline) | `mean` | 0.5828 ± 0.0031 | **0.5945 ± 0.0139** | 0.8725 ± 0.0077 | 0.1264 ± 0.0074 | 456 |
 | `mpnn_max` | `max` | 0.5624 ± 0.0031 | 0.5853 ± 0.0048 | 0.8811 ± 0.0010 | 0.1424 ± 0.0158 | 42 |
 | `mpnn_attn` | `attention` | 0.5620 ± 0.0061 | 0.5820 ± 0.0074 | 0.8786 ± 0.0032 | 0.1336 ± 0.0114 | 1024 |
-| `mpnn_lastedge` | `mean_lastedge` | **0.5921 ± 0.0074** | 0.5973 ± 0.0082 | **0.8852 ± 0.0018** | **0.1256 ± 0.0138** | 1024 |
+| `mpnn_lastedge` | `mean_lastedge` | **0.5921 ± 0.0074** | **0.5973 ± 0.0082** | **0.8852 ± 0.0018** | **0.1256 ± 0.0138** | 1024 |
 
 ### Đánh giá theo quy tắc D4:
 - Biến thể có Val AUC-PR cao nhất là `mpnn_lastedge`: $0.5921$.
-- Baseline `mpnn` (mean pooling) có Val AUC-PR: $0.5847$.
-- Chênh lệch (margin): $\Delta = 0.5921 - 0.5847 = +0.0074$.
-- Do $+0.0074 < +0.0100$ (ngưỡng tiền nghiệm), điều kiện chuyển đổi backbone không được kích hoạt.
+- Baseline `mpnn` (mean pooling) có Val AUC-PR: $0.5828$.
+- Chênh lệch (margin): $\Delta = 0.5921 - 0.5828 = +0.0093$.
+- Do $+0.0093 < +0.0100$ (ngưỡng tiền nghiệm), điều kiện chuyển đổi backbone không được kích hoạt.
 
 ---
 

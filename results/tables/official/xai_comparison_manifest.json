@@ -51,5 +51,5 @@
     "random"
   ],
   "pg_explainer_note": "PGExplainer trained on 500 stratified EPL Train graphs (epochs=30, lr=0.003); non-collapsed mask rate and zero_mask_fraction reported across all 5 MPNN checkpoints.",
-  "timestamp": "2026-12-15T12:17:03.747778+00:00"
+  "timestamp": "2026-12-15T22:43:48.185656+00:00"
 }

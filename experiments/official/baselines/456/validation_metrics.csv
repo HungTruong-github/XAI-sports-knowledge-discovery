@@ -1,0 +1,4 @@
+model,tier,type,split,seed,accuracy,precision,recall,f1,auc_roc,auc_pr,brier_score,threshold
+logistic_regression,Tier 3(a) — Non-graph Baseline,Tabular,validation,456,0.7978,0.3556,0.6229,0.4527,0.8253,0.3517,0.1803,0.6591
+random_forest,Tier 3(a) — Non-graph Baseline,Tabular,validation,456,0.8781,0.5374,0.6571,0.5913,0.8882,0.6074,0.0846,0.4591
+ann,Tier 3(a) — Non-graph Baseline,Tabular,validation,456,0.8779,0.536,0.6736,0.597,0.8926,0.6052,0.0755,0.2864

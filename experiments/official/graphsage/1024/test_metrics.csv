@@ -1,0 +1,2 @@
+model,seed,split,best_epoch,accuracy,precision,recall,f1,auc_roc,auc_pr,brier_score,threshold,loss
+graphsage,1024,test,105,0.8455,0.4559,0.6133,0.523,0.8496,0.5168,0.152,0.6591,0.8531

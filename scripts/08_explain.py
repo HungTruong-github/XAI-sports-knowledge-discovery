@@ -438,27 +438,49 @@ def main() -> int:
     summary_df = pd.DataFrame(summary_rows)
     summary_df.to_csv(out_dir / "xai_metrics_summary.csv", index=False, encoding="utf-8-sig")
 
-    # 6. Chạy SHAP trên Tabular Baseline nếu cấu hình cho phép
+    # 6. Chạy SHAP trên Tabular Baseline theo đúng split Train và cùng tập đồ thị đang giải thích
     shap_cfg = xai_cfg.get("shap_baseline", {})
     if shap_cfg.get("enabled", True):
         try:
-            logger.info("Chạy SHAP trên Baseline phi đồ thị (Random Forest)...")
-            base_cfg = load_yaml("configs/model/baseline_tabular.yaml")
-            req_feat = base_cfg.get("features", None)
-            X_all, y_all, m_ids = graphs_to_tabular_dataset(graphs, feature_names=req_feat)
-
-            # Fit nhanh Random Forest mẫu
+            import joblib
             from sklearn.ensemble import RandomForestClassifier
 
-            rf_sample = RandomForestClassifier(n_estimators=50, random_state=42)
-            rf_sample.fit(X_all[:2000], y_all[:2000])
+            logger.info("Chạy SHAP trên Baseline phi đồ thị (Random Forest — đồng bộ split & mẫu XAI)...")
+            base_cfg = load_yaml("configs/model/baseline_tabular.yaml")
+            req_feat = base_cfg.get("features", None)
 
-            shap_res = explain_tabular_baseline_shap(rf_sample, X_all[2000:2200], max_samples=100)
+            rf_model = None
+            bundle_path = Path("experiments") / run_name / "baselines" / "456" / "models.joblib"
+            if not bundle_path.exists():
+                bundle_path = Path("experiments") / run_name / "baselines" / "42" / "models.joblib"
+            if bundle_path.exists():
+                bundle = joblib.load(bundle_path)
+                rf_model = bundle.get("models", {}).get("random_forest")
+
+            if rf_model is None:
+                train_mids = set(splits.get("train", []))
+                train_graphs_shap = [g for g in graphs if int(getattr(g, "match_id", 0)) in train_mids]
+                X_tr, y_tr, _ = graphs_to_tabular_dataset(train_graphs_shap, feature_names=req_feat)
+                rf_cfg = base_cfg.get("models", {}).get("random_forest", {})
+                rf_model = RandomForestClassifier(
+                    n_estimators=int(rf_cfg.get("n_estimators", 500)),
+                    class_weight=rf_cfg.get("class_weight", "balanced"),
+                    random_state=42,
+                    n_jobs=-1,
+                )
+                rf_model.fit(X_tr, y_tr)
+
+            X_eval_shap, _, _ = graphs_to_tabular_dataset(selected_graphs, feature_names=req_feat)
+            shap_res = explain_tabular_baseline_shap(
+                rf_model,
+                X_eval_shap,
+                max_samples=len(X_eval_shap),
+            )
             shap_df = shap_res["feature_importance_df"]
             shap_df.to_csv(
                 out_dir / "shap_feature_importance.csv", index=False, encoding="utf-8-sig"
             )
-            logger.info("Đã lưu SHAP baseline feature importance vào %s", out_dir)
+            logger.info("Đã lưu SHAP baseline feature importance (%d mẫu) vào %s", len(X_eval_shap), out_dir)
         except Exception as exc:
             logger.warning("Không thể chạy SHAP baseline: %s", exc)
 

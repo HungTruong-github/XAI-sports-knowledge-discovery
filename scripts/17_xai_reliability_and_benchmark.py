@@ -450,7 +450,7 @@ def run_module_a_benchmark(
     train_graphs_all: list[Any],
     test_graphs_all: list[Any],
     xai_cfg: dict[str, Any],
-    n_bench_graphs: int = 500,
+    n_bench_graphs: int = 1222,
     seed: int = 42,
 ) -> list[dict[str, Any]]:
     """Đo chi phí thời gian train/inference thuần và Peak RAM/RSS trên cùng phần cứng."""
@@ -591,7 +591,7 @@ def run_module_b_tiers_1_3(
     val_graphs_all: list[Any],
     test_graphs_all: list[Any],
     seeds: list[int],
-    n_tier_graphs: int = 100,
+    n_tier_graphs: int = 1222,
     workers: int = 6,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Tầng 1 (Inference Determinism), Tầng 2 (PGE Train-Seed), Tầng 3 (Cross-GNN Checkpoints)."""
@@ -1598,7 +1598,7 @@ def run_module_m5_official_5seed(
     seeds: list[int],
     out_dir: Path,
     workers: int = 8,
-    n_adebayo_graphs: int = 200,
+    n_adebayo_graphs: int = 1222,
 ) -> dict[str, Any]:
     """Module M5 — Official XAI Test & Adebayo qua toàn bộ 5 checkpoint MPNN chính thức (1.222 đồ thị EPL Test)."""
     logger.info("\n" + "=" * 60)
@@ -1638,6 +1638,10 @@ def run_module_m5_official_5seed(
     n_rep = int(stab_cfg.get("n_repeats", 3))
     noise_std = float(stab_cfg.get("noise_std", 0.01))
 
+    eval_keys = [(int(getattr(g, "match_id", 0)), int(getattr(g, "possession_id", 0))) for g in eval_1222]
+    adb_keys = [(int(getattr(g, "match_id", 0)), int(getattr(g, "possession_id", 0))) for g in adebayo_graphs]
+    reuse_eval_for_adb = eval_keys == adb_keys
+
     # 1. Huấn luyện & đánh giá PGExplainer song song trên cả 5 MPNN checkpoints (Eval + Adebayo)
     pg_eval_payloads = []
     pg_adb_payloads = []
@@ -1669,21 +1673,22 @@ def run_module_m5_official_5seed(
             "noise_std": noise_std,
             "explainer_label": "pg_explainer",
         })
-        pg_adb_payloads.append({
-            "seed": eval_seed,
-            "ckpt_seed": s,
-            "model_cfg": model_cfg,
-            "xai_cfg": xai_cfg,
-            "state_dict": sd_tr,
-            "node_in_dim": node_in_dim,
-            "edge_in_dim": edge_in_dim,
-            "train_graphs": train_500,
-            "eval_graphs": adebayo_graphs,
-            "collect_players": False,
-            "compute_metrics": True,
-            "n_stab_samples": 0,
-            "explainer_label": "pg_explainer",
-        })
+        if not reuse_eval_for_adb:
+            pg_adb_payloads.append({
+                "seed": eval_seed,
+                "ckpt_seed": s,
+                "model_cfg": model_cfg,
+                "xai_cfg": xai_cfg,
+                "state_dict": sd_tr,
+                "node_in_dim": node_in_dim,
+                "edge_in_dim": edge_in_dim,
+                "train_graphs": train_500,
+                "eval_graphs": adebayo_graphs,
+                "collect_players": False,
+                "compute_metrics": True,
+                "n_stab_samples": 0,
+                "explainer_label": "pg_explainer",
+            })
         pg_adb_payloads.append({
             "seed": eval_seed,
             "ckpt_seed": -s,  # Đánh dấu bản randomized weights của seed s
@@ -1742,18 +1747,30 @@ def run_module_m5_official_5seed(
         df_seed = pd.DataFrame(seed_eval_rows)
         gate_s = compute_gate_d17_cluster_bootstrap(df_seed, n_bootstraps=1000, seed=42)
 
-        # Adebayo cho checkpoint s
+        # Adebayo cho checkpoint s (tái sử dụng kết quả trained khi adebayo_graphs == eval_1222)
+        eval_rows_by_expl: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        if reuse_eval_for_adb:
+            for row_item in seed_eval_rows:
+                eval_rows_by_expl[str(row_item["explainer"])].append(row_item)
+
         adb_map_s: dict[str, dict[str, Any]] = {}
         for expl in ["gnn_explainer", "pg_explainer", "edge_gradient", "progressive_pass", "last_edge"]:
             if expl == "pg_explainer":
-                res_tr = [{"edge_mask": m, **mr} for m, mr in zip(pg_adb_all[s]["masks"], pg_adb_all[s]["metric_rows"], strict=True)]
+                tr_src = pg_eval_by_seed[s] if reuse_eval_for_adb else pg_adb_all[s]
+                res_tr = [{"edge_mask": m, **mr} for m, mr in zip(tr_src["masks"], tr_src["metric_rows"], strict=True)]
                 res_rd = [{"edge_mask": m, **mr} for m, mr in zip(pg_adb_all[-s]["masks"], pg_adb_all[-s]["metric_rows"], strict=True)]
             else:
                 w = workers if expl in ("gnn_explainer", "edge_gradient") else 1
-                res_tr = _run_parallel_explain(
-                    expl, m_s, model_cfg, xai_cfg, adebayo_graphs,
-                    seed=eval_seed, workers=w, compute_metrics=True, store_masks=True, n_stab_samples=0,
-                )
+                if reuse_eval_for_adb:
+                    res_tr = [
+                        {"edge_mask": mk, **mr}
+                        for mk, mr in zip(masks_by_expl_seed[expl][s], eval_rows_by_expl[expl], strict=True)
+                    ]
+                else:
+                    res_tr = _run_parallel_explain(
+                        expl, m_s, model_cfg, xai_cfg, adebayo_graphs,
+                        seed=eval_seed, workers=w, compute_metrics=True, store_masks=True, n_stab_samples=0,
+                    )
                 res_rd = _run_parallel_explain(
                     expl, r_s, model_cfg, xai_cfg, adebayo_graphs,
                     seed=eval_seed, workers=w, compute_metrics=True, store_masks=True, n_stab_samples=0,
@@ -1897,6 +1914,7 @@ def run_module_m5_official_5seed(
     # 6. Làm mới bộ artifact official_test từ checkpoint đại diện Validation (seed 456)
     out_summary = _export_official_test_bundle(
         eval_1222=eval_1222,
+        train_graphs_all=train_graphs_all,
         ref_meta=next(m for m in ckpt_metas if m["seed"] == best_val_seed),
         ref_model=loaded_models[best_val_seed],
         ref_df_rows=ref_df_rows,
@@ -1922,6 +1940,7 @@ def run_module_m5_official_5seed(
 def _export_official_test_bundle(
     *,
     eval_1222: list[Any],
+    train_graphs_all: list[Any] | None = None,
     ref_meta: dict[str, Any],
     ref_model: torch.nn.Module,
     ref_df_rows: list[dict[str, Any]],
@@ -2064,6 +2083,39 @@ def _export_official_test_bundle(
         off_sum_rows.append(r_sum)
     save_atomic_csv(pd.DataFrame(off_sum_rows), official_dir / "xai_metrics_summary.csv")
 
+    # Đồng bộ SHAP baseline (Random Forest đã fit trên 266 trận Train -> đánh giá trên đúng eval_1222)
+    try:
+        import joblib
+        from sklearn.ensemble import RandomForestClassifier
+
+        from xai_football.modeling.baselines.path_features import graphs_to_tabular_dataset
+        from xai_football.xai.shap_baseline import explain_tabular_baseline_shap
+
+        base_cfg = load_yaml(PROJECT_ROOT / "configs" / "model" / "baseline_tabular.yaml")
+        req_feat = base_cfg.get("features", None)
+        rf_model = None
+        bundle_p = PROJECT_ROOT / "experiments" / "official" / "baselines" / str(best_val_seed) / "models.joblib"
+        if not bundle_p.exists():
+            bundle_p = PROJECT_ROOT / "experiments" / "official" / "baselines" / "42" / "models.joblib"
+        if bundle_p.exists():
+            rf_model = joblib.load(bundle_p).get("models", {}).get("random_forest")
+        if rf_model is None and train_graphs_all:
+            X_tr_shap, y_tr_shap, _ = graphs_to_tabular_dataset(train_graphs_all, feature_names=req_feat)
+            rf_cfg = base_cfg.get("models", {}).get("random_forest", {})
+            rf_model = RandomForestClassifier(
+                n_estimators=int(rf_cfg.get("n_estimators", 500)),
+                class_weight=rf_cfg.get("class_weight", "balanced"),
+                random_state=int(best_val_seed),
+                n_jobs=-1,
+            )
+            rf_model.fit(X_tr_shap, y_tr_shap)
+        if rf_model is not None:
+            X_ev_shap, _, _ = graphs_to_tabular_dataset(eval_1222, feature_names=req_feat)
+            shap_res = explain_tabular_baseline_shap(rf_model, X_ev_shap, max_samples=len(X_ev_shap))
+            save_atomic_csv(shap_res["feature_importance_df"], official_dir / "shap_feature_importance.csv")
+    except Exception as exc:
+        logger.warning("Không thể cập nhật shap_feature_importance.csv trong official_test: %s", exc)
+
     xai_manifest = {
         "run_id": "official_test",
         "run_name": "official",
@@ -2205,6 +2257,7 @@ def run_module_ref_official_test(
 
     return _export_official_test_bundle(
         eval_1222=eval_1222,
+        train_graphs_all=train_graphs_all,
         ref_meta=ref_meta,
         ref_model=ref_model,
         ref_df_rows=ref_df_rows,
@@ -2226,8 +2279,8 @@ def run_module_p_multi_perturbation(
     test_graphs_all: list[Any],
     seeds: list[int],
     workers: int = 8,
-    n_ref_graphs: int = 100,
-    n_seed_graphs: int = 50,
+    n_ref_graphs: int = 1222,
+    n_seed_graphs: int = 1222,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Module P — Kiểm định bền vững đa nhiễu (5 chế độ perturbation) trên seed đại diện & 5 MPNN seeds."""
     from xai_football.xai.reliability import PERTURBATION_MODES
@@ -2278,16 +2331,22 @@ def run_module_p_multi_perturbation(
     non_random = ["gnn_explainer", "pg_explainer", "edge_gradient", "progressive_pass", "last_edge"]
 
     payloads: list[dict[str, Any]] = []
-    # 1. Ref checkpoint (Validation-selected seed): 100 graphs × 3 repeats × 5 explainers (chia chunk cho gnn_explainer)
+    ref_scope_name = f"ref_seed{best_val_seed}_{len(ref_graphs)}g"
+    seed_scope_name = f"5seed_{len(seed_graphs)}g"
+    ref_keys = [(int(getattr(g, "match_id", 0)), int(getattr(g, "possession_id", 0))) for g in ref_graphs]
+    seed_keys = [(int(getattr(g, "match_id", 0)), int(getattr(g, "possession_id", 0))) for g in seed_graphs]
+    dedup_ref = ref_keys == seed_keys
+    n_gnn_chunks = max(4, min(workers, 10))
+
+    # 1. Ref checkpoint (Validation-selected seed): chạy 1 lần n_repeats=n_rep_ref (tái sử dụng cho 5seed nếu cùng tập mẫu)
     for expl in non_random:
         if expl == "gnn_explainer":
-            n_chunks = max(1, min(workers, 4))
-            for ci_chunk in range(n_chunks):
-                ch_g = ref_graphs[ci_chunk::n_chunks]
+            for ci_chunk in range(n_gnn_chunks):
+                ch_g = ref_graphs[ci_chunk::n_gnn_chunks]
                 if not ch_g:
                     continue
                 payloads.append({
-                    "scope": f"ref_seed{best_val_seed}_100g",
+                    "scope": ref_scope_name,
                     "ckpt_seed": best_val_seed,
                     "ckpt_path": str(meta_by_seed[best_val_seed]["ckpt_path"]),
                     "eval_seed": eval_seed + ci_chunk,
@@ -2307,7 +2366,7 @@ def run_module_p_multi_perturbation(
                 })
         else:
             payloads.append({
-                "scope": f"ref_seed{best_val_seed}_100g",
+                "scope": ref_scope_name,
                 "ckpt_seed": best_val_seed,
                 "ckpt_path": str(meta_by_seed[best_val_seed]["ckpt_path"]),
                 "eval_seed": eval_seed,
@@ -2326,16 +2385,18 @@ def run_module_p_multi_perturbation(
                 "edge_noise_std": edge_std,
             })
 
-    # 2. 5-seed ensemble robustness: 50 graphs × 2 repeats cho 3 explainer phụ thuộc mô hình trên cả 5 seeds
+    # 2. 5-seed ensemble robustness: 2 repeats cho 3 explainer phụ thuộc mô hình trên cả 5 seeds (khử trùng lặp best_val_seed)
     for s in seeds:
+        if dedup_ref and int(s) == int(best_val_seed):
+            continue
         for expl in ["gnn_explainer", "pg_explainer", "edge_gradient"]:
             if expl == "gnn_explainer":
-                for ci_chunk in range(2):
-                    ch_g = seed_graphs[ci_chunk::2]
+                for ci_chunk in range(n_gnn_chunks):
+                    ch_g = seed_graphs[ci_chunk::n_gnn_chunks]
                     if not ch_g:
                         continue
                     payloads.append({
-                        "scope": "5seed_50g",
+                        "scope": seed_scope_name,
                         "ckpt_seed": int(s),
                         "ckpt_path": str(meta_by_seed[int(s)]["ckpt_path"]),
                         "eval_seed": eval_seed + ci_chunk,
@@ -2355,7 +2416,7 @@ def run_module_p_multi_perturbation(
                     })
             else:
                 payloads.append({
-                    "scope": "5seed_50g",
+                    "scope": seed_scope_name,
                     "ckpt_seed": int(s),
                     "ckpt_path": str(meta_by_seed[int(s)]["ckpt_path"]),
                     "eval_seed": eval_seed,
@@ -2382,6 +2443,15 @@ def run_module_p_multi_perturbation(
     else:
         raw_frames = [_worker_perturbation_eval(p) for p in payloads]
     raw_df = pd.concat(raw_frames, ignore_index=True)
+    if dedup_ref:
+        ref_for_5seed = raw_df[
+            (raw_df["scope"] == ref_scope_name)
+            & (raw_df["checkpoint_seed"] == best_val_seed)
+            & (raw_df["explainer"].isin(["gnn_explainer", "pg_explainer", "edge_gradient"]))
+            & (raw_df["repeat"] < 2)
+        ].copy()
+        ref_for_5seed["scope"] = seed_scope_name
+        raw_df = pd.concat([raw_df, ref_for_5seed], ignore_index=True)
 
     # Tổng hợp theo (scope, checkpoint_seed, explainer, perturbation_mode)
     by_seed_df = (
@@ -2552,9 +2622,11 @@ def main() -> int:
     )
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--seeds", nargs="+", type=int, default=DEFAULT_SEEDS)
-    parser.add_argument("--n-bench-graphs", type=int, default=500)
-    parser.add_argument("--n-tier-graphs", type=int, default=100)
-    parser.add_argument("--n-adebayo-graphs", type=int, default=200)
+    parser.add_argument("--n-bench-graphs", type=int, default=1222)
+    parser.add_argument("--n-tier-graphs", type=int, default=1222)
+    parser.add_argument("--n-adebayo-graphs", type=int, default=1222)
+    parser.add_argument("--n-pert-ref-graphs", type=int, default=1222)
+    parser.add_argument("--n-pert-seed-graphs", type=int, default=1222)
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
@@ -2617,6 +2689,41 @@ def main() -> int:
         "seeds": args.seeds,
         "git": get_git_info(),
     })
+
+    # Lưu Canonical Sample Registry để khóa 100% danh sách đồ thị EPL XAI trên mọi module
+    from xai_football.xai.sampling import save_sample_manifest as _save_samp_manifest
+
+    samp_cfg = xai_cfg.get("sampling", {})
+    eval_seed_canon = int(samp_cfg.get("seed", 42))
+    min_edges_canon = int(xai_cfg.get("min_edges", 4))
+    pg_train_canon = int(xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500))
+    canon_dir = PROJECT_ROOT / "results" / "metadata" / "official"
+    canon_dir.mkdir(parents=True, exist_ok=True)
+    canon_train = stratified_sample(train_graphs_all, n_pos=pg_train_canon // 2, n_neg=pg_train_canon - pg_train_canon // 2, seed=eval_seed_canon, min_edges=min_edges_canon)
+    canon_val = stratified_sample(val_graphs_all, n_pos=100, n_neg=100, seed=eval_seed_canon, min_edges=min_edges_canon)
+    o_cfg_canon = samp_cfg.get("official", {})
+    canon_test = stratified_sample(test_graphs_all, n_pos=int(o_cfg_canon.get("n_pos", 750)), n_neg=int(o_cfg_canon.get("n_neg", 750)), seed=eval_seed_canon, min_edges=min_edges_canon)
+    _save_samp_manifest(canon_train, canon_dir / "canonical_epl_train_500.csv")
+    _save_samp_manifest(canon_val, canon_dir / "canonical_epl_val_200.csv")
+    _save_samp_manifest(canon_test, canon_dir / "canonical_epl_test_1222.csv")
+    canon_registry = {
+        "eval_seed": eval_seed_canon,
+        "min_edges": min_edges_canon,
+        "samples": {
+            "epl_train_pg": {"n_graphs": len(canon_train), "path": "results/metadata/official/canonical_epl_train_500.csv", "sha256": compute_file_sha256(canon_dir / "canonical_epl_train_500.csv")},
+            "epl_val_dev": {"n_graphs": len(canon_val), "path": "results/metadata/official/canonical_epl_val_200.csv", "sha256": compute_file_sha256(canon_dir / "canonical_epl_val_200.csv")},
+            "epl_test_official": {"n_graphs": len(canon_test), "path": "results/metadata/official/canonical_epl_test_1222.csv", "sha256": compute_file_sha256(canon_dir / "canonical_epl_test_1222.csv")},
+        },
+        "module_sizes": {
+            "bench_graphs": args.n_bench_graphs,
+            "tier_graphs": args.n_tier_graphs,
+            "adebayo_graphs": args.n_adebayo_graphs,
+            "pert_ref_graphs": args.n_pert_ref_graphs,
+            "pert_seed_graphs": args.n_pert_seed_graphs,
+        },
+    }
+    save_atomic_json(canon_registry, canon_dir / "canonical_xai_samples.json")
+    manifest["canonical_xai_samples"] = canon_registry
 
     def _merge_save_bench_det(new_rows: list[dict[str, Any]], replace_sections: set[str]) -> None:
         csv_p = out_dir / "xai_benchmark_and_determinism.csv"
@@ -2709,6 +2816,7 @@ def main() -> int:
         pert_sum_df, pert_seed_df = run_module_p_multi_perturbation(
             model_cfg, xai_cfg, train_graphs_all, test_graphs_all,
             seeds=args.seeds, workers=args.workers,
+            n_ref_graphs=args.n_pert_ref_graphs, n_seed_graphs=args.n_pert_seed_graphs,
         )
         save_atomic_csv(pert_sum_df, out_dir / "xai_perturbation_reliability.csv")
         save_atomic_csv(pert_seed_df, out_dir / "xai_perturbation_by_seed.csv")

@@ -1,0 +1,84 @@
+{
+  "model_name": "mpnn_attn",
+  "status": "completed",
+  "is_complete_official": true,
+  "is_debug_run": false,
+  "smoke_test": false,
+  "timestamp": "2026-11-02T10:38:18.993937+00:00",
+  "git": {
+    "branch": "feature/08-xai-completion",
+    "commit_sha": "fde777c619f62d9a2f22a31f105d992910a0f929",
+    "clean_working_tree": false,
+    "is_git_repo": true
+  },
+  "configured_seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+  ],
+  "n_requested_seeds": 5,
+  "n_successful_runs": 5,
+  "n_failed_runs": 0,
+  "successful_seeds": [
+    42,
+    123,
+    456,
+    789,
+    1024
+  ],
+  "failed_seeds": [],
+  "best_seed_by_val_auc_pr": 1024,
+  "best_val_auc_pr": 0.5712,
+  "val_metrics_summary": {
+    "n_runs": 5,
+    "mean": {
+      "accuracy": 0.8757,
+      "precision": 0.5372,
+      "recall": 0.6082,
+      "f1": 0.5678,
+      "auc_roc": 0.88,
+      "auc_pr": 0.562,
+      "brier_score": 0.1285,
+      "threshold": 0.6973,
+      "loss": 0.7624
+    },
+    "std": {
+      "accuracy": 0.0115,
+      "precision": 0.0386,
+      "recall": 0.0509,
+      "f1": 0.0065,
+      "auc_roc": 0.0029,
+      "auc_pr": 0.0061,
+      "brier_score": 0.0101,
+      "threshold": 0.0978,
+      "loss": 0.0204
+    }
+  },
+  "test_metrics_summary": {
+    "n_runs": 5,
+    "mean": {
+      "accuracy": 0.8695,
+      "precision": 0.5304,
+      "recall": 0.5965,
+      "f1": 0.5582,
+      "auc_roc": 0.8786,
+      "auc_pr": 0.582,
+      "brier_score": 0.1336,
+      "threshold": 0.6973,
+      "loss": 0.7696
+    },
+    "std": {
+      "accuracy": 0.013,
+      "precision": 0.0428,
+      "recall": 0.0542,
+      "f1": 0.0046,
+      "auc_roc": 0.0032,
+      "auc_pr": 0.0074,
+      "brier_score": 0.0114,
+      "threshold": 0.0978,
+      "loss": 0.0178
+    }
+  }
+}

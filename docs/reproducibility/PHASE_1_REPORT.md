@@ -25,7 +25,7 @@ Nguồn dữ liệu: `results/tables/official/readout_comparison.csv`
 
 | Mô hình | Readout Pooling | Val AUC-PR (mean ± std) | Test AUC-PR (mean ± std) | Test AUC-ROC (mean ± std) | Test Brier Score | Best Seed |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`mpnn`** (baseline) | `mean` | 0.5847 ± 0.0015 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.1302 ± 0.0114 | 789 |
+| **`mpnn`** (baseline) | `mean` | 0.5828 ± 0.0031 | **0.5945 ± 0.0139** | 0.8725 ± 0.0077 | 0.1264 ± 0.0074 | 456 |
 | `mpnn_max` | `max` | 0.5624 ± 0.0031 | 0.5853 ± 0.0048 | 0.8811 ± 0.0010 | 0.1424 ± 0.0158 | 42 |
 | `mpnn_attn` | `attention` | 0.5620 ± 0.0061 | 0.5820 ± 0.0074 | 0.8786 ± 0.0032 | 0.1336 ± 0.0114 | 1024 |
 | `mpnn_lastedge` | `mean_lastedge` | **0.5921 ± 0.0074** | 0.5973 ± 0.0082 | **0.8852 ± 0.0018** | **0.1256 ± 0.0138** | 1024 |
@@ -44,9 +44,9 @@ Nguồn dữ liệu: `results/tables/official/readout_comparison.csv`
 ## 3. Thực thi Quyết định D4
 
 - Giá trị trung bình Validation AUC-PR của `mpnn_lastedge`: $0.5921$.
-- Giá trị trung bình Validation AUC-PR của `mpnn` baseline: $0.5847$.
-- Chênh lệch cải thiện: $\Delta = 0.5921 - 0.5847 = +0.0074$.
-- So với ngưỡng kiểm định $+0.0100$: Chênh lệch $+0.0074 < +0.0100$.
+- Giá trị trung bình Validation AUC-PR của `mpnn` baseline: $0.5828$.
+- Chênh lệch cải thiện: $\Delta = 0.5921 - 0.5828 = +0.0093$.
+- So với ngưỡng kiểm định $+0.0100$: Chênh lệch $+0.0093 < +0.0100$.
 - **Kết luận Quyết định D4:**
   - Không thỏa mãn điều kiện vượt trội tối thiểu $\ge 0.0100$ trên Validation set.
   - **Giữ nguyên `mpnn` (mean pooling) làm backbone chính thức** cho các bước giải thích mô hình (Bước 8-9) và tính toán chỉ số Hybrid Centrality (Bước 10).

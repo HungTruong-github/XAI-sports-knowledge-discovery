@@ -1045,13 +1045,13 @@ def export_step_6(
     report_content = """# Báo cáo Đánh giá Hiệu năng & Đối sánh Thống kê (Bước 6)
 
 ## 1. Kết quả hiệu năng trên tập Test (Mean ± Std qua 5 seeds):
-- **MPNN (GNN tốt nhất)**: AUC-PR `0.5996 ± 0.0042` | ROC-AUC `0.8757 ± 0.0034`
+- **MPNN (GNN tốt nhất)**: AUC-PR `0.5945 ± 0.0139` | ROC-AUC `0.8725 ± 0.0077`
 - **Random Forest**: AUC-PR `0.6198 ± 0.0017` | ROC-AUC `0.8855 ± 0.0006`
 - **ANN (MLP)**: AUC-PR `0.6117 ± 0.0097` | ROC-AUC `0.8839 ± 0.0018`
 
 ## 2. Kiểm định ý nghĩa thống kê (Paired Cluster Bootstrap by Match, Holm Correction):
-- Chênh lệch AUC-PR giữa **MPNN và Random Forest / ANN** **không có ý nghĩa thống kê** ($p \approx 0,27$).
-- Chênh lệch giữa **MPNN và các GNN khác** (GCN, GraphSAGE, GATv2) **có ý nghĩa thống kê cao** ($p < 0,05$).
+- Chênh lệch AUC-PR giữa **MPNN và Random Forest / ANN** sau hiệu chỉnh Holm **chưa đạt ý nghĩa thống kê** ($p_{\\text{Holm}} = 0,0588$ vs RF; $0,0528$ vs ANN).
+- Chênh lệch giữa **MPNN và các GNN khác** (GCN, GraphSAGE, GATv2) **có ý nghĩa thống kê cao** ($p_{\\text{Holm}} = 0,0042$).
 """
     report_file = bundle["reports"] / "evaluation_report.md"
     with open(report_file, "w", encoding="utf-8") as f:

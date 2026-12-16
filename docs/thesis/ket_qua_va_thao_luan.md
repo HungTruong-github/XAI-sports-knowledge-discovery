@@ -21,9 +21,9 @@ Bài toán phân loại possession là bài toán mất cân đối mẫu tự n
 
 | Phân lớp mô hình | Kiến trúc | Test AUC-PR | Test AUC-ROC | Brier Score | Test F1-Score | Best Seed |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **GNN (Đề xuất)** | **MPNN (mean)** | **0.5996 ± 0.0042** | **0.8757 ± 0.0034** | 0.1302 ± 0.0114 | **0.5762 ± 0.0036** | 789 |
+| **GNN (Đề xuất)** | **MPNN (mean)** | **0.5945 ± 0.0139** | **0.8725 ± 0.0077** | 0.1264 ± 0.0074 | **0.5726 ± 0.0079** | 456 |
 | GNN (Baselines) | GraphSAGE | 0.5159 ± 0.0022 | 0.8504 ± 0.0009 | 0.1460 ± 0.0049 | 0.5139 ± 0.0066 | 1024 |
-| GNN (Baselines) | GATv2 | 0.4620 ± 0.0048 | 0.8407 ± 0.0014 | 0.1534 ± 0.0070 | 0.4934 ± 0.0048 | 1024 |
+| GNN (Baselines) | GATv2 | 0.4600 ± 0.0045 | 0.8395 ± 0.0008 | 0.1566 ± 0.0107 | 0.4893 ± 0.0075 | 1024 |
 | GNN (Baselines) | GCN | 0.4526 ± 0.0048 | 0.8310 ± 0.0013 | 0.1688 ± 0.0058 | 0.4722 ± 0.0065 | 789 |
 | **Tabular Baseline** | Random Forest | **0.6198 ± 0.0017** | **0.8855 ± 0.0006** | **0.0868 ± 0.0002** | **0.5892 ± 0.0047** | — |
 | **Tabular Baseline** | ANN (MLP) | 0.6117 ± 0.0097 | 0.8839 ± 0.0018 | 0.0787 ± 0.0013 | 0.5822 ± 0.0099 | — |
@@ -38,7 +38,7 @@ Nhằm tìm hiểu xem cơ chế gộp biểu diễn đồ thị có thể nâng
 
 | Mô hình | Cơ chế Readout | Validation AUC-PR | Test AUC-PR | Test AUC-ROC | Test Brier Score |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **`mpnn`** (Gốc) | `mean` | 0.5847 ± 0.0015 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.1302 ± 0.0114 |
+| **`mpnn`** (Gốc) | `mean` | 0.5828 ± 0.0031 | **0.5945 ± 0.0139** | 0.8725 ± 0.0077 | 0.1264 ± 0.0074 |
 | `mpnn_max` | `max` | 0.5624 ± 0.0031 | 0.5853 ± 0.0048 | 0.8811 ± 0.0010 | 0.1424 ± 0.0158 |
 | `mpnn_attn` | `attention` | 0.5620 ± 0.0061 | 0.5820 ± 0.0074 | 0.8786 ± 0.0032 | 0.1336 ± 0.0114 |
 | `mpnn_lastedge` | `mean_lastedge` | **0.5921 ± 0.0074** | 0.5973 ± 0.0082 | **0.8852 ± 0.0018** | **0.1256 ± 0.0138** |
@@ -46,9 +46,9 @@ Nhằm tìm hiểu xem cơ chế gộp biểu diễn đồ thị có thể nâng
 *Nguồn: `results/tables/official/readout_comparison.csv`*
 
 **Thảo luận khoa học về RQ1:**
-1. **Ưu thế của MPNN trong nhóm GNN và vai trò của đặc trưng cạnh:** MPNN vượt trội đáng kể so với GCN (+0.1470 AUC-PR), GATv2 (+0.1376) và GraphSAGE (+0.0837). Nguyên nhân cốt lõi là MPNN tận dụng triệt để 12 chiều đặc trưng cạnh biểu diễn thuộc tính không gian và động học của từng đường chuyền (tọa độ gốc và đích, cự ly, góc chuyền, độ lệch góc, thời lượng đường chuyền, cự ly tịnh tiến dọc sân, chỉ báo vùng 1/3 cuối sân, chỉ báo chuyền về và thời gian tích lũy trong pha bóng). Trong khi đó, các biến thể baseline như GCN và GraphSAGE không tiếp nhận thuộc tính cạnh mà chỉ truyền tin dựa trên ma trận kề và đặc trưng đỉnh, còn kiến trúc GATv2 trong thử nghiệm chưa cấu hình tiếp nhận đặc trưng cạnh đa chiều (`edge_dim=12`). Điều này chỉ ra rằng hiệu năng vượt trội của MPNN so với các họ GNN khác trong bài toán bóng đá chủ yếu bắt nguồn từ việc mô hình hóa các thuộc tính hình học và động lực học trên từng đường chuyền hơn là độ sâu lan truyền thuần túy.
-2. **So sánh khách quan với Tabular Baselines:** Random Forest (0.6198) và ANN (0.6117) đạt AUC-PR trung bình nhỉnh hơn MPNN (0.5996). Tuy nhiên, theo kiểm định hậu nghiệm phi tham số Holm-Bonferroni (với hiệu chỉnh Bonferroni-Dunn), sự khác biệt này không đạt mức ý nghĩa thống kê ($p_{\text{Holm}} \approx 0.27$). Hiệu năng của MPNN là tương đương (on par) với các mô hình học máy dạng bảng mạnh nhất, nhưng MPNN sở hữu lợi thế cốt lõi mà mô hình phi đồ thị không có: khả năng trích xuất mức độ quan trọng có cấu trúc của từng đường chuyền và từng cầu thủ thông qua các thuật toán XAI trên đồ thị.
-3. **Thực thi Quyết định D4:** Biến thể `mpnn_lastedge` đạt Validation AUC-PR trung bình 5 seeds là 0.5921, cao hơn baseline MPNN mean (0.5847) là +0.0074. Tuy nhiên, mức cải thiện này chưa đạt ngưỡng tối thiểu 0.0100 đã đăng ký trước trong kế hoạch nghiên cứu. Theo đúng nguyên tắc khoa học và tiêu chí chọn mô hình trên tập validation, **mô hình MPNN Mean Pooling nguyên bản tiếp tục được duy trì làm kiến trúc backbone chính thức** cho toàn bộ các giai đoạn XAI tiếp theo.
+1. **Ưu thế của MPNN trong nhóm GNN và vai trò của đặc trưng cạnh:** MPNN vượt trội đáng kể so với GCN (+0.1419 AUC-PR), GATv2 (+0.1345) và GraphSAGE (+0.0785). Nguyên nhân cốt lõi là MPNN tận dụng triệt để 12 chiều đặc trưng cạnh biểu diễn thuộc tính không gian và động học của từng đường chuyền (tọa độ gốc và đích, cự ly, góc chuyền, độ lệch góc, thời lượng đường chuyền, cự ly tịnh tiến dọc sân, chỉ báo vùng 1/3 cuối sân, chỉ báo chuyền về và thời gian tích lũy trong pha bóng). Trong khi đó, các biến thể baseline như GCN và GraphSAGE không tiếp nhận thuộc tính cạnh mà chỉ truyền tin dựa trên ma trận kề và đặc trưng đỉnh, còn kiến trúc GATv2 trong thử nghiệm `06e_graph_ablation.py` ngay cả khi được cấp edge features cũng chỉ đạt `0.3956` ($p_{\text{Holm}} = 0.0042$). Điều này chỉ ra rằng hiệu năng vượt trội của MPNN so với các họ GNN khác trong bài toán bóng đá chủ yếu bắt nguồn từ truyền thông điệp điều kiện hóa theo cạnh hơn là độ sâu lan truyền thuần túy.
+2. **So sánh khách quan với Tabular Baselines:** Random Forest (0.6198) và ANN (0.6117) đạt AUC-PR trung bình nhỉnh hơn MPNN (0.5945). Theo kiểm định paired cluster bootstrap có hiệu chỉnh Holm-Bonferroni, sự khác biệt này sau hiệu chỉnh đa kiểm định chưa đạt mức $\alpha = 0.05$ ($p_{\text{Holm}} = 0.0588$ vs Random Forest, $0.0528$ vs ANN). Hiệu năng của MPNN tiệm cận các mô hình học máy dạng bảng mạnh nhất, đồng thời sở hữu lợi thế cốt lõi về khả năng trích xuất mức độ quan trọng có cấu trúc của từng đường chuyền và từng cầu thủ thông qua các thuật toán XAI trên đồ thị.
+3. **Thực thi Quyết định D4:** Biến thể `mpnn_lastedge` đạt Validation AUC-PR trung bình 5 seeds là 0.5921, cao hơn baseline MPNN mean (0.5828) là +0.0093. Tuy nhiên, mức cải thiện này chưa đạt ngưỡng tối thiểu 0.0100 đã đăng ký trước trong kế hoạch nghiên cứu. Theo đúng nguyên tắc khoa học và tiêu chí chọn mô hình trên tập validation, **mô hình MPNN Mean Pooling nguyên bản tiếp tục được duy trì làm kiến trúc backbone chính thức** cho toàn bộ các giai đoạn XAI tiếp theo.
 
 ---
 
@@ -59,7 +59,7 @@ Chất lượng giải thích của đủ 6 phương pháp (`last_edge`, `edge_g
 - **Fidelity+:** Độ sụt giảm xác suất khi loại bỏ top-k cạnh quan trọng.
 - **Fidelity-:** Độ sụt giảm xác suất khi chỉ giữ lại top-k cạnh quan trọng.
 - **Sparsity:** Tỷ lệ nén của mặt nạ (trung bình 0.6939).
-- **Zero-mask Fraction & Độ tin cậy mở rộng:** Theo dõi tỉ lệ suy biến mask ($\max w_e \le 10^{-8}$), kiểm định Adebayo Parameter Randomization (200 đồ thị × 5 seeds), và Robustness 5 chế độ nhiễu.
+- **Zero-mask Fraction & Độ tin cậy mở rộng:** Theo dõi tỉ lệ suy biến mask ($\max w_e \le 10^{-8}$), kiểm định Adebayo Parameter Randomization (**1.222 đồ thị × 5 seeds**), và Robustness 5 chế độ nhiễu (**1.222 đồ thị × 5 seeds**).
 
 **Bảng 4.3: Đối sánh định lượng 6 phương pháp XAI (Mean ± SD qua 5 MPNN Checkpoints) và Gate D17 trên 1.222 đồ thị Test**
 
@@ -76,8 +76,8 @@ Chất lượng giải thích của đủ 6 phương pháp (`last_edge`, `edge_g
 
 **Thảo luận khoa học về RQ2:**
 1. **Kiểm định Paired Clustered Bootstrap theo trận đấu qua 5 MPNN checkpoints:** Gate D17 lấy mẫu lại 1.000 lần theo cụm `match_id` (57 trận) cho từng checkpoint MPNN. Kết quả cho thấy 4/5 phương pháp đều PASS 5/5 seeds (`last_edge` `+0.2337`, `edge_gradient` `+0.2106`, `pg_explainer` `+0.1967`, `gnn_explainer` `+0.1468`), trong khi `progressive_pass` trượt Gate D17 trên cả 5 seeds (`-0.0201`).
-2. **Tách biệt giữa Fidelity theo thứ hạng và độ tin cậy của mặt nạ:** Dù `pg_explainer` đạt Gate D17 5/5 seeds khi huấn luyện trên 500 đồ thị Train phân tầng, trung bình **59.62% ± 8.86%** đồ thị có mặt nạ suy biến về 0 ($\max w_e \le 10^{-8}$), khiến độ ổn định danh nghĩa đạt `1.0000` dù trọng số rỗng. Tương tự, `gnn_explainer` giữ cosine `0.8334` khi ngẫu nhiên hóa tham số Adebayo và chỉ đạt stability nhiễu `0.3450`.
-3. **Tính chuẩn mực của `edge_gradient` & kiểm chứng Robustness đa nhiễu:** `edge_gradient` tất định, không suy biến, đạt Gate D17 5/5 seeds, sụt mạnh nhất khi ngẫu nhiên hóa mô hình Adebayo (Spearman `0.1033`, $\Delta\text{Fid}$ drop `+0.2600`) và phản ứng rõ khi cấu trúc đồ thị bị xáo trộn (`structure_rewiring` Jaccard `0.5400`).
+2. **Tách biệt giữa Fidelity theo thứ hạng và độ tin cậy của mặt nạ:** Dù `pg_explainer` đạt Gate D17 5/5 seeds khi huấn luyện trên 500 đồ thị Train phân tầng, trung bình **59.62% ± 8.86%** đồ thị có mặt nạ suy biến về 0 ($\max w_e \le 10^{-8}$), khiến độ ổn định danh nghĩa đạt `1.0000` dù trọng số rỗng. Tương tự, `gnn_explainer` giữ cosine `0.8300` (`Jaccard = 0.6608`) khi ngẫu nhiên hóa tham số Adebayo trên 1.222 đồ thị và chỉ đạt stability nhiễu unseeded `0.3450`.
+3. **Tính chuẩn mực của `edge_gradient` & kiểm chứng Robustness đa nhiễu:** `edge_gradient` tất định, không suy biến, đạt Gate D17 5/5 seeds, sụt mạnh nhất trong các phương pháp phụ thuộc mô hình khi ngẫu nhiên hóa mô hình Adebayo (Spearman `0.1175`, $\Delta\text{Fid}$ drop `+0.2401`) và phản ứng rõ khi cấu trúc đồ thị bị xáo trộn (`structure_rewiring` Jaccard `0.4903`, `gnn_explainer` `edge_removal` Jaccard `0.5398`).
 
 ---
 
@@ -223,7 +223,7 @@ Cần nhấn mạnh một cách trung thực và tường minh về mặt khoa h
 
 ## 4.5. TỔNG KẾT VÀ ĐÓNG GÓP KHOA HỌC
 
-1. **Về mô hình dự đoán:** Khẳng định MPNN là kiến trúc GNN phù hợp nhất cho dữ liệu mạng chuyền bóng nhờ cơ chế nhúng đặc trưng cạnh đa chiều. Hiệu năng của MPNN tương đương (on par) với các baseline học máy phi đồ thị mạnh nhất ($p_{\text{Holm}} \approx 0.27$).
+1. **Về mô hình dự đoán:** Khẳng định MPNN là kiến trúc GNN phù hợp nhất cho dữ liệu mạng chuyền bóng nhờ cơ chế nhúng đặc trưng cạnh đa chiều. Sau hiệu chỉnh Holm, khác biệt AUC-PR với các baseline học máy phi đồ thị mạnh nhất chưa vượt ngưỡng ý nghĩa $\alpha = 0.05$ ($p_{\text{Holm}} = 0.0588$ vs RF; $0.0528$ vs ANN).
 2. **Về phương pháp giải thích:** Cung cấp đánh giá thực nghiệm độc lập và nghiêm ngặt về tính chất của các phương pháp XAI trên mạng chuyền bóng, phân tích rõ ràng vai trò chi phối của hành động cuối cùng trong chuỗi dứt điểm và kiểm định Gate D17 phân cụm theo trận đấu.
-3. **Về chỉ số đề xuất:** Đã đề xuất và kiểm chứng thành công chỉ số **Hybrid Centrality** với giao thức A/B chống rò rỉ mẫu, chứng minh tính vượt trội trong việc cân bằng giữa khả năng giữ nhịp luân chuyển bóng ($xT/90$) và phản ánh đóng góp sáng tạo cơ hội thực tế ($xA/90$, $Key Passes/90$), mang lại đóng góp gia tăng có ý nghĩa thống kê ($\Delta R^2 = +0.0786$, 95% Bootstrap CI $[0.0144, 0.1268]$).
+3. **Về chỉ số đề xuất (cần đối chiếu kết quả vá rò rỉ Set A/B):** Kết quả lịch sử trong mục 4.4 bên trên ghi nhận giai đoạn thăm dò trước khi vá rò rỉ chéo trận ($\Delta R^2 = +0.0786$). Sau kiểm toán rò rỉ sạch Set A/B (`results/paper/phase0_hybrid_explainer_comparison.csv`, trình bày chính thức trong bản thảo `paper/main.tex`), toàn bộ 3 phương pháp học được/gradient (`GNNExplainer +0.0083`, `Edge-Gradient +0.0018`, `PGExplainer -0.1227` do bão hòa 100% mask trên Set B) không mang lại mức tăng out-of-sample có ý nghĩa cho $xT/90$, trong khi hai heuristic `Progressive-Pass` ($+0.0822$) và `Last-Edge` ($+0.0487$) có mức tăng ý nghĩa nhưng gắn với vị trí sân và đường chuyền cuối.
 

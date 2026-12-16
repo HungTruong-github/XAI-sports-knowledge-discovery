@@ -7,10 +7,10 @@
     "threshold_source": "EPL validation, per seed (run_manifest.json)",
     "target_matches_used": "all 380 as test"
   },
-  "created_at": "2026-11-25T15:41:38.015115+00:00",
+  "created_at": "2026-12-15T21:45:41.978516+00:00",
   "git": {
-    "branch": "feature/cross-league-web",
-    "commit_sha": "67885655d16b65171b0e2af71296bbe9843ea6cf",
+    "branch": "paper-test",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
     "clean_working_tree": false,
     "is_git_repo": true
   },
@@ -30,7 +30,7 @@
     "graphs": 46480,
     "positives": 5670,
     "prevalence": 0.121988,
-    "graphs_sha256": "073d95c80f4a9cf5e8912a64a127320cca23362fc3f8e1cbd109a44e4da9e63a"
+    "graphs_sha256": "1b9f750fe0c1fa6d22c0ff3655956ccbaff6c34f44876ee7827935f38ae1fe37"
   },
   "feature_names": {
     "node_features": [
@@ -139,27 +139,27 @@
       "model": "gatv2",
       "seed": 456,
       "path": "experiments/official/gatv2/456/best_model.pt",
-      "sha256": "c8597cd93e38eb0dd1470923275cb8f0f9360ea8f54cad350a31d5ec0c19859b",
-      "epoch": 195,
-      "threshold_from_epl_validation": 0.6227,
+      "sha256": "b1bb439f7a98ad0d7278ac2a0239a99047f1f9331df55c162d09437f5b38c56f",
+      "epoch": 199,
+      "threshold_from_epl_validation": 0.5773,
       "n_parameters": 11841
     },
     {
       "model": "gatv2",
       "seed": 789,
       "path": "experiments/official/gatv2/789/best_model.pt",
-      "sha256": "468d1a77b0530179f65aeff48f30a8fe200f4493a857e762b4ce211bf0d95c81",
-      "epoch": 150,
-      "threshold_from_epl_validation": 0.5864,
+      "sha256": "e2f07e5ff0531adea3fabac5cdfdaefc5b93c6037a346ec53fe22079268be7e4",
+      "epoch": 137,
+      "threshold_from_epl_validation": 0.5955,
       "n_parameters": 11841
     },
     {
       "model": "gatv2",
       "seed": 1024,
       "path": "experiments/official/gatv2/1024/best_model.pt",
-      "sha256": "e3016dd454814327186be860d23983a9e36c53569b0fbe322655595ec505ca14",
-      "epoch": 101,
-      "threshold_from_epl_validation": 0.6136,
+      "sha256": "fc03fd78c40ab7636cc55fd037ca9aa3ec9f27f92dfa5367b45eb025ce058fca",
+      "epoch": 104,
+      "threshold_from_epl_validation": 0.6591,
       "n_parameters": 11841
     },
     {
@@ -211,45 +211,45 @@
       "model": "mpnn",
       "seed": 42,
       "path": "experiments/official/mpnn/42/best_model.pt",
-      "sha256": "545a04fb69d947eb6fdbc33f029ce82d5745b3cfe160ccbaa2a00d99e3a172e5",
-      "epoch": 32,
-      "threshold_from_epl_validation": 0.6955,
+      "sha256": "ad2f3f950fd239c13db388dd6f9e393282048d5615c9db62f1f28452de7bb47e",
+      "epoch": 34,
+      "threshold_from_epl_validation": 0.7227,
       "n_parameters": 47169
     },
     {
       "model": "mpnn",
       "seed": 123,
       "path": "experiments/official/mpnn/123/best_model.pt",
-      "sha256": "eb59c09fb9c4fc59664823209976868e04db92ed3fa627d38dde8bb9b52d1b4a",
-      "epoch": 29,
-      "threshold_from_epl_validation": 0.7318,
+      "sha256": "206732851abab708a527a39938281e4dd0c1c548ba1412b5bfdeab033240a361",
+      "epoch": 49,
+      "threshold_from_epl_validation": 0.7136,
       "n_parameters": 47169
     },
     {
       "model": "mpnn",
       "seed": 456,
       "path": "experiments/official/mpnn/456/best_model.pt",
-      "sha256": "ffc969de49936273f975a83c5fb1384cf022ab906e30d3f52e98b493ea29782f",
-      "epoch": 26,
-      "threshold_from_epl_validation": 0.6864,
+      "sha256": "69a16fb9d29b1cffbab6935a19d353ecaef5a32d98a8da799020df8c58aa9d23",
+      "epoch": 25,
+      "threshold_from_epl_validation": 0.65,
       "n_parameters": 47169
     },
     {
       "model": "mpnn",
       "seed": 789,
       "path": "experiments/official/mpnn/789/best_model.pt",
-      "sha256": "a22c807a01ab015aa89e6a2810cf73d385089456774755a4917688fc5d2c64e4",
-      "epoch": 40,
-      "threshold_from_epl_validation": 0.8409,
+      "sha256": "4c7fb0c99b290ed63533aa336c6f5fa8e3ba6059e73f3656be901dbf0bf05b9e",
+      "epoch": 48,
+      "threshold_from_epl_validation": 0.7591,
       "n_parameters": 47169
     },
     {
       "model": "mpnn",
       "seed": 1024,
       "path": "experiments/official/mpnn/1024/best_model.pt",
-      "sha256": "6a5725449489095093fd58522f488b0b98358405dcf55be44a9bc926c2d7363f",
+      "sha256": "82dee2b6bb6681b35426747abba9b55c48096f9d093dd42e1fd6e37a6ea75597",
       "epoch": 24,
-      "threshold_from_epl_validation": 0.7682,
+      "threshold_from_epl_validation": 0.7591,
       "n_parameters": 47169
     }
   ]

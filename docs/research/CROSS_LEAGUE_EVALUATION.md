@@ -44,39 +44,39 @@ Kết quả kiểm định Zero-shot trên toàn bộ **46.480 đồ thị La Li
 
 | Mô hình GNN Backbone | Số seed | EPL Test AUC-PR | La Liga Zero-shot AUC-PR [KTC 95%] | Hiệu số $\Delta$ AUC-PR [KTC 95%] | EPL Test AUC-ROC | La Liga Zero-shot AUC-ROC |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **MPNN (Edge-conditioned)** | 5 | **0.5996** | **0.5913** `[0.5793, 0.6038]` | `-0.0082 [-0.0427, +0.0281]` | **0.8756** | **0.8834 (+0.0077)** |
+| **MPNN (Edge-conditioned)** | 5 | **0.5945** | **0.5901** `[0.5784, 0.6023]` | `-0.0044 [-0.0394, +0.0322]` | **0.8725** | **0.8819 (+0.0094)** |
 | **GraphSAGE** | 5 | 0.5159 | 0.5230 `[0.5098, 0.5376]` | `+0.0071 [-0.0295, +0.0465]` | 0.8503 | 0.8658 (+0.0155) |
-| **GATv2** | 5 | 0.4620 | 0.4800 `[0.4673, 0.4933]` | `+0.0179 [-0.0196, +0.0578]` | 0.8408 | 0.8566 (+0.0159) |
+| **GATv2** | 5 | 0.4600 | 0.4795 `[0.4668, 0.4933]` | `+0.0195 [-0.0201, +0.0595]` | 0.8395 | 0.8557 (+0.0162) |
 | **GCN** | 5 | 0.4526 | 0.4625 `[0.4491, 0.4767]` | `+0.0099 [-0.0285, +0.0500]` | 0.8310 | 0.8491 (+0.0181) |
 
 ![Cross-League Model Transfer](file:///d:/Project/XAI-sports-knowledge-discovery/results/figures/official/fig6_cross_league.png)
 
 ### Phân tích thực nghiệm (20 checkpoints đã xác thực SHA-256 & 20/20 EPL Source Verification):
 1. **Không có sụp đổ xuyên giải đấu ở các GNN:** Không mô hình nào trong cả 4 kiến trúc có hiệu số AUC-PR giữa La Liga và tập Test EPL khác 0 có ý nghĩa thống kê (tất cả KTC 95% của $\Delta$ AUC-PR đều chứa 0).
-2. **Bảo toàn tuyệt đối thứ tự kiến trúc:** Xếp hạng hiệu năng giữ nguyên hoàn toàn trên La Liga (`MPNN 0.5913 > GraphSAGE 0.5230 > GATv2 0.4800 > GCN 0.4625`), phản ánh độ bền của các quy luật hình học chuyền bóng (vị trí, hướng, độ dài đường chuyền) dưới chuẩn hóa sân $120 \times 80$. Tỉ lệ dương nền ở La Liga thấp hơn EPL (`12,20%` so với `13,81%` trên Test EPL), nên việc MPNN duy trì `0.5913` tương ứng mức lift tăng từ `4,34×` lên `4,85×`.
-3. **Diễn giải Brier & AUC-ROC:** AUC-ROC của cả 4 GNN trên La Liga giữ ổn định hoặc nhỉnh nhẹ (`0.8491–0.8834`); Brier thô phản ánh ảnh hưởng từ `weighted_bce` của giai đoạn huấn luyện EPL và tỷ lệ nền thấp hơn ở La Liga (`0.1215–0.1568`).
+2. **Bảo toàn tuyệt đối thứ tự kiến trúc:** Xếp hạng hiệu năng giữ nguyên hoàn toàn trên La Liga (`MPNN 0.5901 > GraphSAGE 0.5230 > GATv2 0.4795 > GCN 0.4625`), phản ánh độ bền của các quy luật hình học chuyền bóng (vị trí, hướng, độ dài đường chuyền) dưới chuẩn hóa sân $120 \times 80$. Tỉ lệ dương nền ở La Liga thấp hơn EPL (`12,20%` so với `13,81%` trên Test EPL), nên việc MPNN duy trì `0.5901` tương ứng mức lift tăng từ `4,30×` lên `4,84×`.
+3. **Diễn giải Brier & AUC-ROC:** AUC-ROC của cả 4 GNN trên La Liga giữ ổn định hoặc nhỉnh nhẹ (`0.8491–0.8819`); Brier thô phản ánh ảnh hưởng từ `weighted_bce` của giai đoạn huấn luyện EPL và tỷ lệ nền thấp hơn ở La Liga.
 
 ---
 
 ## 4. RQ2 — Khả Năng Chuyển Giao Lời Giải Thích XAI & Độ Tin Cậy Trên La Liga (6 Phương Pháp × 5 Checkpoints)
 
-Kiểm định **Strict Zero-shot Transfer** cho toàn bộ **6 phương pháp giải thích** qua **toàn bộ 5 checkpoint MPNN chính thức của EPL** (`42, 123, 456, 789, 1024`) trên **1.200 đồ thị La Liga** phân tầng cân bằng lớp (600 dương, 600 âm, $\ge 4$ cạnh; `GNNExplainer` chạy đủ 1.200 đồ thị trên checkpoint tham chiếu `seed 456` và 300 đồ thị phân tầng trên 4 seed còn lại; `PGExplainer` huấn luyện thuần trên **500 đồ thị EPL Train**, không chạm dữ liệu La Liga):
+Kiểm định **Strict Zero-shot Transfer** cho toàn bộ **6 phương pháp giải thích** qua **toàn bộ 5 checkpoint MPNN chính thức của EPL** (`42, 123, 456, 789, 1024`) đồng bộ trên **toàn bộ 1.200 đồ thị La Liga** phân tầng cân bằng lớp (600 dương, 600 âm, $\ge 4$ cạnh; lưu tại `canonical_laliga_1200.csv`, `PGExplainer` huấn luyện thuần trên **500 đồ thị EPL Train**, không chạm dữ liệu La Liga):
 
 | Phương pháp Giải thích | Checkpoints | Fid+ (5-seed Mean) | Fid− (5-seed Mean) | $\Delta\text{Fid}$ | Zero-Mask Frac | Cross-seed Jaccard | Gate D17 vs Random [95% CI] | Trạng thái |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Last-Edge Heuristic** | 5 / 1.200g | **0.1964 ± 0.0315** | -0.0787 ± 0.0282 | **+0.2750** | 0.0000 | 1.0000 | **+0.2539** `[+0.2256, +0.2823]` | **PASS (5/5)** |
 | **Edge-Gradient** | 5 / 1.200g | 0.1585 ± 0.0384 | **-0.0975 ± 0.0401** | +0.2561 | 0.0000 | 0.6788 | **+0.2350** `[+0.2082, +0.2631]` | **PASS (5/5)** |
 | **PGExplainer** | 5 / 1.200g | 0.1696 ± 0.0278 | -0.0708 ± 0.0297 | +0.2404 | **0.5843** | 0.9250 | **+0.2193** `[+0.1918, +0.2468]` | **PASS (5/5, suy biến 58,4%)** |
-| **GNNExplainer** | 5 / 300–1.200g | 0.0793 ± 0.0179 | -0.0692 ± 0.0648 | +0.1484 | 0.0000 | 0.6819 | **+0.1528** `[+0.0985, +0.2077]` | **PASS (5/5)** |
+| **GNNExplainer** | 5 / 1.200g | 0.0845 ± 0.0161 | -0.0844 ± 0.0733 | +0.1689 | 0.0000 | 0.6774 | **+0.1478** `[+0.1190, +0.1756]` | **PASS (5/5)** |
 | **Progressive-Pass** | 5 / 1.200g | 0.0088 ± 0.0262 | 0.0059 ± 0.0539 | +0.0029 | 0.0000 | 1.0000 | -0.0182 `[-0.0434, +0.0078]` | **FAIL (0/5)** |
 | **Random Baseline** | 5 / 1.200g | 0.0186 ± 0.0156 | -0.0025 ± 0.0664 | +0.0211 | 0.0000 | 1.0000 | REF | **REF** |
 
-*Nguồn: `results/cross_league/official_5seed/script14/{xai_transfer_metrics,xai_transfer_by_checkpoint,xai_transfer_adebayo,xai_transfer_reliability}.csv` và `xai_transfer_manifest.json`.*
+*Nguồn: `results/cross_league/official_5seed/script14/{xai_transfer_metrics,xai_transfer_by_checkpoint,xai_transfer_adebayo,xai_transfer_reliability}.csv` (đồng bộ sang `results/cross_league/`) và `xai_transfer_manifest.json`.*
 
 ### Nhận định Khoa học & Kiểm định Độ tin cậy Xuyên giải đấu (Adebayo & 5-Perturbation):
-1. **Tái lập hoàn toàn quy luật Gate D17 từ EPL sang La Liga:** Thứ tự hiệu năng giữ nguyên tuyệt đối (`Last-edge +0.2539 > Edge-gradient +0.2350 > PGExplainer +0.2193 > GNNExplainer +0.1528 > Progressive-pass -0.0182`), chứng minh cả khi đối diện lối đá kiểm soát bóng của La Liga, cấu trúc cuối chuỗi chuyền bóng vẫn chi phối dự đoán cú sút.
-2. **Tái lập hiện tượng suy biến mặt nạ & phụ thuộc seed ngoài giải:** `PGExplainer` chuyển giao zero-shot bị suy biến về 0 ở **58,43%** đồ thị La Liga (tương đồng mức 59,62% trên EPL). Trên kiểm định Adebayo 200 đồ thị × 5 checkpoints (`xai_transfer_adebayo.csv`), `edge_gradient` giảm mạnh Spearman về `0.0789` (`Jaccard 0.2810`, `ΔFid drop = +0.2595`), trong khi `gnn_explainer` giữ nguyên cosine `0.8364` (`Jaccard 0.6791`).
-3. **Robustness đa nhiễu trên La Liga (`xai_transfer_reliability.csv`, 50 đồ thị × 5 seeds & 100 đồ thị × `seed 456`):** Dưới nhiễu tọa độ và đặc trưng nhỏ, các explainer phụ thuộc mô hình duy trì cosine `>= 0.9544`. Khi xóa cạnh (`edge_removal`), Jaccard của `gnn_explainer` giảm còn `0.5612` (`cosine 0.7832`); khi xáo trộn kết nối (`structure_rewiring`), Jaccard của `edge_gradient` giảm mạnh còn `0.4773` (`cosine 0.7215`), còn `progressive_pass` giữ nguyên `1.0000` dù xác suất dự đoán dịch chuyển `0.1238`.
+1. **Tái lập hoàn toàn quy luật Gate D17 từ EPL sang La Liga:** Thứ tự hiệu năng giữ nguyên tuyệt đối (`Last-edge +0.2539 > Edge-gradient +0.2350 > PGExplainer +0.2193 > GNNExplainer +0.1478 > Progressive-pass -0.0182`), chứng minh cả khi đối diện lối đá kiểm soát bóng của La Liga, cấu trúc cuối chuỗi chuyền bóng vẫn chi phối dự đoán cú sút.
+2. **Tái lập hiện tượng suy biến mặt nạ & phụ thuộc seed ngoài giải:** `PGExplainer` chuyển giao zero-shot bị suy biến về 0 ở **58,43%** đồ thị La Liga (tương đồng mức 59,62% trên EPL). Trên kiểm định Adebayo **1.200 đồ thị × 5 checkpoints** (`xai_transfer_adebayo.csv`), `edge_gradient` giảm mạnh Spearman về `0.1024` (`Jaccard 0.2848`, `ΔFid drop = +0.2560`), trong khi `gnn_explainer` vẫn giữ nguyên cosine `0.8288` (`Jaccard 0.6612`, Spearman `0.7341`).
+3. **Robustness đa nhiễu trên La Liga (`xai_transfer_reliability.csv`, đồng bộ 1.200 đồ thị × 5 seeds & 1.200 đồ thị × `seed 456`):** Dưới nhiễu tọa độ và đặc trưng nhỏ, các explainer phụ thuộc mô hình duy trì cosine `>= 0.9566`. Khi xóa cạnh (`edge_removal`), Jaccard của `gnn_explainer` giảm còn `0.5507` (`cosine 0.8054`); khi xáo trộn kết nối (`structure_rewiring`), Jaccard của `edge_gradient` giảm mạnh còn `0.5280` (`cosine 0.7433`), còn `progressive_pass` giữ nguyên `1.0000` dù xác suất dự đoán dịch chuyển `0.1262`.
 
 ---
 

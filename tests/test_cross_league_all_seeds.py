@@ -135,7 +135,7 @@ def test_checkpoint_fingerprints(manifest):
     official = (ROOT / "results/metadata/official/experiment_manifest.json").read_text(
         encoding="utf-8"
     )
-    best = {"gcn": 789, "mpnn": 789, "gatv2": 1024, "graphsage": 1024}
+    best = {"gcn": 789, "mpnn": 456, "gatv2": 1024, "graphsage": 1024}
     for c in cks:
         path = ROOT / c["path"]
         if path.exists():

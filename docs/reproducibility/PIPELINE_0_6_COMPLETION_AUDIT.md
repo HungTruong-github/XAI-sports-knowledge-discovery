@@ -74,7 +74,7 @@ Nguyên tắc đánh giá nghiêm ngặt: Phân biệt rõ giữa **Implementati
 | **3** | Đồ thị, Ablation cấu trúc & Độ nhạy | 11/11 | 11/11 | **PASS** | Đã chốt | 45.047 đồ thị (6.153 pos = 13,66%), 8 node + 12 edge features; `graph_size_distribution.csv` đồng bộ sau cắt (`25.828` $\ge 4$ cạnh); `06e_graph_ablation.py` hoàn tất (5 seeds, 10k bootstrap) | Chứng minh cấu trúc cạnh + message passing đóng góp thực ($p_{\text{Holm}} = 0,0042$); Quyết định 0003 đã chốt |
 | **4** | Chia tập Song song Theo Trận (Protocol 1 & 2) | 11/11 | 11/11 | **PASS** | Đã chốt | Protocol 1: `266/57/57` (`31.644/6.757/6.646`); Protocol 2: Set A/B `190/190` (`20/20` CLB) + `set_a_crossfit_5fold` | Gate 0 `PASS` trên cả 6/6 explainers; `split_protocols_{overview,checks}.csv` PASS 4/4 |
 | **5** | Huấn luyện GNN & Baselines | 10/10 | 10/10 | **PASS** | Đã chốt | Đủ 5 seeds cho 7 mô hình (35 runs), audit đồng bộ giao thức `06f_training_audit_and_calibration.py` (`training_fairness_audit.csv`), `all_models_test_metrics_all_seeds.csv` | So sánh công bằng `ann_sklearn` (`0.6117`) vs PyTorch `[64,32]` khớp giao thức `AdamW`/`val_auc_pr` (`0.6151` unweighted, `0.6155` weighted BCE, $p_{\text{Holm}} = 1.000$); tái lập 20 checkpoint chính thức tại `results/cross_league/official_5seed/` |
-| **6** | Đánh giá, Calibration & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Đã chốt | `model_comparison.csv`, `significance_tests.csv`, `calibration_comparison.csv` (ECE, Brier decomposition, Temperature/Platt scaling hậu kiểm fit trên Val) | RF (`0.6198`) và ANN (`0.6117`) nhỉnh hơn MPNN (`0.5996`, $p_{\text{Holm}}=0.273$); Platt scaling fit trên Val xóa bỏ méo xác suất do `weighted_bce` (giảm Brier $36.7\%$–$43.7\%$, ECE $\approx 0.009$–$0.010$ mà giữ nguyên AUC-PR) |
+| **6** | Đánh giá, Calibration & Thống kê Mô hình | 10/10 | 10/10 | **PASS** | Đã chốt | `model_comparison.csv`, `significance_tests.csv`, `calibration_comparison.csv` (ECE, Brier decomposition, Temperature/Platt scaling hậu kiểm fit trên Val) | RF (`0.6198`) và ANN (`0.6117`) nhỉnh hơn MPNN (`0.5945 ± 0.0139`, $p_{\text{Holm}}=0.0588$ / $0.0528$); Platt scaling fit trên Val xóa bỏ méo xác suất do `weighted_bce` (giảm Brier $35.6\%$–$43.7\%$, ECE $\approx 0.008$–$0.019$ mà giữ nguyên AUC-PR) |
 
 ---
 
@@ -105,13 +105,13 @@ Trong quá trình kiểm toán toàn diện, 8 vấn đề kỹ thuật và mâu
 - **Phát hiện:** 1 quả phạt góc có tọa độ $x = 120.9, y = 0.1$ dẫn đến đặc trưng chuẩn hóa vượt ngưỡng $[0, 1]$.
 - **Khắc phục:** Chạy lại `04_build_graphs.py` kích hoạt `clip_coordinates: true`, kẹp chính xác tọa độ về $x \in [0.0, 120.0], y \in [0.0, 80.0]$. Tái tạo `data/processed/official/graphs.pt` ($45.047$ đồ thị, $100\%$ đặc trưng nằm trong $[0.0, 1.0]$).
 
-### Lỗi 6: Thiếu artifact dự đoán nén để kiểm chứng độc lập mà không cần checkpoint
-- **Phát hiện:** Checkpoints binary `.pt` có dung lượng hàng trăm MB bị `.gitignore` hợp lệ, khiến reviewer trên clone mới không thể tự tính lại độ đo và chạy bootstrap nếu thiếu file dự đoán.
-- **Khắc phục:** Tạo artifact nén [`results/reproducibility/official_test_predictions_compact.csv.gz`](../../results/reproducibility/official_test_predictions_compact.csv.gz) dung lượng chỉ **102.7 KB**, lưu trữ toàn bộ $6.646$ dự đoán trên tập Test kèm `match_id`, `possession_id`, `y_true`, và xác suất dự đoán của checkpoint MPNN cục bộ (`10/11`, AUC-PR `0.5747`), Random Forest, Logistic Regression, ANN. Bộ kết quả 5-seed chính thức của 4 GNN (ngày `21/10/2026`, MPNN `0.5996 ± 0.0042`) được lưu tại `results/tables/official/model_comparison.csv`, `results/reproducibility/all_models_test_metrics_all_seeds.csv` và kiểm chứng 20/20 trong `results/cross_league/official_5seed/source_verification.csv`.
+### Lỗi 6: Bổ sung artifact dự đoán nén & lưu trữ đầy đủ 20 checkpoint trong Git
+- **Phát hiện:** Trước đây các checkpoint `.pt` và `models.joblib` bị `.gitignore` chặn, đồng thời xuất hiện hai thế hệ MPNN cục bộ khác nhau (`0.5747` ngày `10/11` vs `0.5996` ngày `21/10`).
+- **Khắc phục:** Đã đồng bộ hoàn chỉnh bộ **20 checkpoint GNN chính thức (4 GNN × 5 seeds)** (`models/paper_mpnn_5seed/` khớp 100% `experiments/official/mpnn/` với `MPNN 0.5945 ± 0.0139`; `GCN 0.4526`, `GATv2 0.4600`, `GraphSAGE 0.5159`) và **5 bundle `models.joblib`** (`RF`, `ANN`, `LR`) vào hệ thống kiểm soát phiên bản `.gitignore` (mỗi file `< 26 MB`), đồng thời tái tạo [`results/reproducibility/official_test_predictions_compact.csv.gz`](../../results/reproducibility/official_test_predictions_compact.csv.gz) từ checkpoint chọn theo Validation `seed 456` (`AUC-PR 0.5860`, khớp 100% với Bước 7–8 và Bước 10 `results/cross_league/official_5seed/source_verification.csv`).
 
-### Lỗi 7: Phân tách minh bạch checkpoint cục bộ cũ (`10/11`) và đợt chạy 5-seed chính thức (`21/10`)
-- **Phát hiện:** Các file checkpoint đơn `.pt` tại `models/official/*_best.pt` được tạo ngày 11/10/2026 (được Phase 1 / Bước 7 tham chiếu qua SHA-256 `afe94d38...` trên MPNN) có mã SHA khác với SHA trong `results/metadata/official/experiment_manifest.json` (đợt chạy 5-seed chính thức ngày 21–22/10/2026). Ngoài ra từng tồn tại thư mục chạy nháp 1-epoch (`10/16`) tại `experiments/official/gcn/` gây nhiễu kiểm tra fingerprint.
-- **Khắc phục:** Đã xóa thư mục chạy nháp `experiments/official/gcn/`, giữ nguyên `models/official/*_best.pt` cho khả năng tái lập Bước 7, đồng thời tách rõ nhãn `local_single_ckpt_1011` trong `results/tables/official/calibration_comparison.csv`. Auditor đối soát 20 checkpoint chính thức theo manifest một cách minh bạch, không gán `PASS` giả mạo khi `.pt` từng seed bị `.gitignore`.
+### Lỗi 7: Đồng nhất checkpoint đại diện `models/official/*_best.pt` với đợt chạy 5-seed chính thức
+- **Phát hiện:** Các file checkpoint đơn `.pt` tại `models/official/*_best.pt` trước đây mang chữ ký khác đợt chạy 5-seed chính thức trong `results/metadata/official/experiment_manifest.json`.
+- **Khắc phục:** Toàn bộ 4 kiến trúc GNN (20 seed `.pt`) và 3 biến thể readout đã được đồng bộ 100% SHA-256 giữa `models/official/*_best.pt`, `models/paper_mpnn_5seed/`, `experiments/official/`, `results/metadata/official/experiment_manifest.json`, `results/tables/official/calibration_comparison.csv` (`5seed_official` và `5seed_disk_readout`), và kiểm chứng tái lập 20/20 trong `results/cross_league/official_5seed/source_verification.csv`.
 
 ### Lỗi 8: Chưa có cơ chế Schema JSON kiểm toán tự động
 - **Phát hiện:** Chưa có bộ schema chuẩn tắc để xác thực file báo cáo kiểm toán `pipeline_audit.json`.
@@ -129,36 +129,36 @@ Bảng trích xuất trực tiếp từ [`results/tables/official/model_comparis
 |---|---|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Random Forest** | Tier 3(a) — Tabular | 5 | **0.6198 ± 0.0017** | **0.8855 ± 0.0006** | **0.5892 ± 0.0047** | 0.0868 ± 0.0002 | 0.4263 |
 | **ANN (MLP)** | Tier 3(a) — Tabular | 5 | 0.6117 ± 0.0097 | 0.8839 ± 0.0018 | 0.5822 ± 0.0099 | **0.0787 ± 0.0013** | 0.2991 |
-| **MPNN (đề xuất)** | Tier 2 — GNN Backbone | 5 | **0.5996 ± 0.0042** | 0.8757 ± 0.0034 | 0.5762 ± 0.0036 | 0.1302 ± 0.0114 | 0.7446 |
+| **MPNN (đề xuất)** | Tier 2 — GNN Backbone | 5 | **0.5945 ± 0.0139** | 0.8725 ± 0.0077 | 0.5726 ± 0.0079 | 0.1264 ± 0.0074 | 0.7209 |
 | **GraphSAGE** | Tier 2 — GNN Baseline | 5 | 0.5159 ± 0.0022 | 0.8504 ± 0.0009 | 0.5139 ± 0.0066 | 0.1460 ± 0.0049 | 0.6536 |
-| **GATv2** | Tier 2 — GNN Baseline | 5 | 0.4620 ± 0.0048 | 0.8407 ± 0.0014 | 0.4934 ± 0.0048 | 0.1534 ± 0.0070 | 0.6173 |
+| **GATv2** | Tier 2 — GNN Baseline | 5 | 0.4600 ± 0.0045 | 0.8395 ± 0.0008 | 0.4893 ± 0.0075 | 0.1566 ± 0.0107 | 0.6191 |
 | **GCN** | Tier 2 — GNN Backbone | 5 | 0.4526 ± 0.0048 | 0.8310 ± 0.0013 | 0.4722 ± 0.0065 | 0.1688 ± 0.0058 | 0.6354 |
 | **Logistic Regression** | Tier 3(a) — Tabular | 5 | 0.3378 ± 0.0000 | 0.8221 ± 0.0000 | 0.4531 ± 0.0000 | 0.1847 ± 0.0000 | 0.6591 |
 
 > **Kiểm định công bằng huấn luyện (Bước 5) & Calibration hậu kiểm (Bước 6)** (`scripts/06f_training_audit_and_calibration.py`):
 > - Huấn luyện lại MLP `[64, 32]` bằng PyTorch theo đúng giao thức `configs/train.yaml` (`AdamW`, `ReduceLROnPlateau`, dừng sớm theo Validation AUC-PR trên 57 trận) cho AUC-PR Test tương đương (`0.6151 ± 0.0018` unweighted; `0.6155 ± 0.0056` với `weighted_bce`; $p_{\text{Holm}} = 1.000$ so với `ann_sklearn_official`).
-> - Tuy nhiên, `weighted_bce` (`pos_weight ≈ 6.31`) đẩy sai số calibration Brier từ `0.0783` (ECE `0.0113`) lên `0.1385` (ECE `0.1966`). Hiệu chỉnh Platt scaling fit trên tập Validation khôi phục nguyên vẹn độ tin cậy xác suất trên tập Test mà giữ nguyên thứ tự xếp hạng AUC-PR: PyTorch weighted MLP (`Brier 0.1385 → 0.0780`, ECE `0.0092`); 3 biến thể 5-seed GNN (`mpnn_max`, `mpnn_attn`, `mpnn_lastedge`: Brier `0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`). Xem `results/tables/official/{training_fairness_audit,calibration_comparison}.csv`.
+> - Tuy nhiên, `weighted_bce` (`pos_weight ≈ 6.31`) đẩy sai số calibration Brier từ `0.0783` (ECE `0.0113`) lên `0.1385` (ECE `0.1966`). Hiệu chỉnh Platt scaling fit trên tập Validation khôi phục nguyên vẹn độ tin cậy xác suất trên tập Test mà giữ nguyên thứ tự xếp hạng AUC-PR: PyTorch weighted MLP (`Brier 0.1385 → 0.0780`, ECE `0.0092`); 4 GNN chính thức (`Brier 0.1264–0.1688 → 0.0814–0.0950`, ECE `0.0108–0.0193`); 3 biến thể readout `mpnn_{max,attn,lastedge}` (`Brier 0.1256–0.1424 → 0.0795–0.0815`, ECE `0.0089–0.0100`). Xem `results/tables/official/{training_fairness_audit,calibration_comparison}.csv`.
 
 ### 5.2 Kết quả kiểm định ý nghĩa thống kê (Paired Cluster Bootstrap theo trận, 10.000 mẫu, hiệu chỉnh Holm)
 
 Trích xuất từ [`results/tables/official/significance_tests.csv`](../../results/tables/official/significance_tests.csv):
-- **MPNN vs Random Forest (AUC-PR):** Chênh lệch $\Delta = -0.0203$, KTC 95% $[-0.0418, +0.0016]$, $p_{\text{raw}} = 0.0682$, $p_{\text{holm}} = 0.2728$. Kết luận: **Không khác biệt có ý nghĩa thống kê** ở mức $\alpha = 0.05$ (khoảng tin cậy chứa giá trị 0).
-- **MPNN vs GraphSAGE (AUC-PR):** Chênh lệch $\Delta = +0.0837$, KTC 95% $[+0.0674, +0.0998]$, $p_{\text{holm}} < 0.001$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê** so với GraphSAGE.
-- **MPNN vs GATv2 (AUC-PR):** Chênh lệch $\Delta = +0.1376$, KTC 95% $[+0.1192, +0.1558]$, $p_{\text{holm}} < 0.001$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
-- **MPNN vs GCN (AUC-PR):** Chênh lệch $\Delta = +0.1470$, KTC 95% $[+0.1285, +0.1652]$, $p_{\text{holm}} < 0.001$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
+- **MPNN vs Random Forest (AUC-PR):** Chênh lệch $\Delta = -0.0254$, KTC 95% $[-0.0468, -0.0039]$, $p_{\text{raw}} = 0.0196$, $p_{\text{holm}} = 0.0588$ (và so với ANN: $\Delta = -0.0172$, $p_{\text{holm}} = 0.0528$). Kết luận: **Sau hiệu chỉnh đa kiểm định Holm ở mức $\alpha = 0.05$, chưa có sự tách biệt có ý nghĩa thống kê**, dù ước lượng điểm nghiêng về Random Forest và ANN.
+- **MPNN vs GraphSAGE (AUC-PR):** Chênh lệch $\Delta = +0.0785$, KTC 95% $[+0.0596, +0.0985]$, $p_{\text{holm}} = 0.0042$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê** so với GraphSAGE.
+- **MPNN vs GATv2 (AUC-PR):** Chênh lệch $\Delta = +0.1345$, KTC 95% $[+0.1091, +0.1595]$, $p_{\text{holm}} = 0.0042$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
+- **MPNN vs GCN (AUC-PR):** Chênh lệch $\Delta = +0.1419$, KTC 95% $[+0.1187, +0.1650]$, $p_{\text{holm}} = 0.0042$. Kết luận: **MPNN vượt trội có ý nghĩa thống kê**.
 
 ### 5.3 Kết luận khoa học trung thực
-Không có sự gượng ép hay thiên kiến kết quả để khẳng định GNN bắt buộc phải tốt nhất. Dữ liệu thực tế cho thấy các mô hình học bảng (Random Forest và ANN) đạt hiệu năng cao hơn một chút so với MPNN trên dự đoán xác suất cú sút tĩnh. Tuy nhiên, MPNN là mô hình biểu diễn đồ thị vượt trội nhất ($+0.0837$ AUC-PR so với baseline GNN tốt thứ nhì), đồng thời cho phép trích xuất giải thích ở cấp độ từng đường chuyền và từng cầu thủ tương tác (mục tiêu cốt lõi của Bài toán 2 về XAI).
+Không có sự gượng ép hay thiên kiến kết quả để khẳng định GNN bắt buộc phải tốt nhất. Dữ liệu thực tế cho thấy các mô hình học bảng (Random Forest và ANN) đạt hiệu năng cao hơn một chút so với MPNN trên dự đoán xác suất cú sút tĩnh. Tuy nhiên, MPNN là mô hình biểu diễn đồ thị vượt trội nhất ($+0.0785$ đến $+0.1419$ AUC-PR so với các GNN khác), đồng thời cho phép trích xuất giải thích ở cấp độ từng đường chuyền và từng cầu thủ tương tác (mục tiêu cốt lõi của Bài toán 2 về XAI).
 
 ### 5.4 Phân tích công bằng thông tin đầu vào & Feature Ablation (Lợi thế của `final_x`, `final_y`)
-Để giải thích khách quan tại sao Random Forest và ANN đạt AUC-PR nhỉnh hơn MPNN ($0.6198$ và $0.6117$ vs $0.5996$), nghiên cứu đã thực hiện thí nghiệm cô lập đặc trưng (Ablation study, chi tiết tại `results/tables/official/baseline_feature_ablation.csv`):
+Để giải thích khách quan tại sao Random Forest và ANN đạt AUC-PR nhỉnh hơn MPNN ($0.6198$ và $0.6117$ vs $0.5945$), nghiên cứu đã thực hiện thí nghiệm cô lập đặc trưng (Ablation study, chi tiết tại `results/tables/official/baseline_feature_ablation.csv`):
 - Khi cung cấp đủ 10 đặc trưng tổng hợp bao gồm tọa độ kết thúc của đợt tấn công (`final_x`, `final_y`), Random Forest đạt AUC-PR $0.620$, ANN đạt $0.612$.
 - Khi **loại bỏ `final_x` và `final_y`**, AUC-PR của Random Forest giảm mạnh từ $0.620$ xuống **$0.268$**; ANN giảm từ $0.612$ xuống **$0.271$**.
 - Ngược lại, nếu **chỉ dùng duy nhất 2 đặc trưng `final_x` và `final_y`**, ANN vẫn đạt AUC-PR lên tới **$0.623$**!
 - **Ý nghĩa phương pháp luận:** 
   1. Tọa độ điểm cuối của chuỗi chuyền bóng mang tín hiệu cực kỳ áp đảo (đường chuyền cuối cùng đưa bóng vào khu vực 1/3 sân đối phương hoặc vòng cấm địa có xác suất chuyển hóa thành cú sút rất cao).
   2. Trong bài toán phân loại hồi cứu (retrospective sequence classification), `final_x, final_y` là đặc trưng hợp lệ sau khi possession kết thúc. Tuy nhiên, đối với bài toán dự đoán trực tuyến theo thời gian thực (online prediction), thông tin về điểm kết thúc của chuỗi chưa thể có sẵn tại các thời điểm ban đầu.
-  3. Các kiến trúc GNN baseline (GCN, GATv2, GraphSAGE) chỉ tổng hợp node features qua ma trận kề mà không dùng edge attributes hay readout nhắm riêng vào vị trí kết thúc, trong khi MPNN có tận dụng cạnh chuyền bóng nên đạt kết quả tiệm cận tabular baselines ($0.5996$). Do đó, so sánh giữa GNN và baselines cần được xem xét trên góc độ bất đối xứng thông tin đầu vào này.
+  3. Các kiến trúc GNN baseline (GCN, GATv2, GraphSAGE) chỉ tổng hợp node features qua ma trận kề mà không dùng edge attributes hay readout nhắm riêng vào vị trí kết thúc, trong khi MPNN có tận dụng cạnh chuyền bóng nên đạt kết quả tiệm cận tabular baselines ($0.5945$). Do đó, so sánh giữa GNN và baselines cần được xem xét trên góc độ bất đối xứng thông tin đầu vào này.
 
 ### 5.5 Phân tích độ nhạy của quy tắc cắt tại cú sút và loại 318 đồ thị ngắn (Decision 0001 & 0003)
 Số liệu từ `results/tables/official/graph_build_report.csv` và `cleaning_report.csv`:
@@ -175,12 +175,12 @@ Trong code triển khai tại `src/xai_football/evaluation/significance.py`:
 
 ### 5.7 Thống nhất và đối chiếu phương pháp Bootstrap: 5-Seed Pooled Ensemble vs Single-Seed Checkpoint
 Trong hồ sơ kiểm toán độc lập, reviewer có thể nhận thấy hai khoảng tin cậy được báo cáo:
-1. **Khoảng KTC chính thức trong `significance_tests.csv`:** $\Delta = -0.0203$, KTC 95% **$[-0.0418, +0.0016]$**, $p_{\text{holm}} = 0.2728$.
-2. **Khoảng KTC kiểm tra nhanh trong `pipeline_audit.json`:** $\Delta$, KTC 95% **$[-0.0718, -0.0185]$**.
+1. **Khoảng KTC chính thức trong `significance_tests.csv`:** $\Delta = -0.0254$, KTC 95% **$[-0.0468, -0.0039]$**, $p_{\text{holm}} = 0.0588$.
+2. **Khoảng KTC kiểm tra nhanh trong `pipeline_audit.json`:** $\Delta$, KTC 95% **$[-0.0565, -0.0114]$**.
 
 **Nguyên nhân phương pháp luận:**
-- **Đại lượng ước lượng trong `significance_tests.csv` (10.000 vòng):** Được tính trên xác suất dự đoán trung bình qua 5 seed ngẫu nhiên (**Pooled 5-Seed Ensemble Average**). Quy trình này triệt tiêu phương sai khởi tạo trọng số, đo lường năng lực kỳ vọng thuần túy của kiến trúc mô hình. Do triệt tiêu nhiễu seed, khoảng tin cậy hẹp hơn và bao trùm giá trị 0 ($p = 0.2728$), chứng minh hiệu năng của MPNN tiệm cận và không khác biệt có ý nghĩa thống kê so với Random Forest ở mức $\alpha = 0.05$.
-- **Đại lượng ước lượng trong `pipeline_audit.json` (1.000 vòng):** Được tính độc lập trên **Single Best Checkpoint** duy nhất (MPNN seed 789: AUC-PR $0.5969$) đối đầu với 1 mô hình Random Forest ($0.6198$). Do chỉ dùng một lần chạy đơn lẻ, phương sai mẫu cao hơn, phản ánh khoảng dao động khi triển khai một mô hình riêng rẽ.
+- **Đại lượng ước lượng trong `significance_tests.csv` (10.000 vòng):** Được tính trên xác suất dự đoán trung bình qua 5 seed ngẫu nhiên (**Pooled 5-Seed Ensemble Average**). Quy trình này triệt tiêu phương sai khởi tạo trọng số, đo lường năng lực kỳ vọng thuần túy của kiến trúc mô hình ($p_{\text{holm}} = 0.0588 > 0.05$ sau hiệu chỉnh Holm).
+- **Đại lượng ước lượng trong `pipeline_audit.json` (1.000 vòng):** Được tính độc lập trên **Single Best Checkpoint** duy nhất (MPNN seed 456 chọn theo Validation: Test AUC-PR $0.5860$) đối đầu với Random Forest (`0.6196` cùng seed 456). Do chỉ dùng một lần chạy đơn lẻ, phương sai mẫu cao hơn, phản ánh khoảng dao động khi triển khai một mô hình riêng rẽ.
 
 **Kết luận khoa học thống nhất:** Cả hai cách ước lượng đều khẳng định một sự thật thực nghiệm nhất quán: **Random Forest và ANN đạt hiệu năng tương đương hoặc nhỉnh hơn MPNN một chút** trên bài toán dự đoán xác suất cú sút tĩnh, do đặc trưng bảng tổng hợp điểm kết thúc quá hiệu quả. Không có sự phóng đại hay thiên kiến để gượng ép GNN phải thắng; thay vào đó, MPNN là mô hình biểu diễn đồ thị vượt trội nhất ($+0.08$ đến $+0.15$ AUC-PR so với các GNN khác) và mang lại giá trị độc bản về khả năng giải thích cấu trúc mạng lưới (XAI).
 

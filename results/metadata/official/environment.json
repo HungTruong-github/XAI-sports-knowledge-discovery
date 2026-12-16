@@ -24,7 +24,7 @@
   "cuda_device_name": "CPU only",
   "git": {
     "branch": "paper-test",
-    "commit_sha": "9b38b0ab0e5bc373ec337a719e366feb5464e150",
+    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
     "clean_working_tree": false
   },
   "config_hashes": {

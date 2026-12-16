@@ -28,6 +28,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import joblib  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from xai_football.data.collect import get_dataset_checksum_summary  # noqa: E402
@@ -47,7 +48,11 @@ from xai_football.utils.paths import (  # noqa: E402
     get_tables_dir,
     resolve_project_path,
 )
-from xai_football.utils.provenance import compute_dict_sha256, get_git_info  # noqa: E402
+from xai_football.utils.provenance import (  # noqa: E402
+    compute_dict_sha256,
+    compute_file_sha256,
+    get_git_info,
+)
 from xai_football.utils.seed import seed_everything  # noqa: E402
 
 logger = get_logger("train_baselines")
@@ -197,9 +202,23 @@ def main() -> int:
         pd.DataFrame(seed_val_rows).to_csv(seed_dir / "validation_metrics.csv", index=False)
         pd.DataFrame(seed_test_rows).to_csv(seed_dir / "test_metrics.csv", index=False)
 
+        model_bundle_path = seed_dir / "models.joblib"
+        joblib.dump(
+            {
+                "models": results["models"],
+                "scaler": results["scaler"],
+                "features": list(X_all.columns),
+                "seed": seed,
+            },
+            model_bundle_path,
+            compress=("xz", 3),
+        )
+
         manifest_seed = {
             "model_type": "tabular_baselines",
             "models": list(results["models"].keys()),
+            "model_bundle": model_bundle_path.name,
+            "model_bundle_sha256": compute_file_sha256(model_bundle_path),
             "features": list(X_all.columns),
             "seed": seed,
             "threshold_strategy": args.threshold_strategy,

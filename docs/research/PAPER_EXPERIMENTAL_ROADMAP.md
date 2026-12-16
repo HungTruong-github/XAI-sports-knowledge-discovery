@@ -2,8 +2,8 @@
 
 **Mục tiêu tài liệu:** Chuyển hóa dự án *XAI-Football* từ mức Khóa luận tốt nghiệp thành **bài báo khoa học đạt chuẩn phản biện đồng cấp (Peer-Reviewed Journal / Conference)**, bảo đảm **mọi nhận định, lập luận và đóng góp khoa học đều có số liệu thực nghiệm định lượng, kiểm định thống kê và mã nguồn tái lập đi kèm**.
 
-**Ngày lập kế hoạch:** 2026-11-27 *(Cập nhật trạng thái thực thi Bước 3 & 4 trên nhánh `paper-test`: 2026-12-07)*  
-**Trạng thái hiện tại:** Đã hoàn tất **Giai đoạn 0** (vá rò rỉ Set A/B, xóa `crossfit_5fold.json`, kiểm toán `PASS` cho cả 6/6 explainers), **Giai đoạn 1**, và **Exp 3.1** (`scripts/06e_graph_ablation.py`, 50 checkpoints, 10.000 bootstrap). Các mục Giai đoạn 2 và Cross-League RQ2/RQ3 (Exp 3.2) giữ nguyên là việc chưa chạy trong `paper/main.tex`.
+**Ngày lập kế hoạch:** 2026-11-27 *(Đã đồng bộ hoàn chỉnh 20 checkpoint `.pt`, 5 bundle `models.joblib` và bộ mẫu chuẩn 1.222 EPL / 1.200 La Liga trên nhánh `paper-test`: 2026-12-16)*  
+**Trạng thái hiện tại:** Đã hoàn tất **Giai đoạn 0** (vá rò rỉ Set A/B, xóa `crossfit_5fold.json`, kiểm toán `PASS` cho cả 6/6 explainers), **Giai đoạn 1** (đồng bộ 1.222 đồ thị Test cho Benchmark, Determinism, Gate D17, Adebayo và Multi-Perturbation), **Exp 3.1** (`scripts/06e_graph_ablation.py`, 50 checkpoints, 10.000 bootstrap), và **Cross-League RQ1/RQ2** (`1.200` La Liga × 5 checkpoints). Các phân tích RQ3 mở rộng chưa chạy (`Exp 2.1–2.4` và Set A/B trên La Liga) được ghi rõ là việc chưa thực hiện trong `paper/main.tex`.
 **Tiêu đề định hướng cho bài báo:**  
 > *From Possession Graphs to Player Contribution: Evaluating the Faithfulness and Utility of Graph Neural Network Explanations in Football*
 
@@ -26,7 +26,7 @@ Thay vì trình bày 3 thí nghiệm rời rạc hoặc cố tuyên bố *"GNN t
 
 ### 2.1. Những tài sản thực nghiệm ĐÃ CÓ SẴN và đạt chuẩn paper
 1. **Hiệu năng 4 GNN × 5 seeds & Kiểm định cặp Holm-Bonferroni (`results/tables/official/`):**
-   - `model_comparison.csv`, `significance_tests.csv`: MPNN (`0.5996 ± 0.0042` AUC-PR) ngang bằng về mặt thống kê với Random Forest (`0.6198`, $p_{\text{Holm}} = 0.2728$) và ANN (`0.6117`, $p_{\text{Holm}} = 0.2728$), vượt trội rõ rệt GraphSAGE (`0.5159`), GATv2 (`0.4620`), GCN (`0.4526`).
+   - `model_comparison.csv`, `significance_tests.csv`: MPNN (`0.5945 ± 0.0139` AUC-PR) chưa tách biệt có ý nghĩa sau hiệu chỉnh Holm với Random Forest (`0.6198`, $p_{\text{Holm}} = 0.0588$) và ANN (`0.6117`, $p_{\text{Holm}} = 0.0528$), vượt trội rõ rệt GraphSAGE (`0.5159`), GATv2 (`0.4600`), GCN (`0.4526`).
 2. **Thí nghiệm Fairness & Feature Ablation cho Tabular Baselines (`scripts/06c_baseline_feature_ablation.py`):**
    - `baseline_feature_ablation.csv`, `rf_permutation_importance.csv`, `final_x_by_label.csv`: Đã chứng minh gần như toàn bộ lợi thế của RF/ANN đến từ cặp tọa độ kết thúc `final_x, final_y` (44,62% nhãn dương rơi vào vòng cấm vs 4,63% nhãn âm). Khi loại bỏ `final_x, final_y`, AUC-PR của RF sụt từ `0.6198` xuống `0.2678` và ANN xuống `0.2713`, thấp hơn mọi mô hình GNN.
 3. **Thí nghiệm Readout Pooling (`scripts/evaluate_readouts.py`):**
@@ -264,5 +264,5 @@ Mọi nhận định viết trong bài báo **chỉ được phép xuất hiện
 | **3** | **Exp 1.2–1.5:** Tạo và chạy `scripts/17_xai_reliability_and_benchmark.py` (Benchmark Time/RAM, 3-tier Determinism, Player Ranking Stability $\rho/\tau$/RBO, Phân tầng $n_{\text{poss}}$ & Spatial Bias, Weight Randomization, Stronger Baselines) | **Critical** | `[x] Đã hoàn thành` |
 | **4** | **Exp 2.1–2.4:** Nâng cấp `calculator.py` (thêm PageRank) + `scripts/11` / `scripts/18` (so sánh Degree/Closeness/Eigenvector/PageRank & `Betw + ProgPass/90`, Partial Corr, VIF, OLS Adj-$R^2$/RMSE, PFA & 2D Sensitivity) | **Critical** | `[ ] Chưa viết` |
 | **5** | **Exp 3.1:** Tạo và chạy `scripts/06e_graph_ablation.py` (`mpnn_full`, `gatv2_with_edge_attr`, `mpnn_coalesce_weighted`, `mpnn_no_edge_attr`, `mpnn_shuffled_edges`, `mpnn_no_message_passing`, `starting_roles`, `min_edges_ge_3/4`, `open_play_only`, 5 seeds, 10k bootstrap) | **High** | `[x] Đã hoàn thành` |
-| **6** | **Exp 3.2:** Sửa `scripts/14` dùng đúng `PGExplainer`/`GNNExplainer` đóng băng cho RQ3 La Liga (bỏ `Last-edge`), tăng mẫu RQ2 lên 1.200 đồ thị, đồng bộ `CROSS_LEAGUE_EVALUATION.md` | **Medium–High** | `[ ] Chưa sửa (RQ1 đã đồng bộ)` |
+| **6** | **Exp 3.2:** Chạy đồng bộ RQ1 20 checkpoints + RQ2 6 explainers × 5 MPNN checkpoints × 1.200 đồ thị La Liga (Fidelity/Adebayo/Multi-Perturbation), đồng bộ `results/cross_league/` & `CROSS_LEAGUE_EVALUATION.md` (RQ3 Set A/B La Liga ghi rõ phạm vi chưa chạy) | **Medium–High** | `[x] Đã đồng bộ RQ1 & RQ2 1.200g` |
 | **7** | Tổng hợp toàn bộ bảng/hình vào `results/paper/` & `paper/main.tex` (`0 error(s)`, `check_manuscript.py` PASS) | **Final** | `[x] Đã đồng bộ số liệu hiện có` |

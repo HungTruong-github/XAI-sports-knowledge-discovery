@@ -1,0 +1,102 @@
+seed: 1024
+model_name: mpnn
+smoke_test: false
+pos_weight_from_train: 6.31146
+n_train_pos: 4328
+n_train_neg: 27316
+node_in_dim: 8
+edge_in_dim: 12
+timestamp: '2026-11-27T05:02:18.356825+00:00'
+git:
+  branch: paper
+  commit_sha: 808f86923fdd076ceac037d1ef49ef8f82457cca
+  clean_working_tree: false
+  is_git_repo: true
+config_hashes:
+  model_config: ef9cbd3fa9e82d47ef64b6a37b0ae91e5000f205f35ea470a372afddb70ec8e1
+  train_config: 8e6ea473c9710747a37c6db6c2285a6e4ac69d062d31e8fe9dafd026803f181b
+  data_config: 3e8bb73977814640ca84ffba9b806b1925b3f3bcf779a8e67a086f64d4a99581
+  split_config: 30e16b08c2da56026e34e9b191813cf07db9312292e5f13bb789dbae229e81bc
+model_config:
+  name: mpnn
+  type: gnn
+  num_layers: 3
+  hidden_dim: 64
+  dropout: 0.3
+  edge_dim: null
+  readout: mean
+  head_hidden_dim: 32
+train_config:
+  seed: 42
+  seeds:
+  - 42
+  - 123
+  - 456
+  - 789
+  - 1024
+  epochs: 200
+  batch_size: 64
+  optimizer:
+    name: adamw
+    lr: 0.001
+    weight_decay: 0.0001
+  scheduler:
+    name: reduce_on_plateau
+    monitor: val_auc_pr
+    patience: 10
+    factor: 0.5
+  loss:
+    name: weighted_bce
+    pos_weight: null
+    focal_gamma: 2.0
+  early_stopping:
+    monitor: val_auc_pr
+    mode: max
+    patience: 20
+  n_runs: 5
+  tracking:
+    backend: mlflow
+    output_dir: experiments
+data_config:
+  run_name: official
+  source: statsbomb_open_data
+  competitions:
+  - name: Premier League
+    season: 2015/2016
+    competition_id: 2
+    season_id: 27
+  expected_matches: 380
+  paths:
+    raw: data/raw
+    interim: data/interim
+    processed: data/processed
+  event_types_keep:
+  - Pass
+  - Shot
+  - Carry
+  - Dribble
+  - Ball Receipt*
+  - Dispossessed
+  preprocessing:
+    min_passes_per_possession: 2
+    drop_extra_time: true
+    drop_missing_coordinates: true
+    impute_coordinates: false
+  pitch:
+    length: 120
+    width: 80
+    normalize_attack_direction: true
+    force_flip_misoriented: false
+  labeling:
+    mode: possession_level
+    target: shot
+    shot_window_seconds: null
+split_config:
+  level: match
+  ratios:
+    train: 0.7
+    val: 0.15
+    test: 0.15
+  stratify_by: positive_label_rate
+  seed: 42
+  output_dir: data/splits

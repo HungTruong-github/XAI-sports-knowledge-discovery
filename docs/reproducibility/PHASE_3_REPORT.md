@@ -9,7 +9,7 @@
 ## 1. Thiết kế thực nghiệm: Validation Dev & Đối sánh 6 Phương pháp XAI (5 MPNN Checkpoints)
 
 1. **Xác nhận mô hình & Validation Dev (`scripts/17_xai_reliability_and_benchmark.py --modules V`, `results/paper/xai_dev_validation.csv`):**
-   - Dựa hoàn toàn trên kết quả Validation (không chạm tập Test), MPNN dẫn đầu nhóm GNN (`auc_pr = 0.5847 ± 0.0015`), với checkpoint đại diện là `models/paper_mpnn_5seed/456/best_model.pt` (`val_auc_pr = 0.5866`).
+   - Dựa hoàn toàn trên kết quả Validation (không chạm tập Test), MPNN dẫn đầu nhóm GNN (`auc_pr = 0.5828 ± 0.0031`), với checkpoint đại diện là `models/paper_mpnn_5seed/456/best_model.pt` (`val_auc_pr = 0.5866`).
    - Trên **200 đồ thị Validation** (100 dương, 100 âm, $E \ge 4$), `PGExplainer` (`lr=0.003, epochs=30`, fit trên 500 đồ thị Train phân tầng) đạt Gate D17 $+0.2516$ (`0.6000` mask suy biến về 0) nhỉnh hơn cấu hình độ nhạy `lr=0.001, epochs=50` ($+0.2389$, `0.5550` mask suy biến) trước khi khóa cấu hình cho Test.
 2. **Đánh giá chính thức trên Test (`--modules M5`, `results/paper/xai_gate_d17_extended.csv` & `xai_5seed_by_checkpoint.csv`):**
    - Tập mẫu Test chuẩn hóa: **1.222 đồ thị** cân bằng lớp 1:1 (611 dương, 611 âm, phủ 57/57 trận Test, $E \ge 4$, seed = 42).
@@ -26,7 +26,7 @@
 
 ## 2. Kết quả đối sánh chi tiết 5-Seed, Gate D17, Adebayo & Robustness (Bước 8)
 
-Nguồn dữ liệu: `results/paper/xai_gate_d17_extended.csv` (5 checkpoints × 1.222 đồ thị), `results/paper/xai_parameter_randomization.csv` (200 đồ thị × 5 checkpoints), `results/paper/xai_perturbation_reliability.csv`, và `results/tables/official/xai_comparison.csv` (`OFFICIAL_VERIFIED`, `official_test` `seed = 456`).
+Nguồn dữ liệu: `results/paper/xai_gate_d17_extended.csv` (5 checkpoints × 1.222 đồ thị), `results/paper/xai_parameter_randomization.csv` (1.222 đồ thị × 5 checkpoints), `results/paper/xai_perturbation_reliability.csv` (1.222 đồ thị × 5 checkpoints), và `results/tables/official/xai_comparison.csv` (`OFFICIAL_VERIFIED`, `official_test` `seed = 456`).
 
 | Thuật toán | Fid+ (5-seed Mean ± SD) | Fid− (5-seed Mean ± SD) | $\Delta\text{Fid}$ | Zero-Mask Frac | Cross-seed Cos / Jaccard | Gate D17 vs Random [95% CI trung bình] | Kết luận D17 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -37,10 +37,10 @@ Nguồn dữ liệu: `results/paper/xai_gate_d17_extended.csv` (5 checkpoints ×
 | `progressive_pass` | 0.0014 ± 0.0297 | -0.0081 ± 0.0490 | +0.0095 | 0.0000 | 1.0000 / 1.0000 | -0.0201 `[-0.0439, +0.0042]` | **FAIL** (0/5) |
 | `random` | 0.0154 ± 0.0133 | -0.0142 ± 0.0606 | +0.0296 | 0.0000 | 1.0000 / 1.0000 | 0.0000 (Tham chiếu) | **REF** |
 
-### Kiểm định Độ tin cậy Mở rộng (Adebayo & Multi-Perturbation Robustness):
-1. **Adebayo Parameter Randomization (200 đồ thị × 5 checkpoints):** Khi ngẫu nhiên hóa hoàn toàn trọng số MPNN, `edge_gradient` có độ sụt $\Delta\text{Fid}$ lớn nhất (`0.2600 ± 0.0496`) và tương quan thứ hạng mask giữa mô hình đã train và mô hình ngẫu nhiên giảm về **0.1033** (`Jaccard = 0.2490`). Ngược lại, `gnn_explainer` vẫn giữ `cosine = 0.8334 ± 0.0055` (`Jaccard = 0.6819`, Spearman `0.7485`) dù $\Delta\text{Fid}$ giảm `0.1523`, còn độ ổn định nhiễu đầu vào ở cấp thực thể là **0.3450** (`official_test`).
-2. **Suy biến mặt nạ của `PGExplainer` qua 5 seed:** `PGExplainer` đạt Gate D17 5/5 seed nhưng trung bình **59,62% ± 8,86%** mặt nạ suy biến ($\max w_e \le 10^{-8}$, dao động `44,93%` ở seed `1024` đến `68,82%` ở seed `789`), làm thổi phồng độ ổn định thành `1.0000` dù độ lớn cạnh gần bằng 0.
-3. **Multi-Perturbation Robustness (`xai_perturbation_reliability.csv`, 5 chế độ nhiễu):** Trên 50 đồ thị × 2 lần lặp qua cả 5 MPNN checkpoints (và 100 đồ thị × 3 lần lặp ở `seed 456`), `gnn_explainer` và `edge_gradient` khá mượt với nhiễu đặc trưng (`cosine >= 0.9622`) nhưng nhạy mạnh với nhiễu cấu trúc: `edge_removal` kéo Jaccard của `gnn_explainer` xuống `0.5392 ± 0.0476`, còn `structure_rewiring` kéo Jaccard của `edge_gradient` xuống `0.5400 ± 0.0265` trong khi `progressive_pass` bất biến `1.0000` dù xác suất dự đoán dịch chuyển `0.1398`.
+### Kiểm định Độ tin cậy Mở rộng (Adebayo & Multi-Perturbation Robustness trên đủ 1.222 đồ thị):
+1. **Adebayo Parameter Randomization (1.222 đồ thị × 5 checkpoints):** Khi ngẫu nhiên hóa hoàn toàn trọng số MPNN, `edge_gradient` có độ sụt $\Delta\text{Fid}$ phụ thuộc mô hình lớn nhất (`0.2401 ± 0.0440`) và tương quan thứ hạng mask giữa mô hình đã train và mô hình ngẫu nhiên giảm về **0.1175** (`Jaccard = 0.2791`). Ngược lại, `gnn_explainer` vẫn giữ `cosine = 0.8300 ± 0.0066` (`Jaccard = 0.6608`, Spearman `0.7489`) dù $\Delta\text{Fid}$ giảm `0.1782`, còn độ ổn định nhiễu đầu vào unseeded ở cấp thực thể là **0.3450** (`official_test`, 100 đồ thị).
+2. **Suy biến mặt nạ của `PGExplainer` qua 5 seed:** `PGExplainer` đạt Gate D17 5/5 seed nhưng trung bình **59,62% ± 8,86%** mặt nạ suy biến về 0 ($\max w_e \le 10^{-8}$, dao động `44,93%` ở seed `1024` đến `68,82%` ở seed `789`), làm thổi phồng độ ổn định thành `1.0000` dù độ lớn cạnh gần bằng 0.
+3. **Multi-Perturbation Robustness (`xai_perturbation_reliability.csv`, 5 chế độ nhiễu):** Trên toàn bộ **1.222 đồ thị × 2 lần lặp qua cả 5 MPNN checkpoints** (và 1.222 đồ thị × 3 lần lặp ở `seed 456`), `gnn_explainer` và `edge_gradient` khá mượt với nhiễu đặc trưng (`cosine >= 0.9678`) nhưng nhạy mạnh với nhiễu cấu trúc: `edge_removal` kéo Jaccard của `gnn_explainer` xuống `0.5398 ± 0.0076`, còn `structure_rewiring` kéo Jaccard của `edge_gradient` xuống `0.4903 ± 0.0280` trong khi `progressive_pass` bất biến `1.0000` dù xác suất dự đoán dịch chuyển `0.1409` (`seed 456`).
 
 ---
 
@@ -77,8 +77,8 @@ Nguồn dữ liệu: `results/paper/xai_gate_d17_extended.csv` (5 checkpoints ×
    - `results/paper/xai_dev_validation.csv` (Validation Dev trên 200 đồ thị, không rò rỉ Test)
    - `results/paper/xai_5seed_by_checkpoint.csv` (30 dòng: 5 checkpoints × 6 explainers)
    - `results/paper/xai_gate_d17_extended.csv` & `results/paper/xai_5seed_summary.csv` (tổng hợp 5-seed + Gate D17 + cross-seed mask similarity + Adebayo)
-   - `results/paper/xai_parameter_randomization.csv` (Adebayo 5 checkpoints × 200 đồ thị)
-   - `results/paper/xai_perturbation_reliability.csv` & `results/paper/xai_perturbation_by_seed.csv` (Robustness 5 chế độ nhiễu)
+   - `results/paper/xai_parameter_randomization.csv` (Adebayo 5 checkpoints × 1.222 đồ thị)
+   - `results/paper/xai_perturbation_reliability.csv` & `results/paper/xai_perturbation_by_seed.csv` (Robustness 5 chế độ nhiễu × 1.222 đồ thị)
    - `results/xai/official/mpnn/official_test/{xai_run_manifest.json,sample_manifest.csv,xai_metrics_by_graph.csv,xai_metrics_summary.csv,sparsity_fidelity_curves.csv,shap_feature_importance.csv}`
 3. **Mô hình Cross-Fitting Checkpoints Set A (`models/crossfit_set_a/`):**
    - `models/crossfit_set_a/crossfit_train_manifest.json`

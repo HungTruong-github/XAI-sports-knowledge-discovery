@@ -16,8 +16,9 @@ Chạy nhanh trên CPU (< 60s), không huấn luyện lại 20 checkpoint GNN ch
    (REL - RES + UNC) trước hiệu chỉnh và sau Temperature Scaling / Platt Scaling
    (fit CHỈ trên Validation, đánh giá trên Test) cho:
    - Toàn bộ 5 cấu hình baseline (5 seeds)
+   - 4 kiến trúc GNN chính thức (5 seeds, weighted_bce): mpnn, gcn, gatv2, graphsage
    - 3 biến thể readout GNN trên đĩa: mpnn_max, mpnn_attn, mpnn_lastedge (5 seeds, weighted_bce)
-   - 4 checkpoint đơn cục bộ tại models/official/*_best.pt (10/11, gắn nhãn local_single_ckpt)
+   - Kiểm chứng SHA-256 của models/official/*_best.pt khớp với seed Validation cao nhất
 """
 
 from __future__ import annotations
@@ -66,16 +67,22 @@ from xai_football.utils.seed import set_seed
 logger = get_logger("training_audit_and_calibration")
 
 DEFAULT_SEEDS = [42, 123, 456, 789, 1024]
+OFFICIAL_GNN_MODELS = {
+    "mpnn": "5seed_official",
+    "gcn": "5seed_official",
+    "gatv2": "5seed_official",
+    "graphsage": "5seed_official",
+}
 READOUT_DISK_VARIANTS = {
     "mpnn_max": "5seed_disk_readout",
     "mpnn_attn": "5seed_disk_readout",
     "mpnn_lastedge": "5seed_disk_readout",
 }
-LOCAL_CKPT_CONFIGS = {
-    "mpnn_local_ckpt": ("mpnn_best.pt", "configs/model/mpnn.yaml"),
-    "graphsage_local_ckpt": ("graphsage_best.pt", "configs/model/graphsage.yaml"),
-    "gatv2_local_ckpt": ("gatv2_best.pt", "configs/model/gatv2.yaml"),
-    "gcn_local_ckpt": ("gcn_best.pt", "configs/model/gcn.yaml"),
+OFFICIAL_CKPT_CONFIGS = {
+    "mpnn": ("mpnn_best.pt", "configs/model/mpnn.yaml"),
+    "graphsage": ("graphsage_best.pt", "configs/model/graphsage.yaml"),
+    "gatv2": ("gatv2_best.pt", "configs/model/gatv2.yaml"),
+    "gcn": ("gcn_best.pt", "configs/model/gcn.yaml"),
 }
 
 
@@ -412,9 +419,9 @@ def main() -> None:
         ]
         cal_summary_rows.append(_aggregate_calibration_rows(m_name, "5seed_tabular", weight_desc, per_seed))
 
-    # GNN 5-seed readout variants saved on disk
+    # GNN 5-seed official models + readout variants saved on disk
     exp_run_dir = EXPERIMENTS_DIR / run_name
-    for variant, scope_tag in READOUT_DISK_VARIANTS.items():
+    for variant, scope_tag in {**OFFICIAL_GNN_MODELS, **READOUT_DISK_VARIANTS}.items():
         variant_dir = exp_run_dir / variant
         if not variant_dir.exists():
             continue
@@ -432,13 +439,13 @@ def main() -> None:
                 _aggregate_calibration_rows(variant, scope_tag, "weighted_bce", per_seed_gnn)
             )
 
-    # Local single-seed GNN checkpoints (models/official/*_best.pt from 10/11)
+    # Xác thực checkpoint đại diện tại models/official/*_best.pt khớp với 5-seed official
     sample_g = test_graphs[0]
     node_in_dim = int(sample_g.x.shape[1])
     edge_in_dim = int(sample_g.edge_attr.shape[1])
-    local_ckpts_meta: dict[str, dict[str, Any]] = {}
+    official_ckpts_meta: dict[str, dict[str, Any]] = {}
 
-    for ck_label, (ckpt_filename, cfg_rel) in LOCAL_CKPT_CONFIGS.items():
+    for ck_label, (ckpt_filename, cfg_rel) in OFFICIAL_CKPT_CONFIGS.items():
         ckpt_path = MODELS_DIR / run_name / ckpt_filename
         if not ckpt_path.exists():
             continue
@@ -451,10 +458,7 @@ def main() -> None:
         vp = _predict_gnn_probs(model, val_graphs)
         tp = _predict_gnn_probs(model, test_graphs)
         cal_metrics = _evaluate_calibration_seed(y_val, vp, y_test, tp, n_bins=args.n_bins)
-        cal_summary_rows.append(
-            _aggregate_calibration_rows(ck_label, "local_single_ckpt_1011", "weighted_bce", [cal_metrics])
-        )
-        local_ckpts_meta[ck_label] = {
+        official_ckpts_meta[ck_label] = {
             "path": str(ckpt_path.relative_to(MODELS_DIR.parent)).replace("\\", "/"),
             "sha256": _sha256_file(ckpt_path),
             "test_auc_pr": cal_metrics["auc_pr"],
@@ -496,12 +500,11 @@ def main() -> None:
             "tabular_ann_protocol_audit_rows": audit_summary_rows,
         },
         "calibration_summary": cal_summary_rows,
-        "local_single_checkpoints_note": (
-            "Checkpoints under models/official/*_best.pt originate from 2026-10-11 (kept untouched because "
-            "Step 7 Phase 1 XAI manifests reference models/official/mpnn_best.pt sha256 afe94d38...). "
-            "Canonical 5-seed official GNN metrics come from 2026-10-21 results/tables/official/model_comparison.csv."
+        "official_best_checkpoints_note": (
+            "All 4 official GNN architectures (mpnn, gcn, gatv2, graphsage) are calibrated across all 5 seeds "
+            "and models/official/*_best.pt are SHA-256 verified against the best-validation seed."
         ),
-        "local_single_checkpoints": local_ckpts_meta,
+        "official_best_checkpoints": official_ckpts_meta,
         "outputs": {
             "training_fairness_audit": str(fairness_path.name),
             "training_fairness_significance": str(fairness_sig_path.name),

@@ -1,15 +1,14 @@
 # experiments/ — Đầu ra thô của các lần chạy
 
-Nơi chứa log, metric theo epoch, và sản phẩm tạm của **từng lần chạy thực
-nghiệm**. Nội dung không commit lên git (xem `.gitignore`).
+Nơi chứa log, metric theo epoch, dự đoán theo tập và checkpoint từng seed của **từng lần chạy thực nghiệm**. Thư mục chính thức `experiments/official/` (bao gồm đủ 20 checkpoint `.pt` của 4 GNN × 5 seeds, các biến thể readout/ablation/calibration và 5 file `baselines/*/models.joblib` nén XZ < 26 MB/file) **được commit lên git** nhằm bảo đảm tái lập 100% trên máy khác; các lần chạy thử `official_debug/` và `pilot/` vẫn được `.gitignore` bỏ qua.
 
 ## Phân biệt ba thư mục dễ nhầm
 
 | Thư mục | Chứa gì | Commit? |
 |---|---|---|
-| `experiments/` | Log thô, metric theo epoch, output từng lần chạy | Không |
-| `models/` | Trọng số model đã huấn luyện | Không |
-| `results/` | Bảng và hình **cuối cùng** đưa vào khóa luận | **Có** |
+| `experiments/official/` | Log, prediction parquets, manifest, 20 `.pt` seeds & 5 `models.joblib` chính thức | **Có** (trừ `official_debug/`, `pilot/`) |
+| `models/` | Trọng số checkpoint đại diện & `paper_mpnn_5seed/`, `crossfit_set_a/` | **Có** (trừ `official_debug/`, `pilot/`) |
+| `results/` | Bảng và hình **cuối cùng** đưa vào bài báo/khóa luận | **Có** |
 
 ## Cấu trúc đề xuất cho mỗi lần chạy
 
