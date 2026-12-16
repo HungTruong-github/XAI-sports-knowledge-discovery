@@ -4,3 +4,13 @@
 "Pure XAI Control (No Last Edge, alpha=0.0)",-0.3512,-0.1434,-0.139,-0.1807
 "Hybrid Centrality (Full, alpha=0.70)",0.4145,-0.1293,-0.0286,-0.047
 "Hybrid Control (No Last Edge, alpha=0.70)",0.4145,-0.1293,-0.0286,-0.047
+"Hybrid Centrality (Equal-weight, alpha=0.50)",0.144,-0.1872,-0.1038,-0.142
+Pure Centrality (PageRank),0.6452,0.4222,0.5472,0.3103
+Pure Centrality (Eigenvector),0.6386,0.3864,0.4995,0.2678
+Pure Centrality (Closeness),0.5852,0.294,0.3371,0.2831
+Pure Centrality (Degree Out),0.6441,-0.062,0.0157,0.0569
+Pure Centrality (Degree In),0.6679,0.3041,0.3806,0.2872
+Tactical Count (Progressive Passes/90),0.8239,0.103,0.1887,0.1506
+Tactical Count (Final-Third Passes/90),0.7788,0.6147,0.693,0.4607
+"Simple Hybrid (Betweenness + ProgressivePasses/90, alpha=0.00)",0.8239,0.103,0.1887,0.1506
+"Simple Hybrid (Betweenness + FinalThirdPasses/90, alpha=0.30)",0.8474,0.4965,0.5986,0.3943

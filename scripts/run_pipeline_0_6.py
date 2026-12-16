@@ -1,7 +1,7 @@
 """Điều phối và xuất minh chứng tự động cho Pipeline Bước 0–6 (Pipeline Runner & Evidence Bundle Exporter).
 
 Tham chiếu:
-    docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md
+    docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md
     docs/Quy_trinh_XAI_Football.md
 
 Chế độ hoạt động:

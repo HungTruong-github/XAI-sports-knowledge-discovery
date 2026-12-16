@@ -4,7 +4,7 @@
 
 **Domain Huấn luyện (Source Domain):** Premier League 2015/2016 (`competition_id: 2`, `season_id: 27`) — 380 trận đấu  
 **Domain Đánh giá Ngoại suy (Target Domain):** La Liga 2015/2016 (`competition_id: 11`, `season_id: 27`) — 380 trận đấu  
-**Giao thức Thực nghiệm (Protocol):** **Strict Zero-shot External Domain Transfer** (Khóa toàn bộ trọng số mô hình GNN, siêu tham số giải thích XAI và tham số co rút $\alpha^* = 0.70, m = 20$; giải La Liga được giữ kín hoàn toàn khỏi quá trình huấn luyện và tinh chỉnh).
+**Giao thức Thực nghiệm (Protocol):** **Strict Zero-shot External Domain Transfer** (Khóa toàn bộ trọng số mô hình GNN, siêu tham số giải thích XAI, ngưỡng $\alpha^*$ và trung bình co rút $\mu_{\text{global}}$ từ EPL Set A; giải La Liga được giữ kín hoàn toàn khỏi quá trình huấn luyện và tinh chỉnh).
 
 ---
 
@@ -15,7 +15,7 @@ Trong phân tích dữ liệu bóng đá và học máy trên đồ thị (Graph
 - **La Liga:** Kiểm soát bóng tuần hoàn theo vị trí (juego de posición), mật độ đường chuyền ngắn cao, cự ly đội hình hẹp hơn.
 
 Thay vì gộp dữ liệu hai giải để huấn luyện chung (vốn chỉ làm tăng dung lượng mẫu nhưng triệt tiêu khả năng kiểm định ngoại suy), nghiên cứu này thiết lập một **thực nghiệm chuyển giao không mẫu (zero-shot transfer)**:
-1. **Toàn bộ pipeline phát triển trên EPL 2015/16:** Huấn luyện 4 kiến trúc GNN (MPNN, GCN, GATv2, GraphSAGE) với 5 seeds, tối ưu hóa bộ giải thích XAI (GNNExplainer, Gate D17), và hiệu chuẩn chỉ số Hybrid Centrality ($\alpha^* = 0.70$, Shrinkage $m = 20$).
+1. **Toàn bộ pipeline phát triển trên EPL 2015/16:** Huấn luyện 4 kiến trúc GNN (MPNN, GCN, GATv2, GraphSAGE) với 5 seeds, tối ưu hóa bộ giải thích XAI (`gnn_explainer` / Gate D17), và đóng băng tham số Hybrid Centrality theo từng explainer ($\alpha^* = 0.75, \mu_{\text{global}} = 0.450609$ cho `gnn_explainer`; Shrinkage $m = 20$).
 2. **Khóa cứng toàn bộ tham số (Freezing):** Không huấn luyện lại bất kỳ trọng số nào, không tinh chỉnh ngưỡng hay siêu tham số.
 3. **Đánh giá trên toàn bộ 380 trận La Liga 2015/16 (46.480 đồ thị possession):** Kiểm tra tính tổng quát hóa qua ba câu hỏi nghiên cứu (RQ1, RQ2, RQ3).
 
@@ -80,80 +80,69 @@ Kiểm định **Strict Zero-shot Transfer** cho toàn bộ **6 phương pháp g
 
 ---
 
-## 5. RQ3 — Đánh Giá Chỉ Số Hybrid Centrality & Bảng Xếp Hạng Cầu Thủ La Liga
+## 5. RQ3 — Đánh Giá Chỉ Số Hybrid Centrality Đồng Bộ 6 Explainers Trên La Liga
 
-Sử dụng tham số đóng băng nghiêm ngặt: $\alpha^* = 0.70$ (70% Centrality, 30% XAI), mô hình co rút Empirical Bayes Shrinkage $m = 20.0$, ngưỡng tham gia tối thiểu $N_{\min} = 30$ possessions, loại thủ môn và lọc cầu thủ thi đấu $\ge 90$ phút.
+Sử dụng giao thức đồng bộ hoàn toàn với Bước 9 EPL: chọn tất định tối đa **30 đồ thị/trận** có $\ge 4$ cạnh trên toàn bộ **380 trận La Liga (`11.400` đồ thị)**, khóa nghiêm ngặt tham số $\alpha^*$ và $\mu_{\text{global}}$ đóng băng từ EPL Set A, Empirical Bayes Shrinkage $m = 20.0$, tối thiểu $N_{\min} = 30$ possessions, loại thủ môn và lọc $\ge 90$ phút (**394 cầu thủ đủ điều kiện**, và kiểm định độc lập Half A/B 190/190 trận với **379 cầu thủ** ở Half B).
 
-### 5.1. Ma trận Tương quan Tuyến tính & Kiểm định Gia tăng OLS ($\Delta R^2$)
+### 5.1. Đối sánh 6 Explainers trên La Liga (`hybrid_centrality_by_explainer.csv`)
 
-Đối sánh với 4 thước đo thực tế (ground truth) về năng lực tạo cơ hội bàn thắng của 445 cầu thủ La Liga:
-- $xT/90$: Expected Threat (Đe dọa kỳ vọng từ chuyển dời bóng)
-- $xA/90$: Expected Assists (Kiến tạo kỳ vọng từ đường chuyền dứt điểm)
-- $KP/90$: Key Passes (Số đường chuyền tạo cơ hội sút)
-- $Assists/90$: Số pha kiến tạo thực tế thành bàn
+| Phương pháp XAI | $\alpha^*$ (EPL Set A) | $\mu_{\text{global}}$ (EPL) | $N$ | $\rho_{\text{HC}}(xT/90)$ | $\rho_{\text{HC}}(KP/90)$ | Chênh lệch $xT/90$ vs Betw | Full $\Delta R^2_{xT}$ [Team CI 95%] | Split A$\rightarrow$B OOS $\Delta R^2_{xT}$ [CI 95%] |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gnn_explainer` (Chính thức)** | 0.75 | 0.450609 | 394 | 0.4868 | -0.0330 | -0.0126 | +0.0050 `[-0.0076, +0.0162]` | +0.0077 `[-0.0004, +0.0163]` |
+| `pg_explainer` (500 EPL Train) | 0.70 | 0.020701 | 394 | 0.5848 | 0.2001 | +0.0854 | +0.1117 `[+0.0437, +0.1662]` | +0.0875 `[+0.0381, +0.1325]` |
+| `edge_gradient` | 0.75 | 0.326937 | 394 | 0.5506 | 0.0907 | +0.0512 | +0.0579 `[+0.0220, +0.0996]` | +0.0375 `[+0.0067, +0.0677]` |
+| `progressive_pass` (Heuristic) | 0.65 | 0.492087 | 394 | 0.6321 | 0.2414 | +0.1327 | +0.1385 `[+0.0994, +0.1748]` | +0.1027 `[+0.0606, +0.1420]` |
+| `last_edge` (Heuristic) | 0.70 | 0.175032 | 394 | 0.5875 | 0.1700 | +0.0882 | +0.0784 `[+0.0347, +0.1320]` | +0.0585 `[+0.0265, +0.0899]` |
+| `random` | 1.00 | 0.496740 | 394 | 0.4994 | -0.1117 | 0.0000 | +0.0018 `[-0.0048, +0.0074]` | +0.0021 `[-0.0024, +0.0066]` |
 
-| Thước đo Thực tế (Ground Truth) | Hybrid Centrality Spearman ($r_s$) | Pure Centrality Spearman ($r_s$) | Pure XAI Spearman ($r_s$) | Mức tăng so với Centrality thuần | OLS Gia tăng Giải thích $\Delta R^2$ | 95% Bootstrap CI của $\Delta R^2$ | Ý nghĩa Thống kê ($p$-value) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **$xT$ per 90** | **0.5602** | 0.5064 | -0.0598 | **+0.0537** | **+0.0477** | **[0.0210, 0.0896]** | $p < 0.0001$ |
-| **$xA$ per 90** | **0.1287** | -0.1429 | **0.6107** | **+0.2716** | **+0.3067** | **[0.2475, 0.3729]** | $p = 0.0066$ |
-| **Key Passes per 90** | **0.1465** | -0.1270 | **0.6122** | **+0.2734** | **+0.3272** | **[0.2619, 0.3977]** | $p = 0.0020$ |
-| **Assists per 90** | **0.1465** | -0.0175 | **0.3388** | **+0.1640** | **+0.1137** | **[0.0663, 0.1683]** | $p = 0.0019$ |
+### 5.2. Tách bạch Giá trị Chuyển giao: `GNNExplainer` vs `Last-Edge` & Đa Centrality Baselines
 
-### Bằng chứng Thống kê Quyết định:
-1. **Khắc phục "Điểm Mù Cấu Trúc" (Structural Blindness) của Mạng Chuyền Bóng:**
-   - Centrality truyền thống (Betweenness) bị **tương quan âm** với các chỉ số kiến tạo bàn thắng thực tế: $r_s = -0.1429$ với $xA$ ($p = 0.0025$) và $r_s = -0.1270$ với Key Passes ($p = 0.0073$). Lý do: Các tiền vệ mỏ neo (holding midfielders) và trung vệ luân chuyển bóng thường xuyên nằm trên các chu trình chuyền qua lại ở sân nhà nên có điểm Betweenness khổng lồ, nhưng hầu như không bao giờ thực hiện đường chuyền mở ra cơ hội dứt điểm.
-   - Ngược lại, điểm số quy gán từ mô hình GNN XAI (được định hướng bởi mục tiêu dự đoán cú sút) có tương quan dương cực mạnh: $r_s = \mathbf{0.6107}$ với $xA$ và $r_s = \mathbf{0.6122}$ với Key Passes ($p < 10^{-10}$).
-2. **Giá trị Gia tăng Tuyệt đối ($\Delta R^2 > 0$):**
-   - Trong phân tích hồi quy OLS hai bậc, việc bổ sung thành phần XAI vào mô hình Centrality thuần túy mang lại mức gia tăng phương sai giải thích vượt trội:
-     - **$\Delta R^2 = +30.67\%$ đối với $xA$** (95% CI: $[0.2475, 0.3729]$)
-     - **$\Delta R^2 = +32.72\%$ đối với Key Passes** (95% CI: $[0.2619, 0.3977]$)
-     - **$\Delta R^2 = +11.37\%$ đối với Assists** (95% CI: $[0.0663, 0.1683]$)
-     - **$\Delta R^2 = +4.77\%$ đối với $xT$** (95% CI: $[0.0210, 0.0896]$)
-   - Toàn bộ khoảng tin cậy 95% Bootstrap đều **hoàn toàn nằm trên trục dương**, bác bỏ hoàn toàn giả thuyết vô hiệu ($H_0: \Delta R^2 = 0$).
+Nguồn dữ liệu: `results/cross_league/{hybrid_centrality_gnn_explainer_metrics,hybrid_centrality_metrics,hybrid_centrality_baselines_comparison}.csv`
+
+1. **Chuyển giao với Learned `GNNExplainer` (`hybrid_centrality_gnn_explainer_metrics.csv`, $\alpha^*=0.75$):**
+   - Khớp nhất quán với phát hiện sạch rò rỉ tại EPL: `Hybrid GNNExplainer` đạt $\rho(xT/90) = 0.4868$ (so với Betweenness `0.4994`, chênh `-0.0126`), $\Delta R^2_{\text{full}} = +0.0050$ (`95% team-cluster CI [-0.0076, +0.0162]`) và Split A$\rightarrow$B OOS $\Delta R^2 = +0.0077$ (`95% player CI [-0.0004, +0.0163]`) đều chứa 0. Điểm `Pure XAI GNNExplainer` vẫn giữ tương quan dương vừa phải với `xA/90` (`0.3156`), `Key Passes/90` (`0.2678`) và `Assists/90` (`0.2348`).
+2. **Chuyển giao với `Last-Edge` & `Edge-Gradient`:**
+   - Khi dùng `Last-Edge` ($\alpha^* = 0.70$, `11.400` đồ thị, `n = 394`): $\rho(xT/90) = \mathbf{0.5875}$ (tăng `+0.0882` vs Betweenness `0.4994`), $\rho(xA/90) = 0.1058$, $\rho(KP/90) = 0.1700$, `Full Delta R^2(xT) = +0.0784` (`team CI [0.0347, 0.1320]`), `Split A->B OOS = +0.0585`.
+   - `PGExplainer` chuyển giao zero-shot (`500` đồ thị EPL Train) dù suy biến 58.43% về 0 nhưng ở các pha còn lại vẫn dồn trọng số vào đường chuyền tạo cơ hội ($\rho_{\text{XAI}}(KP/90) = 0.7265$, $\Delta R^2_{\text{OOS}} = +0.0875$).
+3. **Đa độ đo Centrality & Simple Hybrid Baselines trên La Liga (`hybrid_centrality_baselines_comparison.csv`):**
+   - `Pure Centrality`: **PageRank** (`xt=0.5963`, `xA=0.4086`, `KP=0.4863`), **Eigenvector** (`xt=0.6074`, `KP=0.4163`), **Closeness** (`xt=0.5699`), **Degree In** (`xt=0.6494`).
+   - `Tactical Counts & Simple Hybrid`: **Progressive Passes/90** (`xt=0.7968`), **Final-Third Passes/90** (`xt=0.7872`, `KP=0.7276`), **Simple Hybrid (Betw + ProgressivePasses/90)** (`xt=0.6233`), **Simple Hybrid (Betw + FinalThirdPasses/90)** (`xt=0.7066`).
 
 ---
 
-### 5.2. Định Danh Các Nhạc Trưởng Hàng Đầu La Liga 2015/2016
-
-Bảng xếp hạng Top 15 cầu thủ La Liga được mô hình MPNN huấn luyện từ Anh quốc phát hiện một cách tự nhiên mà không cần bất kỳ thông tin nhãn nào từ giải Tây Ban Nha:
+### 5.3. Top 15 Cầu thủ La Liga 2015/2016 (`results/cross_league/hybrid_centrality_top_players.csv`, `n = 394`)
 
 | Hạng | Cầu thủ (Player Name) | Đội bóng (Club) | Số phút | Hybrid Centrality | Centrality Rank | XAI Rank | $xT/90$ | $xA/90$ | Key Passes/90 |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | **Éver Banega** | Sevilla | 1733.4 | **0.8739** | 0.9955 | 0.5901 | 0.4010 | 0.230 | 2.077 |
-| **2** | **Francisco Portillo** | Real Betis | 968.4 | **0.8637** | 0.9820 | 0.5878 | 0.1924 | 0.117 | 1.487 |
-| **3** | **Koke (Jorge Resurrección)** | Atlético Madrid | 2974.5 | **0.8532** | 0.9977 | 0.5158 | 0.3188 | 0.279 | 2.360 |
-| **4** | **Pablo Fornals** | Málaga | 1292.9 | **0.8394** | 0.9550 | 0.5698 | 0.1287 | 0.043 | 0.975 |
-| **5** | **Dani Ceballos** | Real Betis | 2174.2 | **0.8356** | 0.9302 | 0.6149 | 0.2235 | 0.090 | 0.952 |
-| **6** | **Anaitz Arbilla** | Espanyol | 630.0 | **0.8324** | 0.9797 | 0.4887 | 0.2511 | 0.066 | 1.000 |
-| **7** | **Răzvan Raț** | Rayo Vallecano | 734.6 | **0.8275** | 0.9167 | 0.6194 | 0.3092 | 0.145 | 1.593 |
-| **8** | **David Zurutuza** | Real Sociedad | 1133.1 | **0.8264** | 0.9054 | 0.6419 | 0.1682 | 0.104 | 1.033 |
-| **9** | **Víctor Camarasa** | Levante | 2119.7 | **0.8250** | 0.9324 | 0.5743 | 0.1351 | 0.058 | 0.892 |
-| **10** | **Fran Rico** | Granada | 1452.1 | **0.8232** | 0.9414 | 0.5473 | 0.2647 | 0.130 | 1.983 |
-| **11** | **André Gomes** | Valencia | 2380.1 | **0.8191** | 0.9009 | 0.6284 | 0.1920 | 0.116 | 0.983 |
-| **12** | **Dani Parejo** | Valencia | 2739.2 | **0.8061** | 0.9932 | 0.3694 | 0.3081 | 0.087 | 1.314 |
-| **13** | **Lionel Messi** | FC Barcelona | 2727.6 | **0.8025** | 0.8559 | 0.6779 | 0.4137 | 0.380 | 2.442 |
-| **14** | **Roberto Trashorras** | Rayo Vallecano | 3116.2 | **0.8020** | 1.0000 | 0.3401 | 0.3502 | 0.116 | 1.848 |
-| **15** | **Marcelo** | Real Madrid | 2471.7 | **0.7921** | 0.9617 | 0.3964 | 0.3436 | 0.169 | 1.748 |
+| **1** | **Anaitz Arbilla Zabala** | Espanyol | 630.0 | **0.8885** | 0.9771 | 0.6819 | 0.2511 | 0.066 | 1.000 |
+| **2** | **Éver Banega** | Sevilla | 1733.4 | **0.8751** | 0.9949 | 0.5954 | 0.4010 | 0.230 | 2.077 |
+| **3** | **Koke (Jorge Resurrección)** | Atlético Madrid | 2974.5 | **0.8509** | 0.9975 | 0.5089 | 0.3188 | 0.279 | 2.360 |
+| **4** | **Juan Carlos Valerón Santana** | Las Palmas | 377.8 | **0.8433** | 0.9440 | 0.6081 | 0.2337 | 0.029 | 1.429 |
+| **5** | **David Zurutuza Veillet** | Real Sociedad | 1133.1 | **0.8394** | 0.8982 | 0.7023 | 0.1682 | 0.104 | 1.033 |
+| **6** | **Lionel Messi** | FC Barcelona | 2727.6 | **0.8303** | 0.8448 | 0.7964 | 0.4137 | 0.380 | 2.442 |
+| **7** | **Răzvan Dincă Raț** | Rayo Vallecano | 734.6 | **0.8277** | 0.9109 | 0.6336 | 0.3092 | 0.145 | 1.593 |
+| **8** | **Óscar de Marcos Arana** | Athletic Club | 2885.4 | **0.8232** | 0.8422 | 0.7786 | 0.1740 | 0.050 | 0.593 |
+| **9** | **Cristiano Piccini** | Real Betis | 1418.2 | **0.8214** | 0.9084 | 0.6183 | 0.1981 | 0.112 | 0.825 |
+| **10** | **Filipe Luís Kasmirski** | Atlético Madrid | 2884.7 | **0.8160** | 0.9618 | 0.4758 | 0.2512 | 0.065 | 0.905 |
+| **11** | **Francisco Portillo Soler** | Real Betis | 968.4 | **0.8079** | 0.9796 | 0.4071 | 0.1924 | 0.117 | 1.487 |
+| **12** | **Martín Montoya Torralbo** | Real Betis | 1166.0 | **0.8066** | 0.9669 | 0.4326 | 0.1659 | 0.075 | 0.309 |
+| **13** | **Pablo Fornals Malla** | Málaga | 1292.9 | **0.8051** | 0.9517 | 0.4631 | 0.1287 | 0.043 | 0.975 |
+| **14** | **José Alberto Cañas** | Espanyol | 690.4 | **0.8023** | 0.9008 | 0.5725 | 0.1366 | 0.020 | 0.391 |
+| **15** | **Daniel Ceballos Fernández** | Real Betis | 2174.2 | **0.7977** | 0.9237 | 0.5038 | 0.2235 | 0.090 | 0.952 |
 
-![Top 15 La Liga Players by Hybrid Centrality](file:///d:/Project/XAI-sports-knowledge-discovery/results/figures/13_cross_league_laliga_top_players.svg)
-
-### Phân tích Ý nghĩa Chuyên môn Bóng đá:
-- **Éver Banega (Hạng 1 - Sevilla):** Mùa giải 2015/16 là đỉnh cao sự nghiệp của Banega dưới thời Unai Emery khi dẫn dắt Sevilla vô địch UEFA Europa League lần thứ 3 liên tiếp. Điểm Hybrid Centrality 0.8739 phản ánh trọn vẹn vai trò "bộ não" điều tiết trận đấu kết hợp với việc tung ra các đường chọc khe tạo cơ hội ($xT/90 = 0.4010, KP/90 = 2.077$).
-- **Koke (Hạng 3 - Atlético Madrid):** Cầu thủ cày ải gần 3.000 phút cho Diego Simeone với 2.36 key passes/90 và $xA/90 = 0.279$, dung hòa giữa cường độ chuyền bóng và tính sát thương.
-- **Lionel Messi (Hạng 13 - Barcelona):** Đạt điểm XAI rank rất cao (0.6779, top đầu trong các cầu thủ tấn công), sở hữu $xT/90$ cao nhất giải đấu (0.4137) và $xA/90 = 0.380$. Messi không cần chạm bóng quá nhiều ở phần sân nhà như các tiền vệ mỏ neo, nhưng mỗi hành động chuyền bóng của anh đều có độ quy gán xác suất tạo cú sút cực lớn.
-- **Roberto Trashorras (Hạng 14 - Rayo Vallecano):** Biểu tượng kinh điển của bóng đá kiểm soát tại Rayo Vallecano dưới thời Paco Jémez. Trashorras dẫn đầu toàn giải La Liga 2015/16 về điểm Betweenness Centrality (Rank 1.0000), thực hiện nhiều đường chuyền nhất giải. Tuy nhiên, việc kết hợp XAI giúp cân bằng lại vị trí của anh, phản ánh đúng thực tế rằng Rayo sở hữu tỷ lệ kiểm soát bóng cao nhưng hiệu suất chuyển hóa thành bàn thắng thấp hơn các đội nhóm trên.
+![Top La Liga Players by Hybrid Centrality](file:///d:/Project/XAI-sports-knowledge-discovery/results/figures/13_cross_league_laliga_top_players.svg)
 
 ---
 
 ## 6. Tổng Kết Đóng Góp Khoa Học & Tính Sẵn Sàng Công Bố
 
 1. **Chứng minh Giả thuyết Tổng quát hóa Ngoài miền (Cross-Domain Generalization):**
-   - Đã chứng minh bằng thực nghiệm trên 760 trận đấu đỉnh cao (380 EPL + 380 La Liga) rằng mô hình GNN điều kiện hóa cạnh (MPNN) có khả năng kháng suy giảm do Domain Shift vượt trội hoàn toàn so với các kiến trúc đồ thị truyền thống.
-2. **Khẳng định Giá trị Khoa học của Hybrid Centrality:**
-   - Việc chỉ số Hybrid Centrality duy trì tương quan dương vững chắc với các chỉ số tham chiếu khách quan ($xT, xA, KP, A$) và gia tăng $\Delta R^2$ từ $+4.7\%$ đến $+32.7\%$ trên một giải đấu hoàn toàn mới mà không cần tinh chỉnh lại siêu tham số ($\alpha^* = 0.70$ đóng băng) là bằng chứng không thể bác bỏ về tính hữu dụng của phương pháp luận này.
+   - Thực nghiệm trên 760 trận đấu đỉnh cao (380 EPL + 380 La Liga) xác nhận cả năng lực dự đoán (RQ1: 20/20 checkpoint) lẫn toàn bộ quy luật giải thích cục bộ (RQ2: Gate D17, Adebayo, 5-Perturbation qua 6 explainers × 5 checkpoints × 1.200 đồ thị) đều bảo toàn sang La Liga.
+2. **Đánh giá Trung thực RQ3 Xuyên Giải Đấu:**
+   - Khi đồng bộ đủ cả **6 explainers trên 11.400 đồ thị La Liga** và kiểm định Half A/B 190/190, kết quả tái khẳng định đúng thông điệp khoa học ở EPL: **`GNNExplainer` không mang lại $\Delta R^2_{xT}$ có ý nghĩa ngoài Betweenness** (`+0.0050` full, `+0.0077` OOS), trong khi các baseline trực tiếp (`PageRank`, `Progressive Passes/90`, `Final-Third Passes/90`) giữ mối liên hệ mạnh hơn với đe dọa tấn công.
 3. **Mã nguồn, Dữ liệu và Tạo phẩm (Artifacts) Hoàn chỉnh:**
    - Script thực thi chuẩn hóa: `scripts/01_download_data.py`, `scripts/03_preprocess.py`, `scripts/04_build_graphs.py`, `scripts/14_evaluate_cross_league_laliga.py`, `scripts/15_plot_cross_league.py`, `scripts/16_evaluate_cross_league_all_seeds.py`.
-   - Toàn bộ kết quả bảng biểu: `results/cross_league/model_transfer_metrics.csv`, `xai_transfer_metrics.csv`, `hybrid_centrality_metrics.csv`, `hybrid_centrality_top_players.csv`, `cross_league_manifest.json`.
-   - Bộ hình ảnh trực quan chất lượng xuất bản: `results/figures/12_cross_league_performance_degradation.svg`, `results/figures/13_cross_league_laliga_top_players.svg`.
-   - Unit tests độc lập bảo đảm tính toàn vẹn: `tests/test_cross_league.py` (5/5 PASS, 100%).
+   - Toàn bộ kết quả bảng biểu đồng bộ tại `results/cross_league/` và `results/cross_league/official_5seed/script14/`: `model_transfer_summary.csv`, `xai_transfer_metrics.csv`, `hybrid_centrality_by_explainer.csv`, `hybrid_centrality_gnn_explainer_metrics.csv`, `hybrid_centrality_metrics.csv`, `hybrid_centrality_baselines_comparison.csv`, `hybrid_centrality_top_players.csv`, `cross_league_manifest.json`.
+   - Bộ hình ảnh trực quan: `results/figures/12_cross_league_performance_degradation.svg`, `results/figures/13_cross_league_laliga_top_players.svg`.
+   - Unit tests độc lập: `tests/test_cross_league.py`, `tests/test_cross_league_all_seeds.py`, `tests/test_pipeline_audit.py`.
 

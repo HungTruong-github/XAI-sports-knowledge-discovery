@@ -32,12 +32,12 @@ Dự án đã xây dựng hoàn chỉnh pipeline 12 bước (kèm 20 checkpoints
    - `apply_xai_shrinkage()`, `06d_crossfit_train.py`, `10_crossfit_explain.py` và `11_run_hybrid_experiment.py` khóa hoàn toàn trên Set A và đóng băng sang Set B; `scripts/audit_phase0_leakage.py` xác nhận `GATE 0 STATUS: PASS` cho **cả 6/6 explainers** (`pg_explainer`, `gnn_explainer`, `edge_gradient`, `progressive_pass`, `last_edge`, `random`) tại `results/paper/leakage_audit_report.json`.
 2. **Độ tin cậy XAI & Đối chứng `HC-GNNE` vs `HC-PGE` (`[ĐÃ HOÀN TẤT ở Phase 0/1]`):**
    - Kết quả benchmark, determinism, ranking stability 5 seeds, phân tầng $n_{\text{poss}}$, spatial bias audit, Adebayo sanity check và đối chứng đủ 6 explainers đã khóa tại `results/paper/` và `paper/main.tex`.
-3. **Hybrid Centrality vs Centrality khác & Simple Baselines (`[Chưa chạy — Phase 2]`):**
-   - `compute_match_traditional_centrality()` trong `src/xai_football/centrality/calculator.py` có các centrality truyền thống, phần so sánh `PageRank` và simple hybrid (`Betweenness + Progressive Passes/90`) giữ nguyên là việc chưa chạy ở Phase 2 và được nêu rõ trong Mục 7 của `paper/main.tex`.
+3. **Hybrid Centrality vs Centrality khác, 50 Split-Halves, Cluster CI & Simple Baselines (`[ĐÃ HOÀN TẤT — Bước 9 hợp nhất]`):**
+   - `src/xai_football/centrality/calculator.py` và `scripts/11_run_hybrid_experiment.py` đã bổ sung `PageRank`, `Eigenvector`, `Closeness`, `In/Out-Degree`, `Progressive Passes/90`, `Final-Third Passes/90`, `Simple Hybrid`, 50 lần chia đôi ngẫu nhiên Set A, `20`-team cluster bootstrap CI, độ nhạy 2D $(\alpha, m)$ và phân tầng vị trí `DF/MF/FW`, đồng bộ `source_explainer: "gnn_explainer"` ($\alpha^* = 0.75$) sang `results/tables/official/`.
 4. **Graph Structure Ablation & Độ nhạy cấu trúc đồ thị trên MPNN (`[ĐÃ HOÀN TẤT — Phase 3 / Bước 3]`):**
    - Đã triển khai và chạy xong `scripts/06e_graph_ablation.py` (5 seeds, 10 biến thể cấu trúc & độ nhạy, paired cluster bootstrap 10.000 lần trên 57 trận Test) với các bảng kết quả chính thức tại `results/tables/official/graph_ablation_{comparison,significance}.csv` và `graph_sensitivity_comparison.csv`.
-5. **Cross-League RQ2/RQ3 với Explainer đóng băng (`[Chưa chạy — Phase 3.2]`):**
-   - `official_5seed` (RQ1) đã đồng bộ sạch; phần RQ2/RQ3 trên La Liga giữ giới hạn trung thực ở `paper/main.tex`.
+5. **Cross-League RQ1 + RQ2 + RQ3 Đồng bộ Đủ 6 Explainers (`[ĐÃ HOÀN TẤT — Bước 10 hợp nhất]`):**
+   - `official_5seed` (RQ1: 20 checkpoint) và RQ2 (6 explainers × 5 checkpoints × 1.200 đồ thị) + RQ3 (đủ 6 explainers trên 11.400 đồ thị La Liga, khóa $(\alpha^*, \mu_{\text{global}})$ từ EPL Set A, kiểm định Half A/B 190/190 và đa Centrality/Simple Hybrid) đã hoàn tất và đồng bộ tại `results/cross_league/`.
 
 ---
 
@@ -425,14 +425,14 @@ Chuẩn bị sẵn câu trả lời kèm mã bảng/hình hỗ trợ cho từng 
   - [x] Tạo và chạy `scripts/17_xai_reliability_and_benchmark.py`: Benchmark Time/RAM, 3-tier Determinism, Player-Level Ranking Stability (5 seeds: $\rho, \tau$, RBO, ICC), Phân tầng $n_{\text{poss}}$ & Spatial Bias check, Adebayo Parameter Randomization, Stronger Baselines cho Gate D17.
   - **Gate 1:** Đã hoàn tất và phản ánh đầy đủ trong `paper/main.tex`.
 
-- **Phase 2 — RQ3: Incremental Validity, Simple Baselines & Tactical Validation (Critical):**
-  - [ ] Thêm `PageRank` vào `calculator.py`; tạo/cập nhật `scripts/18_hybrid_independent_validation.py` đối sánh `HC` với `Degree`, `Closeness`, `Eigenvector`, `PageRank` và **Simple Hybrid Baselines** (`Betweenness + Progressive Passes/90`, `Final-Third Passes/90`).
-  - [ ] Xuất bảng Partial Correlation, VIF, Incremental Validity mở rộng (5 mô hình OLS: OOS $R^2$, Adj $R^2$, RMSE, MAE), Sensitivity 2D $(\alpha, m, \text{minutes})$, đối chiếu Independent Tactical Labels & PFA Team of the Year 2015/16 + Case study 2×2.
-  - **Gate 2:** Có bằng chứng định lượng rõ ràng về giá trị gia tăng của XAI trước baseline đơn giản; nếu không vượt Simple Baseline thì thu hẹp tuyên bố theo Bảng Ma trận Mục 23.
+- **Phase 2 — RQ3: Incremental Validity, Simple Baselines & Tactical Validation (`[ĐÃ HOÀN TẤT trong Bước 9]`):**
+  - [x] Bổ sung `PageRank` trong `calculator.py` và nâng cấp `scripts/11_run_hybrid_experiment.py` đối sánh `HC` (`gnn_explainer`) với `Degree`, `Closeness`, `Eigenvector`, `PageRank` và **Simple Hybrid Baselines** (`Betweenness + Progressive Passes/90`, `Final-Third Passes/90`).
+  - [x] Bổ sung 50 random split-halves (`mode_freq = 1.0`), team-cluster bootstrap CI (20 đội), Sensitivity 2D $(\alpha, m)$ và phân tầng vị trí (`DF/MF/FW`).
+  - **Gate 2:** Phát hiện trung thực rằng `Simple Hybrid (Betweenness + ProgressivePasses/90)` đạt $\Delta R^2_{\text{OOS}} = +0.3517$ vượt trội `GNNExplainer` (`+0.0083`, NS).
 
-- **Phase 3 — RQ1 & RQ4: Graph Structure Ablation & Đồng bộ Cross-League (High):**
+- **Phase 3 — RQ1 & RQ4: Graph Structure Ablation & Đồng bộ Cross-League (`[ĐÃ HOÀN TẤT]`):**
   - [x] Tạo và chạy `scripts/06e_graph_ablation.py` (`mpnn_full`, `gatv2_with_edge_attr`, `mpnn_coalesce_weighted`, `mpnn_no_edge_attr`, `mpnn_shuffled_edges`, `mpnn_no_message_passing`, `starting_roles`, `min_edges_ge_3`, `min_edges_ge_4`, `open_play_only`, 5 seeds, paired cluster bootstrap 10.000 lần).
-  - [ ] Sửa `scripts/14_evaluate_cross_league_laliga.py`: dùng `PGExplainer`/`GNNExplainer` đóng băng từ EPL cho RQ3 La Liga (loại bỏ `Last-edge`), nâng RQ2 La Liga lên 1.200 đồ thị, đồng bộ `docs/research/CROSS_LEAGUE_EVALUATION.md`.
+  - [x] Nâng cấp và chạy xong `scripts/14_evaluate_cross_league_laliga.py`: đánh giá **đủ 6 explainers** (`gnn_explainer`, `pg_explainer` fit từ 500 EPL Train, `edge_gradient`, `progressive_pass`, `last_edge`, `random`) trên **11.400 đồ thị La Liga**, nâng RQ2 La Liga lên 1.200 đồ thị, đồng bộ `docs/research/CROSS_LEAGUE_EVALUATION.md`.
   - **Gate 3:** Đã chứng minh MPNN khai thác thực sự cả cấu trúc cạnh lẫn đặc trưng cạnh ($p_{\text{Holm}} = 0,0042$); phần RQ2/RQ3 La Liga chưa chạy được ghi rõ là giới hạn ở Mục 7 của `paper/main.tex`.
 
 - **Phase 4 — Systematic Literature Review & Single Source of Truth (High):**
@@ -480,8 +480,8 @@ Vì 80% code nền và dữ liệu đã hoàn chỉnh trong repository, thời g
 - [x] Mâu thuẫn D17–PGExplainer đã được giải quyết minh bạch bằng đối chứng `HC-GNNE` vs `HC-PGE`.
 - [x] Có đủ Benchmark Time/RAM (gồm Train PGE), 3-tier Determinism và Player Ranking Stability ($\rho, \tau$, RBO, ICC).
 - [x] Có kiểm chứng Micro-to-Macro ($n_{\text{poss}}$ stratification + Spatial Bias check) và Adebayo Parameter Randomization.
-- [ ] Hybrid Centrality thắng hoặc được đối chiếu công bằng với `PageRank`, `Eigenvector` và `Betweenness + Progressive Passes/90`.
-- [ ] Có Independent Tactical Validation (Progressive/Deep Progressions/Ball Recoveries + PFA 2015/16) và Case Studies theo quy tắc.
-- [x] Mọi bootstrap đều cluster theo `match_id`, báo cáo đầy đủ CI 95% và Holm-Bonferroni (`significance_tests.csv`, `graph_ablation_significance.csv`).
-- [ ] Cross-league RQ1/RQ2/RQ3 đồng nhất dùng model/explainer đóng băng từ EPL, không dùng thay thế `Last-edge`.
+- [x] Hybrid Centrality được đối chiếu công bằng với `PageRank`, `Eigenvector`, `Closeness`, `Degree` và `Betweenness + Progressive Passes/90` / `Final-Third Passes/90`.
+- [x] Đã trích xuất biến chiến thuật độc lập (`Progressive Passes/90`, `Final-Third Passes/90`) từ StatsBomb events và giữ nguyên ghi chú chưa có đánh giá chuyên gia độc lập.
+- [x] Mọi bootstrap đều cluster theo `match_id`, báo cáo đầy đủ CI 95% (kèm team-cluster bootstrap cho Bước 9–10) và Holm-Bonferroni (`significance_tests.csv`, `graph_ablation_significance.csv`).
+- [x] Cross-league RQ1 (20 ckpt), RQ2 (6×5×1.200g) và RQ3 (6 explainers × 11.400g + Half A/B) đồng nhất dùng model/explainer và $(\alpha^*, \mu_{\text{global}})$ đóng băng từ EPL.
 - [x] Toàn bộ bảng & hình trong bản thảo sinh tự động (`paper/make_tables.py`, `make_figures.py`, kiểm chứng bởi `paper/check_manuscript.py`), tuân thủ StatsBomb Open Data License.

@@ -59,7 +59,7 @@ Ngoài ra, dự án cung cấp cấu hình chạy thử nhanh 5 trận (`configs
    - Ghi nhận phiên bản `statsbombpy`, cửa sổ thời gian snapshot (`earliest_mtime`, `latest_mtime`) của các tệp JSON thô, mã băm SHA-256 cho từng tệp trong `1.520` tệp JSON (`raw_files`), mã băm gộp cây thô (`raw_tree_sha256`), cùng SHA-256 của các tệp `.parquet`, `graphs.pt`, `graph_index.parquet`, `feature_names.json`, `data/splits/*.csv` và các bảng báo cáo Bước 1–2.
 2. **Liên kết xuyên suốt vào Manifest mô hình và kiểm toán:**
    - `scripts/06_train.py`, `scripts/06_train_baselines.py`, `scripts/07_evaluate.py` và `scripts/08_explain.py` nhúng trường `dataset_provenance` (gồm `graphs_pt_sha256`, `possessions_parquet_sha256`, `raw_tree_sha256`, `provenance_manifest_sha256`) vào `run_manifest.json`, `experiment_manifest.json` và `xai_run_manifest.json`.
-   - `scripts/audit_steps_0_6.py` chạy `verify_data_provenance_manifest()` ở Bước 1 để đối chiếu trực tiếp toàn bộ mã băm trên đĩa với manifest chính thức và đưa `data_provenance_manifest.json` vào `dataset_fingerprint` của `pipeline_audit.json`.
+   - `scripts/audit_pipeline.py` chạy `verify_data_provenance_manifest()` ở Bước 1 để đối chiếu trực tiếp toàn bộ mã băm trên đĩa với manifest chính thức và đưa `data_provenance_manifest.json` vào `dataset_fingerprint` của `pipeline_audit.json`.
 
 ---
 

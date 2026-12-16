@@ -87,7 +87,7 @@ Branch hiện tại: `paper-test`
 
 ### Trạng thái chi tiết từng bước (Pipeline đã hoàn thiện và khóa nguồn gốc dữ liệu)
 
-> Báo cáo kiểm toán tái lập đầy đủ: [`docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md)
+> Báo cáo kiểm toán tái lập đầy đủ Bước 0–10: [`docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md)
 
 | Bước | Tên bước | Trạng thái | Nguồn sự thật & Ghi chú |
 |---|---|---|---|
@@ -100,9 +100,8 @@ Branch hiện tại: `paper-test`
 | **6** | Đánh giá, Calibration & Đối sánh | **Đã hoàn thành** | RF `0.6198`, ANN `0.6117`, MPNN `0.5945` (paired cluster bootstrap 10k vòng, $p_{\text{Holm}}=0.0588$ vs RF; $0.0528$ vs ANN). Hiệu chỉnh calibration `06f` (`ECE`, Brier decomposition, Platt scaling fit trên Val): giảm Brier xuống `0.078–0.095` mà giữ nguyên AUC-PR. Xem `results/tables/official/{model_comparison,significance_tests,calibration_comparison}.csv` |
 | **7** | Đối sánh Readout Pooling | **Đã hoàn thành** | Huấn luyện 5 seeds cho `max`, `attention`, `mean_lastedge`. Biến thể `mean_lastedge` đạt Val AUC-PR 0.5921 (+0.0093 so với mean 0.5828 < ngưỡng 0.0100 của D4) -> Giữ `mpnn` mean pooling làm backbone. Xem `PHASE_1_REPORT.md` |
 | **8** | Giải thích & Độ tin cậy XAI | **Đã hoàn thành** | Validation Dev (`xai_dev_validation.csv`, 200 đồ thị trên checkpoint chọn theo Val `seed 456`) và Đánh giá chính thức **6 explainers × 5 MPNN checkpoints** đồng bộ trên **1.222 đồ thị Test EPL** (57 trận) cho Fidelity/Gate D17, Adebayo, Benchmark/Determinism & Robustness 5 chế độ nhiễu (`xai_gate_d17_extended.csv`, `xai_parameter_randomization.csv`, `xai_benchmark_and_determinism.csv`, `xai_perturbation_reliability.csv`). Gate D17 5/5 PASS cho `last_edge` (`+0.2337`), `edge_gradient` (`+0.2106`), `pg_explainer` (`+0.1967`, **59,62% mặt nạ suy biến về 0**), `gnn_explainer` (`+0.1468`, Adebayo cosine `0.8300`), còn `progressive_pass` FAIL (`-0.0201`). Khớp đồng bộ `official_test` (`OFFICIAL_VERIFIED`) & `shap_feature_importance.csv`. Xem `PHASE_3_REPORT.md` |
-| **9** | Cross-Fitting & Hybrid Centrality | **Đã hoàn thành** | Giao thức A/B chống rò rỉ mẫu triệt để (Set A cross-fit nội bộ, Set B chuyển giao); co rút Bayesian $m=20$, $n_i \ge 30$; phân tách mạng độc lập theo đội; trung bình có trọng số phút thi đấu; loại trừ thủ môn; tối ưu α* = 0.70 trên Set A (190 trận). Xem `PHASE_4_REPORT.md` |
-| **10**| Kiểm chứng & Khóa luận | **Đã hoàn thành** | Đánh giá ngoài mẫu Out-of-Sample trên Set B (190 trận, 314 cầu thủ): Tương quan Spearman của Hybrid Centrality đạt xT/90 = 0.5804 (tăng +0.0514 so với Betweenness thuần), Key Passes/90 = 0.2885 (tăng +0.2510), xA/90 = 0.1816 (tăng +0.2354), Assists/90 = 0.1753 (tăng +0.1446). Hồi quy OLS xT/90 ngoài mẫu: $\Delta R^2_{\text{OOS}} = +0.0786$ (95% Bootstrap CI [0.0144, 0.1268] > 0, unclipped). Bổ sung trích xuất StatsBomb key_pass_id chính thức, lọc trước percentile, phân tích độ nhạy thời lượng (90m, 450m, 900m) và bảng xếp hạng Creative Contribution. Xuất 7 bộ biểu đồ chính thức và hoàn thiện `docs/thesis/ket_qua_va_thao_luan.md` |
-| **11**| Kiểm thử ngoài La Liga | **Đã hoàn thành** | RQ1 (20 checkpoint 4 GNN × 5 seed trên 46.480 đồ thị La Liga: MPNN `0.5901`, GraphSAGE `0.5230`, GATv2 `0.4795`, GCN `0.4625`). RQ2 XAI Transferability hoàn thiện **6 explainers × 5 MPNN checkpoints đồng bộ trên 1.200 đồ thị La Liga** (`PGExplainer` fit thuần trên 500 EPL Train) + Adebayo (`1.200`g) + Robustness 5 chế độ nhiễu (`1.200`g: `Last-edge +0.2539`, `Edge-gradient +0.2350`, `PGExplainer +0.2193` với `58,43%` mask rỗng, `GNNExplainer +0.1478`, `Progressive-pass -0.0182` FAIL). Xem `results/cross_league/` và [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md) |
+| **9** | Cross-Fitting & Tính Hybrid Centrality | **Đã hoàn thành** | Giao thức A/B sạch rò rỉ (`190/190` trận, `5.700/5.700` đồ thị, `GATE 0 PASS`), đồng bộ nguồn chính thức **`gnn_explainer`** (`Gate D17 5/5 PASS`, $\alpha^* = 0.75$ đạt `50/50` split-halves), co rút $m=20$, đối chứng cả **6/6 explainers** + `PageRank` + `Simple Hybrid` + `DF/MF/FW` & team-cluster CI (`gnn_explainer` $\Delta R^2_{\text{OOS}} = +0.0083$, cluster CI `[-0.0550, +0.0503]` NS; `Simple Hybrid Betw+ProgPass = +0.3517`). Xem `PHASE_4_REPORT.md` |
+| **10**| Kiểm chứng ngoài La Liga & Tái lập | **Đã hoàn thành** | RQ1: `20/20` checkpoint 4 GNN × 5 seed trên `46.480` đồ thị La Liga (`MPNN 0.5901`). RQ2: `6` explainers × `5` MPNN × `1.200` đồ thị (`PGExplainer` fit thuần từ 500 EPL Train, suy biến 58,4%). RQ3: đồng bộ **6/6 explainers trên 11.400 đồ thị La Liga** (`394` cầu thủ; Half A/B OOS `379`), tái khẳng định `GNNExplainer` $\Delta R^2 = +0.0050$ (cluster CI `[-0.0076, +0.0162]`) và `Last-Edge` `+0.0784`. Xuất biểu đồ chính thức & `audit_pipeline.py` Bước 0–10. Xem [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md) & `PHASE_5_REPORT.md` |
 
 ---
 
@@ -111,7 +110,7 @@ Branch hiện tại: `paper-test`
 Tất cả các quyết định nghiên cứu được hoàn thiện và chuẩn hóa đầy đủ tại `docs/decisions/`:
 
 - **[Decision 0001: Quy tắc gán nhãn](docs/decisions/0001-quy-tac-gan-nhan.md)**: `Đã chốt (Finalized)`. Chọn bài toán phân loại nhị phân mức possession với mục tiêu cú sút (`shot`), tỷ lệ dương 14,26%.
-- **[Decision 0002: Công thức Hybrid Centrality](docs/decisions/0002-cong-thuc-hybrid-centrality.md)**: `Đã chốt (Finalized)`. Chốt công thức kết hợp tuyến tính với chuẩn hóa Percentile Rank và tham số α* = 0.70.
+- **[Decision 0002: Công thức Hybrid Centrality](docs/decisions/0002-cong-thuc-hybrid-centrality.md)**: `Đã chốt (Finalized)`. Chốt công thức kết hợp tuyến tính với chuẩn hóa Percentile Rank, nguồn XAI chính thức `gnn_explainer` và tham số $\alpha^* = 0.75$ (`configs/hybrid_centrality.yaml`).
 - **[Decision 0003: Đơn vị đồ thị và Ngưỡng độ dài](docs/decisions/0003-don-vi-do-thi-cho-xai.md)**: `Đã chốt (Finalized)`. Đồ thị possession cắt trước cú sút đầu tiên, ngưỡng lọc tối thiểu $\ge 4$ cạnh cho XAI.
 - **[Decision 0004: Chọn Premier League 2015/2016](docs/decisions/0004-main-dataset-premier-league-2015-16.md)**: `Đã chấp thuận (Accepted)`. 380 trận đấu hoàn chỉnh.
 - **[Decision 0005: Readout Pooling cho MPNN](docs/decisions/0005-readout-mpnn.md)**: `Đã chốt (Finalized)`. Duy trì MPNN Mean Pooling nguyên bản theo quy tắc D4 (margin +0.0093 < 0.0100).
@@ -185,25 +184,28 @@ python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 - `notebooks/05_model_training.ipynb`
 - `notebooks/06_model_evaluation.ipynb`
 
-### 5.4. Kiểm toán độc lập và Chứng minh tính đúng đắn (Pipeline 0–6)
+### 5.4. Kiểm toán độc lập toàn diện Bước 0–10 (Pipeline 0–10)
 
-Pipeline 0–6 đã được rà soát và kiểm toán độc lập bằng công cụ tự động:
+Toàn bộ Pipeline Bước 0–10 đã được rà soát, đồng bộ và kiểm toán độc lập bằng công cụ tự động:
 
 ```bash
+# Sinh manifest bằng chứng thống nhất Bước 0–10
+python scripts/generate_evidence_manifest.py
+
 # Chạy kiểm toán độc lập toàn diện (yêu cầu strict exit code)
-python scripts/audit_steps_0_6.py --strict
+python scripts/audit_pipeline.py --strict
 
 # Kiểm toán ở chế độ portable (dành cho reviewer checkout clone mới từ GitHub)
-python scripts/audit_steps_0_6.py --mode portable
+python scripts/audit_pipeline.py --mode portable
 
 # Kiểm tra bộ test tích hợp và unit tests
 pytest -ra tests/
 ```
 
-- Báo cáo chi tiết: [`docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md)
+- Báo cáo chi tiết: [`docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md)
 - Báo cáo máy đọc được: [`results/metadata/official/pipeline_audit.json`](results/metadata/official/pipeline_audit.json)
 - Bằng chứng dự đoán nén: [`results/reproducibility/official_test_predictions_compact.csv.gz`](results/reproducibility/official_test_predictions_compact.csv.gz)
-- Danh mục bằng chứng: [`results/reproducibility/step_0_6_evidence_manifest.json`](results/reproducibility/step_0_6_evidence_manifest.json)
+- Danh mục bằng chứng: [`results/reproducibility/evidence_manifest.json`](results/reproducibility/evidence_manifest.json)
 
 Toàn bộ biểu đồ định dạng PNG (300 DPI) và SVG được tự động kết xuất vào `results/figures/official/`.
 
@@ -218,9 +220,10 @@ python scripts/01_download_data.py --config configs/data_cross_league_laliga.yam
 python scripts/03_preprocess.py --config configs/data_cross_league_laliga.yaml
 python scripts/04_build_graphs.py --config configs/data_cross_league_laliga.yaml
 
-# Kiểm thử 4 GNN x 5 seed (RQ1) & Đánh giá 6 explainers x 5 MPNN checkpoints + Robustness trên La Liga (RQ2)
+# Kiểm thử 4 GNN x 5 seed (RQ1) & Đánh giá 6 explainers x 5 MPNN checkpoints + RQ3 (6 explainers × 11.400 đồ thị) trên La Liga
 python scripts/16_evaluate_cross_league_all_seeds.py
-python scripts/14_evaluate_cross_league_laliga.py --force-rq1 --force-xai --workers 10 --output-dir results/cross_league/official_5seed/script14
+python scripts/14_evaluate_cross_league_laliga.py --force-rq1 --force-xai --force-rq3 --workers 10 --output-dir results/cross_league/official_5seed/script14
+python scripts/15_plot_cross_league.py
 ```
 
 - Kết quả và cách kiểm chứng: [`results/cross_league/official_5seed/README.md`](results/cross_league/official_5seed/README.md) và [`docs/research/CROSS_LEAGUE_EVALUATION.md`](docs/research/CROSS_LEAGUE_EVALUATION.md) (đã đồng bộ hoàn toàn giữa `results/cross_league/` và `results/cross_league/official_5seed/script14/`).

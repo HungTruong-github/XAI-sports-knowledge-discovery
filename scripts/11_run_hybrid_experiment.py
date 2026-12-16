@@ -15,10 +15,15 @@ Quy tắc thực nghiệm độc lập và nghiêm ngặt (A/B Separation):
 - Đảm bảo duy nhất 1 dòng / 1 player_id trước khi tính toán.
 
 Đầu ra:
-- results/hybrid/<run_id>/alpha_curve.csv
-- results/hybrid/<run_id>/player_hybrid_rankings.csv
-- results/hybrid/<run_id>/evaluation_results.json
-- results/hybrid/<run_id>/hybrid_manifest.json
+- results/paper/phase0_clean/<explainer>/alpha_curve.csv
+- results/paper/phase0_clean/<explainer>/player_hybrid_rankings.csv
+- results/paper/phase0_clean/<explainer>/hybrid_centrality_comparison.csv
+- results/paper/phase0_clean/<explainer>/hybrid_centrality_baselines_comparison.csv
+- results/paper/phase0_clean/<explainer>/ranking_sensitivity_by_minutes.csv
+- results/paper/phase0_clean/<explainer>/sensitivity_2d_alpha_m.csv
+- results/paper/phase0_clean/<explainer>/position_stratification.csv
+- results/paper/phase0_clean/<explainer>/hybrid_centrality_manifest.json
+(khi bật --sync-official sẽ đồng bộ bản chuẩn sang results/tables/official/)
 """
 
 from __future__ import annotations
@@ -32,126 +37,151 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from sklearn.linear_model import LinearRegression
 
 from xai_football.centrality.calculator import (
+    aggregate_match_centrality_records,
     apply_xai_shrinkage,
+    compute_2d_alpha_m_sensitivity,
     compute_hybrid_centrality,
-    compute_match_traditional_centrality,
+    compute_match_centrality_records,
+    compute_oos_ols_delta_r2,
+    compute_position_stratification,
+    compute_repeated_split_half_reliability,
     optimize_alpha_on_set_a,
+    percentile_rank,
 )
 from xai_football.reference.expected_threat import ExpectedThreatModel
 from xai_football.reference.player_stats import (
     compute_player_minutes,
+    compute_player_position_groups,
     compute_player_reference_stats,
+    compute_player_tactical_metrics,
 )
-from xai_football.utils.io import load_yaml
+from xai_football.utils.io import load_yaml, save_atomic_csv, save_atomic_json
 from xai_football.utils.logging import get_logger
 from xai_football.utils.provenance import compute_file_sha256, get_git_info
 
 logger = get_logger("hybrid_experiment")
 
+ALL_EXPLAINERS = (
+    "gnn_explainer",
+    "pg_explainer",
+    "edge_gradient",
+    "progressive_pass",
+    "last_edge",
+    "random",
+)
 
-def compute_out_of_sample_ols_delta_r2(
-    df_train: pd.DataFrame,
-    df_test: pd.DataFrame,
-    y_col: str,
-    cent_col: str,
-    xai_col: str,
-    n_boot: int = 1000,
+
+def _infer_explainer_name(
+    explainer_arg: str | None, set_a_path: str | None, default_name: str
+) -> str:
+    if explainer_arg:
+        return explainer_arg.strip().lower()
+    if set_a_path:
+        p = Path(set_a_path)
+        for cand in ("gnn_explainer", "pg_explainer", "edge_gradient", "progressive_pass", "last_edge", "random"):
+            if cand in p.parts:
+                return cand
+    return default_name.strip().lower()
+
+
+def _resolve_gate_d17_status(
+    explainer_name: str,
+    gate_csv: Path = Path("results/paper/xai_gate_d17_extended.csv"),
 ) -> dict[str, Any]:
-    """Huấn luyện OLS trên Set A và đánh giá Out-of-sample R^2 và Delta R^2 trên Set B.
-
-    Kèm 95% Bootstrap CI trên tập kiểm định Set B.
-    """
-    sub_tr = df_train[[y_col, cent_col, xai_col]].dropna()
-    sub_te = df_test[[y_col, cent_col, xai_col]].dropna()
-    if len(sub_tr) < 15 or len(sub_te) < 15:
+    """Đọc động trạng thái kiểm định Gate D17 và suy biến mặt nạ cho explainer."""
+    if not gate_csv.is_file():
         return {
-            "r2_pure_centrality": 0.0,
-            "r2_full_model": 0.0,
-            "delta_r2": 0.0,
-            "ci_lower": 0.0,
-            "ci_upper": 0.0,
+            "explainer": explainer_name,
+            "gate_d17_status": "UNKNOWN",
+            "validation_tier": "UNVERIFIED",
+            "note": f"Không tìm thấy bảng Gate D17 tại {gate_csv.as_posix()}.",
         }
-
-    y_tr = sub_tr[y_col].values
-    X_base_tr = sub_tr[[cent_col]].values
-    X_full_tr = sub_tr[[cent_col, xai_col]].values
-
-    y_te = sub_te[y_col].values
-    X_base_te = sub_te[[cent_col]].values
-    X_full_te = sub_te[[cent_col, xai_col]].values
-
-    # 1. Fit mô hình trên Set A
-    reg_base = LinearRegression().fit(X_base_tr, y_tr)
-    reg_full = LinearRegression().fit(X_full_tr, y_tr)
-
-    # 2. Đánh giá Out-of-sample trên Set B
-    y_pred_base = reg_base.predict(X_base_te)
-    y_pred_full = reg_full.predict(X_full_te)
-
-    ss_tot = float(np.sum((y_te - np.mean(y_te)) ** 2))
-    if ss_tot == 0.0:
+    df = pd.read_csv(gate_csv)
+    sub = df[df["explainer"].astype(str).str.lower() == explainer_name.lower()]
+    if sub.empty:
         return {
-            "r2_pure_centrality": 0.0,
-            "r2_full_model": 0.0,
-            "delta_r2": 0.0,
-            "ci_lower": 0.0,
-            "ci_upper": 0.0,
+            "explainer": explainer_name,
+            "gate_d17_status": "UNKNOWN",
+            "validation_tier": "UNVERIFIED",
+            "note": f"Không có bản ghi Gate D17 cho explainer '{explainer_name}'.",
         }
+    r = sub.iloc[0]
+    status = str(r.get("gate_d17_status", "UNKNOWN")).upper()
+    diff_val = r.get("gate_d17_delta_fid_diff")
+    diff_f = float(diff_val) if pd.notna(diff_val) else None
+    z_frac = float(r.get("zero_mask_fraction", 0.0)) if pd.notna(r.get("zero_mask_fraction")) else 0.0
+    pass_rate = float(r.get("gate_d17_pass_rate", 0.0)) if pd.notna(r.get("gate_d17_pass_rate")) else None
 
-    ss_res_base = float(np.sum((y_te - y_pred_base) ** 2))
-    ss_res_full = float(np.sum((y_te - y_pred_full) ** 2))
-
-    r2_base_oos = float(1.0 - ss_res_base / ss_tot)
-    r2_full_oos = float(1.0 - ss_res_full / ss_tot)
-    delta_r2 = float(r2_full_oos - r2_base_oos)
-
-    # 3. Bootstrap 95% CI trên tập kiểm định Set B
-    rng = np.random.default_rng(42)
-    deltas = []
-    n = len(sub_te)
-    for _ in range(n_boot):
-        idx = rng.choice(n, size=n, replace=True)
-        y_b = y_te[idx]
-        tot_b = float(np.sum((y_b - np.mean(y_b)) ** 2))
-        if tot_b <= 0.0:
-            continue
-        res_b_base = float(np.sum((y_b - y_pred_base[idx]) ** 2))
-        res_b_full = float(np.sum((y_b - y_pred_full[idx]) ** 2))
-        r2_b_base = float(1.0 - res_b_base / tot_b)
-        r2_b_full = float(1.0 - res_b_full / tot_b)
-        deltas.append(float(r2_b_full - r2_b_base))
-
-    ci_l = float(np.percentile(deltas, 2.5)) if deltas else 0.0
-    ci_u = float(np.percentile(deltas, 97.5)) if deltas else 0.0
+    if explainer_name == "random":
+        tier = "REFERENCE_CONTROL"
+        note = "Baseline ngẫu nhiên đối chứng (không có năng lực dự báo hoặc giải thích có ích)."
+    elif status == "PASS" and z_frac < 0.25:
+        tier = "VALIDATED"
+        note = (
+            f"{explainer_name} đạt chuẩn Gate D17 5/5 MPNN seeds (Delta Fidelity vs Random = "
+            f"{diff_f:+.4f}, pass_rate = {pass_rate:.2f}, zero_mask_fraction = {z_frac:.4f})."
+        )
+    elif status == "PASS":
+        tier = "VALIDATED_D17_DEGENERATE_COLLAPSED"
+        note = (
+            f"{explainer_name} đạt Gate D17 theo thứ tự mặt nạ (Delta Fidelity vs Random = {diff_f:+.4f}), "
+            f"nhưng bị suy biến mặt nạ nghiêm trọng (zero_mask_fraction = {z_frac:.4f} trên EPL Test) "
+            "khiến điểm cấp cầu thủ không đáng tin cậy."
+        )
+    else:
+        tier = "EXPLORATORY_FAILED_D17"
+        note = (
+            f"{explainer_name} KHÔNG đạt Gate D17 (Delta Fidelity vs Random = {diff_f:+.4f}, "
+            f"status = {status}); kết quả chỉ mang tính đối chứng thăm dò."
+        )
 
     return {
-        "r2_pure_centrality": round(r2_base_oos, 4),
-        "r2_full_model": round(r2_full_oos, 4),
-        "delta_r2": round(delta_r2, 4),
-        "ci_lower": round(ci_l, 4),
-        "ci_upper": round(ci_u, 4),
+        "explainer": explainer_name,
+        "gate_d17_status": status,
+        "gate_d17_delta_fid_diff": round(diff_f, 4) if diff_f is not None else None,
+        "gate_d17_pass_rate": round(pass_rate, 4) if pass_rate is not None else None,
+        "zero_mask_fraction": round(z_frac, 4),
+        "validation_tier": tier,
+        "note": note,
+        "source_table": gate_csv.as_posix(),
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/hybrid_centrality.yaml")
+    parser.add_argument("--explainer", default=None, help="Tên explainer trong results/xai/paper_clean/<explainer>/")
+    parser.add_argument(
+        "--explainers",
+        nargs="+",
+        default=None,
+        help="Chạy hàng loạt nhiều explainer (truyền 'all' hoặc danh sách tên) mà không đọc lại dữ liệu gốc.",
+    )
     parser.add_argument("--events-path", default="data/interim/official/events.parquet")
     parser.add_argument("--lineups-dir", default="data/raw/2/27")
     parser.add_argument("--split-file", default="data/splits/hybrid_AB_split.json")
-    parser.add_argument("--xai-set-a-path", default="results/xai/paper_clean/gnn_explainer/set_a/player_importance_set_a.parquet", help="Tệp XAI độc lập cho Set A")
-    parser.add_argument("--xai-set-b-path", default="results/xai/paper_clean/gnn_explainer/set_b/player_importance_set_b.parquet", help="Tệp XAI độc lập cho Set B")
+    parser.add_argument("--xai-set-a-path", default=None, help="Tệp XAI độc lập cho Set A")
+    parser.add_argument("--xai-set-b-path", default=None, help="Tệp XAI độc lập cho Set B")
     parser.add_argument("--xai-results-path", default=None, help="Tệp XAI tổng hợp (chỉ dùng kèm --allow-legacy-single-file)")
     parser.add_argument("--allow-legacy-single-file", action="store_true", help="Cho phép đọc tệp XAI tổng hợp đơn lẻ nếu không tách Set A/B")
     parser.add_argument("--output-dir", default=None)
+    parser.add_argument("--n-split-half", type=int, default=50, help="Số lần lặp random split-half trên Set A")
     parser.add_argument("--sync-official", dest="sync_official", action="store_true", default=True, help="Đồng bộ kết quả sang results/tables/official/")
     parser.add_argument("--no-sync-official", dest="sync_official", action="store_false", help="Không ghi đè results/tables/official/")
     args = parser.parse_args()
 
     cfg = load_yaml(args.config)
+    cfg_explainer = str(cfg.get("xai_importance", {}).get("source_explainer", "gnn_explainer"))
+    if args.explainers:
+        if len(args.explainers) == 1 and args.explainers[0].strip().lower() == "all":
+            target_explainers = list(ALL_EXPLAINERS)
+        else:
+            target_explainers = [e.strip().lower() for e in args.explainers]
+    else:
+        target_explainers = [_infer_explainer_name(args.explainer, args.xai_set_a_path, cfg_explainer)]
+
     split_path = Path(args.split_file)
     if not split_path.exists():
         logger.error("Không tìm thấy split file %s", split_path)
@@ -208,37 +238,116 @@ def main() -> int:
     ref_b = pd.merge(ref_b, xt_b[["player_id", "total_xt", "xt_per_90"]], on="player_id", how="left").fillna(0.0)
     ref_b = ref_b.drop_duplicates(subset=["player_id"]).reset_index(drop=True)
 
-    # 4. Tính Traditional Centrality theo quy tắc config: lọc >=30 mins/trận, gộp trọng số số phút
-    logger.info("Tính Betweenness Centrality trên Set A (lọc >=%d min/trận, gộp %s)...", min_mins_per_match, agg_level)
-    cent_a = compute_match_traditional_centrality(
-        events_df,
-        match_ids=set_a_mids,
-        lineups_dir=args.lineups_dir,
-        min_minutes_per_match=min_mins_per_match,
-        aggregate_level=agg_level,
-    )
+    logger.info("Tính các chỉ số chiến thuật độc lập (tổng chuyền, progressive passes, final-third passes)...")
+    tact_a = compute_player_tactical_metrics(events_df, minutes_df=minutes_a, match_ids=set_a_mids)
+    tact_b = compute_player_tactical_metrics(events_df, minutes_df=minutes_b, match_ids=set_b_mids)
+    pos_b = compute_player_position_groups(events_df, match_ids=set_b_mids)
 
-    logger.info("Tính Betweenness Centrality trên Set B (lọc >=%d min/trận, gộp %s)...", min_mins_per_match, agg_level)
-    cent_b = compute_match_traditional_centrality(
-        events_df,
-        match_ids=set_b_mids,
-        lineups_dir=args.lineups_dir,
-        min_minutes_per_match=min_mins_per_match,
-        aggregate_level=agg_level,
+    # 4. Tính Traditional Centrality (gồm Betweenness, PageRank, Eigenvector, Closeness, Degree) và lưu cache cấp trận cho Set A
+    logger.info("Tính các độ đo Centrality trên Set A (lọc >=%d min/trận, gộp %s)...", min_mins_per_match, agg_level)
+    cent_a_match_df, names_a_map = compute_match_centrality_records(
+        events_df, match_ids=set_a_mids, lineups_dir=args.lineups_dir, min_minutes_per_match=min_mins_per_match
     )
+    cent_a = aggregate_match_centrality_records(cent_a_match_df, player_names=names_a_map, aggregate_level=agg_level)
 
-    # 5. Phân chia Set A thành 2 nửa chia đôi (split-half) để kiểm tra độ tin cậy
+    logger.info("Tính các độ đo Centrality trên Set B (lọc >=%d min/trận, gộp %s)...", min_mins_per_match, agg_level)
+    cent_b_match_df, names_b_map = compute_match_centrality_records(
+        events_df, match_ids=set_b_mids, lineups_dir=args.lineups_dir, min_minutes_per_match=min_mins_per_match
+    )
+    cent_b = aggregate_match_centrality_records(cent_b_match_df, player_names=names_b_map, aggregate_level=agg_level)
+
+    # 5. Phân chia Set A thành 2 nửa chia đôi mặc định (đối xứng theo thứ tự trận) từ cache trận đấu
     sorted_a = sorted(list(set_a_mids))
     half_a1_mids = set(sorted_a[::2])
     half_a2_mids = set(sorted_a[1::2])
-    cent_a1 = compute_match_traditional_centrality(
-        events_df, match_ids=half_a1_mids, lineups_dir=args.lineups_dir,
-        min_minutes_per_match=min_mins_per_match, aggregate_level=agg_level,
+    cent_a1 = aggregate_match_centrality_records(
+        cent_a_match_df[cent_a_match_df["match_id"].isin(half_a1_mids)],
+        player_names=names_a_map,
+        aggregate_level=agg_level,
     )
-    cent_a2 = compute_match_traditional_centrality(
-        events_df, match_ids=half_a2_mids, lineups_dir=args.lineups_dir,
-        min_minutes_per_match=min_mins_per_match, aggregate_level=agg_level,
+    cent_a2 = aggregate_match_centrality_records(
+        cent_a_match_df[cent_a_match_df["match_id"].isin(half_a2_mids)],
+        player_names=names_a_map,
+        aggregate_level=agg_level,
     )
+
+    multi_mode = len(target_explainers) > 1
+    for exp_name in target_explainers:
+        run_args = argparse.Namespace(**vars(args))
+        if multi_mode:
+            run_args.xai_set_a_path = f"results/xai/paper_clean/{exp_name}/set_a/player_importance_set_a.parquet"
+            run_args.xai_set_b_path = f"results/xai/paper_clean/{exp_name}/set_b/player_importance_set_b.parquet"
+            run_args.output_dir = None
+            run_args.sync_official = bool(args.sync_official and exp_name == cfg_explainer.lower())
+        else:
+            if run_args.xai_set_a_path is None:
+                run_args.xai_set_a_path = f"results/xai/paper_clean/{exp_name}/set_a/player_importance_set_a.parquet"
+            if run_args.xai_set_b_path is None:
+                run_args.xai_set_b_path = f"results/xai/paper_clean/{exp_name}/set_b/player_importance_set_b.parquet"
+        rc = _evaluate_single_explainer(
+            args=run_args,
+            explainer_name=exp_name,
+            set_a_mids=set_a_mids,
+            set_b_mids=set_b_mids,
+            half_a1_mids=half_a1_mids,
+            half_a2_mids=half_a2_mids,
+            cent_a=cent_a,
+            cent_b=cent_b,
+            cent_a1=cent_a1,
+            cent_a2=cent_a2,
+            cent_a_match_df=cent_a_match_df,
+            names_a_map=names_a_map,
+            minutes_a=minutes_a,
+            minutes_b=minutes_b,
+            ref_a=ref_a,
+            ref_b=ref_b,
+            tact_a=tact_a,
+            tact_b=tact_b,
+            pos_b=pos_b,
+            shrinkage_m=shrinkage_m,
+            min_possessions=min_possessions,
+            exclude_gks=exclude_gks,
+            alpha_step=alpha_step,
+            min_rel_ratio=min_rel_ratio,
+            min_mins_per_match=min_mins_per_match,
+            agg_level=agg_level,
+        )
+        if rc != 0:
+            return rc
+    return 0
+
+
+def _evaluate_single_explainer(
+    args: argparse.Namespace,
+    explainer_name: str,
+    set_a_mids: set[int],
+    set_b_mids: set[int],
+    half_a1_mids: set[int],
+    half_a2_mids: set[int],
+    cent_a: pd.DataFrame,
+    cent_b: pd.DataFrame,
+    cent_a1: pd.DataFrame,
+    cent_a2: pd.DataFrame,
+    cent_a_match_df: pd.DataFrame,
+    names_a_map: dict[int, str],
+    minutes_a: pd.DataFrame,
+    minutes_b: pd.DataFrame,
+    ref_a: pd.DataFrame,
+    ref_b: pd.DataFrame,
+    tact_a: pd.DataFrame,
+    tact_b: pd.DataFrame,
+    pos_b: pd.DataFrame,
+    shrinkage_m: float,
+    min_possessions: int,
+    exclude_gks: bool,
+    alpha_step: float,
+    min_rel_ratio: float,
+    min_mins_per_match: float,
+    agg_level: str,
+) -> int:
+    logger.info("\n" + "=" * 70)
+    logger.info("Đánh giá Hybrid Centrality cho explainer: %s", explainer_name)
+    logger.info("=" * 70)
 
     # 6. Đọc điểm XAI của cầu thủ và phân tách nghiêm ngặt theo Set A và Set B
     set_a_xai_p = Path(args.xai_set_a_path) if args.xai_set_a_path else None
@@ -320,8 +429,26 @@ def main() -> int:
 
     # Tạo thư mục xuất kết quả
     run_id = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    out_dir = Path(args.output_dir) if args.output_dir else Path("results/hybrid") / run_id
+    out_dir = Path(args.output_dir) if args.output_dir else Path("results/paper/phase0_clean") / explainer_name
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Kiểm định độ ổn định split-half lặp lại (repeated balanced random split-half trên Set A)
+    repeated_split_res = compute_repeated_split_half_reliability(
+        match_centrality_df=cent_a_match_df,
+        xai_raw_a=xai_raw_a,
+        minutes_a=minutes_a,
+        ref_a=ref_a,
+        set_a_match_ids=set_a_mids,
+        aggregate_level=agg_level,
+        shrinkage_m=shrinkage_m,
+        min_possessions=min_possessions,
+        min_minutes=90.0,
+        exclude_goalkeepers=exclude_gks,
+        alpha_step=alpha_step,
+        split_half_min_reliability_ratio=min_rel_ratio,
+        n_splits=args.n_split_half,
+        seed=42,
+    )
 
     # 7. [SET A] Grid Search Alpha tối ưu có ràng buộc độ tin cậy (D16)
     logger.info("\n[SET A] Thực hiện Grid Search alpha trên Set A (bước %.2f, ràng buộc tin cậy >= %.2f)...",
@@ -410,7 +537,8 @@ def main() -> int:
     )
     eval_no_last = pd.merge(hc_b_no_last, ref_b_clean, on="player_id", how="inner").drop_duplicates(subset=["player_id"]).reset_index(drop=True)
 
-    # Lập bảng đối sánh đa biến thể kiểm chứng (Baselines & Ablations Comparison)
+    # Lập bảng đối sánh đa biến thể kiểm chứng (Baselines, Đa độ đo Centrality & Simple Hybrid Baselines)
+    # Lưu ý: giữ dòng đầu tiên (index 0) là Pure Centrality (Betweenness, alpha=1.0) để đồng bộ hoàn toàn với paper/make_tables.py
     eval_no_last_aligned = pd.merge(
         eval_merged[["player_id"] + [m for m in metrics if m in eval_merged.columns]],
         eval_no_last[["player_id", "rank_xai", "hybrid_centrality"]].rename(
@@ -419,25 +547,84 @@ def main() -> int:
         on="player_id",
         how="inner",
     )
+    eval_merged["hc_equal_050"] = 0.50 * eval_merged["rank_centrality"] + 0.50 * eval_merged["rank_xai"]
+
+    # Ghép các chỉ số chuyền bóng chiến thuật độc lập & tìm alpha tốt nhất cho Simple Hybrid trên Set A (out-of-sample trên Set B)
+    eval_ext = pd.merge(eval_merged, tact_b, on="player_id", how="left").fillna(0.0)
+    hc_a_tmp = compute_hybrid_centrality(
+        centrality_df=cent_a,
+        xai_player_df=xai_a,
+        alpha=best_alpha,
+        centrality_col="betweenness",
+        xai_col="mean_importance",
+        exclude_goalkeepers=exclude_gks,
+        lineups_dir=args.lineups_dir,
+        minutes_df=minutes_a,
+        min_minutes=90.0,
+    )
+    ref_a_cols_drop = [c for c in ["player_name", "team_name", "minutes_played"] if c in hc_a_tmp.columns and c in ref_a.columns]
+    train_a_tmp = pd.merge(hc_a_tmp, ref_a.drop(columns=ref_a_cols_drop), on="player_id", how="inner")
+    train_a_tact = pd.merge(train_a_tmp, tact_a, on="player_id", how="left").fillna(0.0)
+
+    def _fit_simple_hybrid_alpha(tact_col: str) -> float:
+        if tact_col not in train_a_tact.columns or len(train_a_tact) < 15:
+            return 0.70
+        c_r = train_a_tact["rank_centrality"]
+        t_r = percentile_rank(train_a_tact[tact_col])
+        best_a, best_r = 0.70, -1.0
+        for a in np.arange(0.0, 1.0 + alpha_step / 2.0, alpha_step):
+            r_v, _ = spearmanr(a * c_r + (1.0 - a) * t_r, train_a_tact["xt_per_90"])
+            if not np.isnan(r_v) and float(r_v) > best_r:
+                best_r = float(r_v)
+                best_a = round(float(a), 2)
+        return best_a
+
+    alpha_sh_prog = _fit_simple_hybrid_alpha("progressive_passes_per_90")
+    alpha_sh_f3 = _fit_simple_hybrid_alpha("final_third_passes_per_90")
+
+    for col in ("pagerank", "eigenvector", "closeness", "degree_out", "degree_in", "progressive_passes_per_90", "final_third_passes_per_90", "total_passes_per_90"):
+        if col in eval_ext.columns:
+            eval_ext[f"rank_{col}"] = percentile_rank(eval_ext[col].fillna(0.0))
+
+    if "rank_progressive_passes_per_90" in eval_ext.columns:
+        eval_ext["sh_betw_prog"] = alpha_sh_prog * eval_ext["rank_centrality"] + (1.0 - alpha_sh_prog) * eval_ext["rank_progressive_passes_per_90"]
+    if "rank_final_third_passes_per_90" in eval_ext.columns:
+        eval_ext["sh_betw_f3"] = alpha_sh_f3 * eval_ext["rank_centrality"] + (1.0 - alpha_sh_f3) * eval_ext["rank_final_third_passes_per_90"]
+
     baseline_variants = [
         ("Pure Centrality (Betweenness, alpha=1.0)", eval_merged, "rank_centrality"),
         ("Pure XAI (Full, alpha=0.0)", eval_merged, "rank_xai"),
         ("Pure XAI Control (No Last Edge, alpha=0.0)", eval_no_last_aligned, "rank_xai_no_last"),
         (f"Hybrid Centrality (Full, alpha={best_alpha:.2f})", eval_merged, "hybrid_centrality"),
         (f"Hybrid Control (No Last Edge, alpha={best_alpha:.2f})", eval_no_last_aligned, "hc_no_last"),
+        ("Hybrid Centrality (Equal-weight, alpha=0.50)", eval_merged, "hc_equal_050"),
     ]
+    for label, col_name in [
+        ("Pure Centrality (PageRank)", "rank_pagerank"),
+        ("Pure Centrality (Eigenvector)", "rank_eigenvector"),
+        ("Pure Centrality (Closeness)", "rank_closeness"),
+        ("Pure Centrality (Degree Out)", "rank_degree_out"),
+        ("Pure Centrality (Degree In)", "rank_degree_in"),
+        ("Tactical Count (Progressive Passes/90)", "rank_progressive_passes_per_90"),
+        ("Tactical Count (Final-Third Passes/90)", "rank_final_third_passes_per_90"),
+        (f"Simple Hybrid (Betweenness + ProgressivePasses/90, alpha={alpha_sh_prog:.2f})", "sh_betw_prog"),
+        (f"Simple Hybrid (Betweenness + FinalThirdPasses/90, alpha={alpha_sh_f3:.2f})", "sh_betw_f3"),
+    ]:
+        if col_name in eval_ext.columns:
+            baseline_variants.append((label, eval_ext, col_name))
+
     base_comp_rows = []
     for var_name, df_src, col_val in baseline_variants:
-        row_dict = {"variant": var_name}
+        row_dict: dict[str, Any] = {"variant": var_name}
         for m in metrics:
             if m in df_src.columns:
                 corr_v, _ = spearmanr(df_src[col_val], df_src[m])
                 row_dict[m] = round(float(corr_v), 4)
         base_comp_rows.append(row_dict)
     base_comp_df = pd.DataFrame(base_comp_rows)
-    base_comp_df.to_csv(out_dir / "hybrid_centrality_baselines_comparison.csv", index=False, encoding="utf-8-sig")
+    save_atomic_csv(base_comp_df, out_dir / "hybrid_centrality_baselines_comparison.csv")
 
-    # 9. Out-of-sample OLS Regression: Fit trên Set A, Evaluate trên Set B
+    # 9. Out-of-sample OLS Regression: Fit trên Set A, Evaluate trên Set B (kèm Cluster Bootstrap theo CLB)
     hc_a = compute_hybrid_centrality(
         centrality_df=cent_a,
         xai_player_df=xai_a,
@@ -455,12 +642,26 @@ def main() -> int:
     ref_a_clean = ref_a.drop(columns=drop_cols_a)
     train_a_merged = pd.merge(hc_a, ref_a_clean, on="player_id", how="inner").drop_duplicates(subset=["player_id"]).reset_index(drop=True)
 
-    ols_res = compute_out_of_sample_ols_delta_r2(
+    eval_ols_df = eval_merged.copy()
+    if "team_name" not in eval_ols_df.columns and "team_name_x" in eval_ols_df.columns:
+        eval_ols_df["team_name"] = eval_ols_df["team_name_x"]
+    ols_res = compute_oos_ols_delta_r2(
         df_train=train_a_merged,
-        df_test=eval_merged,
+        df_test=eval_ols_df,
         y_col="xt_per_90",
         cent_col="rank_centrality",
         xai_col="rank_xai",
+        cluster_col="team_name",
+    )
+
+    # Đối chiếu OOS OLS cho Simple Hybrid (Betweenness + ProgressivePasses/90) trên cùng Set A -> Set B
+    ols_simple_prog = compute_oos_ols_delta_r2(
+        df_train=train_a_tact.assign(rank_prog=percentile_rank(train_a_tact["progressive_passes_per_90"])) if "progressive_passes_per_90" in train_a_tact else train_a_merged,
+        df_test=eval_ext.assign(rank_prog=eval_ext["rank_progressive_passes_per_90"]) if "rank_progressive_passes_per_90" in eval_ext else eval_ols_df,
+        y_col="xt_per_90",
+        cent_col="rank_centrality",
+        xai_col="rank_prog" if "rank_progressive_passes_per_90" in eval_ext else "rank_xai",
+        cluster_col="team_name",
     )
 
     # 10. Bảng xếp hạng cầu thủ Set B (Hybrid Centrality)
@@ -547,32 +748,54 @@ def main() -> int:
         }
 
     sens_df = pd.DataFrame(sens_rows)
-    sens_df.to_csv(out_dir / "ranking_sensitivity_by_minutes.csv", index=False, encoding="utf-8-sig")
+    save_atomic_csv(sens_df, out_dir / "ranking_sensitivity_by_minutes.csv")
+
+    # 12b. Phân tích độ nhạy 2 chiều (alpha, shrinkage_m) & phân tầng theo vị trí DF / MF / FW
+    logger.info("Tính độ nhạy 2D (alpha, shrinkage_m) và phân tầng theo vị trí cầu thủ trên Set B...")
+    sens_2d_df = compute_2d_alpha_m_sensitivity(
+        cent_b=cent_b,
+        xai_raw_a=xai_raw_a,
+        xai_raw_b=xai_raw_b,
+        ref_b=ref_b,
+        minutes_b=minutes_b,
+        alphas=tuple(sorted({0.3, 0.5, 0.7, 0.75, 0.9, round(best_alpha, 2)})),
+        shrinkage_ms=(0.0, 10.0, 20.0, 40.0),
+        min_possessions=min_possessions,
+        min_minutes=90.0,
+        exclude_goalkeepers=exclude_gks,
+        lineups_dir=args.lineups_dir,
+    )
+    save_atomic_csv(sens_2d_df, out_dir / "sensitivity_2d_alpha_m.csv")
+
+    pos_strat_df = compute_position_stratification(eval_merged, pos_b)
+    save_atomic_csv(pos_strat_df, out_dir / "position_stratification.csv")
 
     # 13. Manifest lưu trữ cấu hình, kết quả và nguồn gốc dữ liệu (Provenance)
     pids_a_qualified = set(train_a_merged["player_id"].tolist())
     pids_b_qualified = set(eval_merged["player_id"].tolist())
     pids_overlap = pids_a_qualified.intersection(pids_b_qualified)
     git_info = get_git_info()
+    d17_meta = _resolve_gate_d17_status(explainer_name)
     manifest = {
         "step": "Phase 0/4: Hybrid Centrality Official Evaluation (Match-Disjoint Out-of-Sample Protocol)",
+        "explainer": explainer_name,
         "run_id": run_id,
         "clean_working_tree": bool(git_info.get("clean_working_tree", False)),
-        "d17_note": (
-            "Gate D17 Note: PGExplainer achieved high cross-run stability (0.9872) for large-scale inference, "
-            "but its Delta Fidelity (+0.0368) was lower than the Random baseline (+0.0496), failing strict Gate D17 criteria. "
-            "Consequently, this player-level Hybrid Centrality evaluation serves as an exploratory methodological "
-            "proof-of-concept demonstrating how GNN-XAI can be integrated with network centrality once a Gate D17-compliant explainer is available."
-        ),
+        "d17_validation": d17_meta,
+        "d17_note": d17_meta["note"],
         "decisions": {
             "D12": "unbiased player importance (mean per participation, global shrinkage m=20, min_possessions=30)",
-            "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure",
+            "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure (with pagerank, eigenvector, closeness, degree baselines)",
             "D14": "percentile rank normalization across qualified players (filtered min_minutes and goalkeepers pre-ranking)",
             "D15": "A/B match split (190 Set A, 190 Set B, disjoint halves), per-90 rates standardized by split minutes",
-            "D16": "Grid search alpha on Set A with split-half reliability constraint, evaluate Out-of-Sample on Set B",
-            "D17": "Gate D17 exploratory validation of PGExplainer in downstream metric formulation",
+            "D16": "Grid search alpha on Set A with split-half reliability constraint (verified over 50 random split-halves), evaluate Out-of-Sample on Set B",
+            "D17": f"Dynamic Gate D17 status check for {explainer_name}: {d17_meta['validation_tier']}",
         },
         "optimal_alpha": best_alpha,
+        "repeated_split_half": {
+            k: v for k, v in repeated_split_res.items() if k != "reliability_by_alpha"
+        },
+        "repeated_split_half_curve": repeated_split_res.get("reliability_by_alpha", []),
         "shrinkage_frozen_from_set_a": {
             "mu_global": round(float(mu_a_global), 6) if mu_a_global is not None else None,
             "mu_no_last": round(float(mu_a_no_last), 6) if mu_a_no_last is not None else None,
@@ -593,8 +816,13 @@ def main() -> int:
             "r2_full_model": ols_res["r2_full_model"],
             "delta_r2": ols_res["delta_r2"],
             "ci_95_bootstrap": [ols_res["ci_lower"], ols_res["ci_upper"]],
+            "ci_95_team_cluster_bootstrap": [ols_res["cluster_ci_lower"], ols_res["cluster_ci_upper"]],
+            "n_team_clusters": ols_res["n_clusters"],
             "statistically_significant": ols_res["ci_lower"] > 0.0,
+            "statistically_significant_team_clustered": ols_res["cluster_ci_lower"] > 0.0,
         },
+        "simple_hybrid_progressive_pass_ols": ols_simple_prog,
+        "position_stratification": pos_strat_df.to_dict(orient="records"),
         "sensitivity_analysis": sens_summary_manifest,
         "xai_provenance": xai_source_info,
         "git": git_info,
@@ -603,24 +831,27 @@ def main() -> int:
             "baselines_comparison": "results/tables/official/hybrid_centrality_baselines_comparison.csv",
             "top_players": "results/tables/official/hybrid_centrality_top_players.csv",
             "sensitivity": "results/tables/official/ranking_sensitivity_by_minutes.csv",
+            "sensitivity_2d": "results/tables/official/sensitivity_2d_alpha_m.csv",
+            "position_stratification": "results/tables/official/position_stratification.csv",
             "creative_contribution": "results/tables/official/creative_contribution_top_players.csv",
         },
     }
 
-    with open(out_dir / "hybrid_centrality_manifest.json", "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    save_atomic_json(manifest, out_dir / "hybrid_centrality_manifest.json")
 
     if args.sync_official:
         official_dir = Path("results/tables/official")
         official_dir.mkdir(parents=True, exist_ok=True)
-        comp_df.to_csv(official_dir / "hybrid_centrality_comparison.csv", index=False, encoding="utf-8-sig")
-        base_comp_df.to_csv(official_dir / "hybrid_centrality_baselines_comparison.csv", index=False, encoding="utf-8-sig")
-        player_rankings.to_csv(official_dir / "hybrid_centrality_top_players.csv", index=False, encoding="utf-8-sig")
-        sens_df.to_csv(official_dir / "ranking_sensitivity_by_minutes.csv", index=False, encoding="utf-8-sig")
-        creative_top.to_csv(official_dir / "creative_contribution_top_players.csv", index=False, encoding="utf-8-sig")
-        with open(official_dir / "hybrid_centrality_manifest.json", "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=2, ensure_ascii=False)
-        logger.info("Đã đồng bộ kết quả chính thức sang %s", official_dir)
+        save_atomic_csv(alpha_curve_df, official_dir / "alpha_curve.csv")
+        save_atomic_csv(comp_df, official_dir / "hybrid_centrality_comparison.csv")
+        save_atomic_csv(base_comp_df, official_dir / "hybrid_centrality_baselines_comparison.csv")
+        save_atomic_csv(player_rankings, official_dir / "hybrid_centrality_top_players.csv")
+        save_atomic_csv(sens_df, official_dir / "ranking_sensitivity_by_minutes.csv")
+        save_atomic_csv(sens_2d_df, official_dir / "sensitivity_2d_alpha_m.csv")
+        save_atomic_csv(pos_strat_df, official_dir / "position_stratification.csv")
+        save_atomic_csv(creative_top, official_dir / "creative_contribution_top_players.csv")
+        save_atomic_json(manifest, official_dir / "hybrid_centrality_manifest.json")
+        logger.info("Đã đồng bộ kết quả chính thức (%s) sang %s", explainer_name, official_dir)
 
     print("\n=== KẾT QUẢ ĐÁNH GIÁ HYBRID CENTRALITY TRÊN SET B (PHASE 4 - OUT-OF-SAMPLE) ===")
     print(f"Alpha* tối ưu từ Set A: {best_alpha:.2f}")

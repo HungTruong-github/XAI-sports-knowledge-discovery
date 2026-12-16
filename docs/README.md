@@ -18,7 +18,7 @@ Nhật ký toàn bộ **6/6 quyết định nghiên cứu đã chốt chính th�
 - [`0004-main-dataset-premier-league-2015-16.md`](decisions/0004-main-dataset-premier-league-2015-16.md): Bộ dữ liệu chính thức EPL 2015/16 và tập kiểm thử ngoài La Liga 2015/16.
 
 ### `reproducibility/`
-Báo cáo kiểm toán độc lập Pipeline 0–6 ([`PIPELINE_0_6_COMPLETION_AUDIT.md`](reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md)) cùng 5 báo cáo tái lập từng giai đoạn (`PHASE_1_REPORT.md` đến `PHASE_5_REPORT.md`).
+Báo cáo kiểm toán độc lập Pipeline Bước 0–10 ([`PIPELINE_COMPLETION_AUDIT.md`](reproducibility/PIPELINE_COMPLETION_AUDIT.md)) cùng 5 báo cáo tái lập từng giai đoạn (`PHASE_1_REPORT.md` đến `PHASE_5_REPORT.md`).
 
 ### `research/`
 Tài liệu định hướng thực nghiệm và hoàn thiện bản thảo bài báo (`paper/`):

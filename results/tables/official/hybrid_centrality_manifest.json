@@ -1,139 +1,332 @@
 {
-  "step": "Phase 4: Hybrid Centrality Official Evaluation (Leak-free Out-of-Sample Protocol)",
-  "run_id": "20261107_160647",
+  "step": "Phase 0/4: Hybrid Centrality Official Evaluation (Match-Disjoint Out-of-Sample Protocol)",
+  "explainer": "gnn_explainer",
+  "run_id": "20261216_080815",
   "clean_working_tree": false,
-  "d17_note": "Gate D17 Note: PGExplainer achieved high cross-run stability (0.9872) for large-scale inference, but its Delta Fidelity (+0.0368) was lower than the Random baseline (+0.0496), failing strict Gate D17 criteria. Consequently, this player-level Hybrid Centrality evaluation serves as an exploratory methodological proof-of-concept demonstrating how GNN-XAI can be integrated with network centrality once a Gate D17-compliant explainer is available.",
+  "d17_validation": {
+    "explainer": "gnn_explainer",
+    "gate_d17_status": "PASS",
+    "gate_d17_delta_fid_diff": 0.1468,
+    "gate_d17_pass_rate": 1.0,
+    "zero_mask_fraction": 0.0,
+    "validation_tier": "VALIDATED",
+    "note": "gnn_explainer đạt chuẩn Gate D17 5/5 MPNN seeds (Delta Fidelity vs Random = +0.1468, pass_rate = 1.00, zero_mask_fraction = 0.0000).",
+    "source_table": "results/paper/xai_gate_d17_extended.csv"
+  },
+  "d17_note": "gnn_explainer đạt chuẩn Gate D17 5/5 MPNN seeds (Delta Fidelity vs Random = +0.1468, pass_rate = 1.00, zero_mask_fraction = 0.0000).",
   "decisions": {
     "D12": "unbiased player importance (mean per participation, global shrinkage m=20, min_possessions=30)",
-    "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure",
+    "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure (with pagerank, eigenvector, closeness, degree baselines)",
     "D14": "percentile rank normalization across qualified players (filtered min_minutes and goalkeepers pre-ranking)",
     "D15": "A/B match split (190 Set A, 190 Set B, disjoint halves), per-90 rates standardized by split minutes",
-    "D16": "Grid search alpha on Set A with split-half reliability constraint, evaluate Out-of-Sample on Set B",
-    "D17": "Gate D17 exploratory validation of PGExplainer in downstream metric formulation"
+    "D16": "Grid search alpha on Set A with split-half reliability constraint (verified over 50 random split-halves), evaluate Out-of-Sample on Set B",
+    "D17": "Dynamic Gate D17 status check for gnn_explainer: VALIDATED"
   },
-  "optimal_alpha": 0.7,
+  "optimal_alpha": 0.75,
+  "repeated_split_half": {
+    "n_splits": 50,
+    "alpha_star_mode": 0.75,
+    "alpha_star_mode_freq": 1.0,
+    "alpha_star_mean": 0.75,
+    "alpha_star_std": 0.0
+  },
+  "repeated_split_half_curve": [
+    {
+      "alpha": 0.0,
+      "mean_split_half_rho": 0.4661,
+      "std_split_half_rho": 0.0442
+    },
+    {
+      "alpha": 0.05,
+      "mean_split_half_rho": 0.4528,
+      "std_split_half_rho": 0.0451
+    },
+    {
+      "alpha": 0.1,
+      "mean_split_half_rho": 0.4377,
+      "std_split_half_rho": 0.0458
+    },
+    {
+      "alpha": 0.15,
+      "mean_split_half_rho": 0.4216,
+      "std_split_half_rho": 0.0463
+    },
+    {
+      "alpha": 0.2,
+      "mean_split_half_rho": 0.4065,
+      "std_split_half_rho": 0.0466
+    },
+    {
+      "alpha": 0.25,
+      "mean_split_half_rho": 0.3939,
+      "std_split_half_rho": 0.047
+    },
+    {
+      "alpha": 0.3,
+      "mean_split_half_rho": 0.3846,
+      "std_split_half_rho": 0.0464
+    },
+    {
+      "alpha": 0.35,
+      "mean_split_half_rho": 0.3801,
+      "std_split_half_rho": 0.0459
+    },
+    {
+      "alpha": 0.4,
+      "mean_split_half_rho": 0.383,
+      "std_split_half_rho": 0.0449
+    },
+    {
+      "alpha": 0.45,
+      "mean_split_half_rho": 0.3965,
+      "std_split_half_rho": 0.042
+    },
+    {
+      "alpha": 0.5,
+      "mean_split_half_rho": 0.4251,
+      "std_split_half_rho": 0.0385
+    },
+    {
+      "alpha": 0.55,
+      "mean_split_half_rho": 0.4654,
+      "std_split_half_rho": 0.037
+    },
+    {
+      "alpha": 0.6,
+      "mean_split_half_rho": 0.5087,
+      "std_split_half_rho": 0.0352
+    },
+    {
+      "alpha": 0.65,
+      "mean_split_half_rho": 0.5511,
+      "std_split_half_rho": 0.034
+    },
+    {
+      "alpha": 0.7,
+      "mean_split_half_rho": 0.5873,
+      "std_split_half_rho": 0.0329
+    },
+    {
+      "alpha": 0.75,
+      "mean_split_half_rho": 0.6168,
+      "std_split_half_rho": 0.0317
+    },
+    {
+      "alpha": 0.8,
+      "mean_split_half_rho": 0.6409,
+      "std_split_half_rho": 0.0304
+    },
+    {
+      "alpha": 0.85,
+      "mean_split_half_rho": 0.66,
+      "std_split_half_rho": 0.0291
+    },
+    {
+      "alpha": 0.9,
+      "mean_split_half_rho": 0.6755,
+      "std_split_half_rho": 0.0286
+    },
+    {
+      "alpha": 0.95,
+      "mean_split_half_rho": 0.6876,
+      "std_split_half_rho": 0.0282
+    },
+    {
+      "alpha": 1.0,
+      "mean_split_half_rho": 0.696,
+      "std_split_half_rho": 0.0278
+    }
+  ],
+  "shrinkage_frozen_from_set_a": {
+    "mu_global": 0.450609,
+    "mu_no_last": 0.398825,
+    "set_b_global_mean_overridden": true
+  },
+  "player_overlap_stats": {
+    "n_players_set_a": 318,
+    "n_players_set_b": 314,
+    "n_players_overlap": 285,
+    "overlap_ratio_of_set_b": 0.9076
+  },
   "set_a_matches": 190,
   "set_b_matches": 190,
   "n_players_evaluated_set_b": 314,
   "spearman_correlations_set_b": {
     "xt_per_90": {
       "hybrid_centrality": {
-        "spearman": 0.5804,
+        "spearman": 0.5166,
         "p_value": 0.0
       },
       "pure_centrality": {
-        "spearman": 0.529,
+        "spearman": 0.5288,
         "p_value": 0.0
       },
       "pure_xai": {
-        "spearman": 0.0364,
-        "p_value": 0.52
+        "spearman": -0.0569,
+        "p_value": 0.3151
       },
-      "gain_over_centrality": 0.0514
+      "gain_over_centrality": -0.0122
     },
     "xA_per_90": {
       "hybrid_centrality": {
-        "spearman": 0.1816,
-        "p_value": 0.0012
+        "spearman": 0.0389,
+        "p_value": 0.4919
       },
       "pure_centrality": {
-        "spearman": -0.0538,
-        "p_value": 0.342
+        "spearman": -0.0537,
+        "p_value": 0.3429
       },
       "pure_xai": {
-        "spearman": 0.5713,
+        "spearman": 0.328,
         "p_value": 0.0
       },
-      "gain_over_centrality": 0.2354
+      "gain_over_centrality": 0.0926
     },
     "key_passes_per_90": {
       "hybrid_centrality": {
-        "spearman": 0.2885,
-        "p_value": 0.0
+        "spearman": 0.1504,
+        "p_value": 0.0076
       },
       "pure_centrality": {
-        "spearman": 0.0376,
-        "p_value": 0.5073
+        "spearman": 0.038,
+        "p_value": 0.5028
       },
       "pure_xai": {
-        "spearman": 0.5889,
+        "spearman": 0.3728,
         "p_value": 0.0
       },
-      "gain_over_centrality": 0.251
+      "gain_over_centrality": 0.1125
     },
     "assists_per_90": {
       "hybrid_centrality": {
-        "spearman": 0.1753,
-        "p_value": 0.0018
+        "spearman": 0.091,
+        "p_value": 0.1074
       },
       "pure_centrality": {
         "spearman": 0.0307,
         "p_value": 0.5882
       },
       "pure_xai": {
-        "spearman": 0.3466,
-        "p_value": 0.0
+        "spearman": 0.2073,
+        "p_value": 0.0002
       },
-      "gain_over_centrality": 0.1446
+      "gain_over_centrality": 0.0604
     }
   },
   "out_of_sample_ols_regression_xt": {
     "r2_pure_centrality": 0.2455,
-    "r2_full_model": 0.3241,
-    "delta_r2": 0.0786,
+    "r2_full_model": 0.2538,
+    "delta_r2": 0.0083,
     "ci_95_bootstrap": [
-      0.0144,
-      0.1268
+      -0.0417,
+      0.0438
     ],
-    "statistically_significant": true
+    "ci_95_team_cluster_bootstrap": [
+      -0.055,
+      0.0503
+    ],
+    "n_team_clusters": 20,
+    "statistically_significant": false,
+    "statistically_significant_team_clustered": false
   },
+  "simple_hybrid_progressive_pass_ols": {
+    "r2_pure_centrality": 0.2455,
+    "r2_full_model": 0.5972,
+    "delta_r2": 0.3517,
+    "ci_lower": 0.2737,
+    "ci_upper": 0.4501,
+    "cluster_ci_lower": 0.2873,
+    "cluster_ci_upper": 0.4464,
+    "n_clusters": 20
+  },
+  "position_stratification": [
+    {
+      "position_group": "DF",
+      "n_players": 131,
+      "mean_rank_centrality": 0.5636,
+      "mean_rank_xai": 0.2997,
+      "mean_hybrid": 0.4976,
+      "hc_spearman_xt90": 0.5623,
+      "cent_spearman_xt90": 0.5614,
+      "gain_xt90": 0.0008,
+      "hc_spearman_xa90": 0.3032,
+      "hc_spearman_kp90": 0.3565,
+      "pure_xai_spearman_kp90": 0.1086
+    },
+    {
+      "position_group": "MF",
+      "n_players": 106,
+      "mean_rank_centrality": 0.6157,
+      "mean_rank_xai": 0.5999,
+      "mean_hybrid": 0.6118,
+      "hc_spearman_xt90": 0.4704,
+      "cent_spearman_xt90": 0.4491,
+      "gain_xt90": 0.0213,
+      "hc_spearman_xa90": 0.1311,
+      "hc_spearman_kp90": 0.2499,
+      "pure_xai_spearman_kp90": 0.2716
+    },
+    {
+      "position_group": "FW",
+      "n_players": 77,
+      "mean_rank_centrality": 0.2325,
+      "mean_rank_xai": 0.7032,
+      "mean_hybrid": 0.3502,
+      "hc_spearman_xt90": 0.3214,
+      "cent_spearman_xt90": 0.4879,
+      "gain_xt90": -0.1665,
+      "hc_spearman_xa90": 0.1592,
+      "hc_spearman_kp90": 0.2519,
+      "pure_xai_spearman_kp90": -0.1905
+    }
+  ],
   "sensitivity_analysis": {
     "threshold_90m": {
       "n_players": 314,
-      "spearman_xt90": 0.5804,
-      "gain_xt90": 0.0514,
+      "spearman_xt90": 0.5166,
+      "gain_xt90": -0.0122,
       "top_5_players": [
-        "Santiago Cazorla González",
-        "Mesut Özil",
-        "Aaron Ramsey",
         "Francesc Fàbregas i Soler",
-        "Ross Barkley"
+        "Yann Gérard M''Vila",
+        "Ross Barkley",
+        "N''Golo Kanté",
+        "Jordan Brian Henderson"
       ]
     },
     "threshold_450m": {
       "n_players": 289,
-      "spearman_xt90": 0.5877,
-      "gain_xt90": 0.0512,
+      "spearman_xt90": 0.5316,
+      "gain_xt90": -0.0043,
       "top_5_players": [
-        "Santiago Cazorla González",
-        "Mesut Özil",
-        "Aaron Ramsey",
         "Francesc Fàbregas i Soler",
-        "Ross Barkley"
+        "Yann Gérard M''Vila",
+        "Ross Barkley",
+        "N''Golo Kanté",
+        "Jordan Brian Henderson"
       ]
     },
     "threshold_900m": {
       "n_players": 167,
-      "spearman_xt90": 0.6568,
-      "gain_xt90": 0.076,
+      "spearman_xt90": 0.5798,
+      "gain_xt90": 0.0006,
       "top_5_players": [
-        "Mesut Özil",
-        "Aaron Ramsey",
         "Francesc Fàbregas i Soler",
+        "Yann Gérard M''Vila",
         "Ross Barkley",
-        "Yann Gérard M''Vila"
+        "N''Golo Kanté",
+        "Mesut Özil"
       ]
     }
   },
   "xai_provenance": {
-    "set_a_file": "results\\xai\\hybrid\\player_importance_set_a.parquet",
-    "set_a_sha256": "1221dfa7a87f3a54dd334707da148bb078254ab4d1007f7c0f27c2cc22571eb8",
-    "set_b_file": "results\\xai\\hybrid\\player_importance_set_b.parquet",
-    "set_b_sha256": "8964e002cc286ab2408608a84bd64b85b4acd1324bb857e1cb20ee309b6b6cc7"
+    "set_a_file": "results\\xai\\paper_clean\\gnn_explainer\\set_a\\player_importance_set_a.parquet",
+    "set_a_sha256": "c0633ce777b5f34d9f5420837101a7dfc39eb69f1b485efae8cb57f33dabb868",
+    "set_b_file": "results\\xai\\paper_clean\\gnn_explainer\\set_b\\player_importance_set_b.parquet",
+    "set_b_sha256": "9fe1c61840469490bdbbeddf9feecb9005b14622a991f6f53b9810eacbc36c41"
   },
   "git": {
-    "branch": "feature/08-xai-completion",
-    "commit_sha": "76fadfa8a4ffc26c48e79a4704b89514765d48a6",
+    "branch": "paper-test",
+    "commit_sha": "923cd1409d624804c3d4d1107482c7c982ae571b",
     "clean_working_tree": false,
     "is_git_repo": true
   },
@@ -142,6 +335,8 @@
     "baselines_comparison": "results/tables/official/hybrid_centrality_baselines_comparison.csv",
     "top_players": "results/tables/official/hybrid_centrality_top_players.csv",
     "sensitivity": "results/tables/official/ranking_sensitivity_by_minutes.csv",
+    "sensitivity_2d": "results/tables/official/sensitivity_2d_alpha_m.csv",
+    "position_stratification": "results/tables/official/position_stratification.csv",
     "creative_contribution": "results/tables/official/creative_contribution_top_players.csv"
   }
 }

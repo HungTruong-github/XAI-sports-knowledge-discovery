@@ -31,25 +31,25 @@ from xai_football.utils.logging import get_logger
 logger = get_logger("hybrid_centrality")
 
 
-def compute_match_traditional_centrality(
+def compute_match_centrality_records(
     events_df: pd.DataFrame,
     match_ids: set[int] | None = None,
     lineups_dir: str | Path | None = None,
     min_minutes_per_match: float = 30.0,
-    aggregate_level: str = "match_to_season_weighted",
-) -> pd.DataFrame:
-    """Xây dựng mạng lưới chuyền bóng cấp trận đấu và tính các độ đo Centrality (D13).
-
-    Quy tắc cấu hình:
-        - min_minutes_per_match: Chỉ tính trận cầu thủ đá từ min_minutes_per_match phút (mặc định 30).
-        - aggregate_level: Gộp theo mùa bằng trung bình có trọng số số phút ("match_to_season_weighted")
-          hoặc trung bình đơn giản ("mean").
-    """
+) -> tuple[pd.DataFrame, dict[int, str]]:
+    """Xây dựng bảng độ đo centrality ở cấp độ từng (match_id, player_id)."""
     df = events_df
     if match_ids is not None:
         df = df[df["match_id"].isin(match_ids)]
 
-    # Lấy thông tin số phút từng trận nếu có lineups_dir
+    player_names = (
+        df[["player_id", "player_name"]]
+        .dropna()
+        .drop_duplicates("player_id")
+        .set_index("player_id")["player_name"]
+        .to_dict()
+    )
+
     match_minutes_map: dict[tuple[int, int], float] = {}
     valid_players_by_match: dict[int, set[int]] | None = None
 
@@ -67,7 +67,6 @@ def compute_match_traditional_centrality(
             valid_sub = match_mins_df[match_mins_df["minutes"] >= min_minutes_per_match]
             valid_players_by_match = valid_sub.groupby("match_id")["player_id"].apply(set).to_dict()
 
-    # Lọc các đường chuyền thành công
     passes = df[
         (df["event_type"] == "Pass")
         & (df["pass_outcome"].isna())
@@ -76,10 +75,7 @@ def compute_match_traditional_centrality(
     ].copy()
 
     if passes.empty:
-        return pd.DataFrame(columns=[
-            "player_id", "player_name", "betweenness", "degree_in", "degree_out",
-            "closeness", "eigenvector", "matches_played"
-        ])
+        return pd.DataFrame(), player_names
 
     has_team = "team_id" in passes.columns
     group_cols = ["match_id", "team_id"] if has_team else ["match_id"]
@@ -95,7 +91,6 @@ def compute_match_traditional_centrality(
             mid = int(grp_key[0]) if isinstance(grp_key, (tuple, list)) else int(grp_key)
             tid = None
 
-        # Nếu có thông tin lọc số phút, chỉ giữ đường chuyền giữa các cầu thủ đủ điều kiện
         if valid_players_by_match is not None and mid in valid_players_by_match:
             valid_set = valid_players_by_match[mid]
             m_passes = m_passes[
@@ -105,7 +100,6 @@ def compute_match_traditional_centrality(
         if m_passes.empty:
             continue
 
-        # Xây dựng đồ thị có hướng có trọng số (số đường chuyền u -> v) theo từng đội
         G = nx.DiGraph()
         edge_weights = m_passes.groupby(["player_id", "pass_recipient_id"]).size()
 
@@ -115,7 +109,6 @@ def compute_match_traditional_centrality(
         if len(G) < 3:
             continue
 
-        # Độ đo Betweenness (dùng nghịch đảo trọng số làm khoảng cách)
         for _, _, d in G.edges(data=True):
             d["distance"] = 1.0 / max(1.0, d["weight"])
 
@@ -136,6 +129,11 @@ def compute_match_traditional_centrality(
             eig = nx.eigenvector_centrality(G, max_iter=200, weight="weight")
         except Exception:
             eig = {n: 0.0 for n in G.nodes()}
+
+        try:
+            pr = nx.pagerank(G, weight="weight")
+        except Exception:
+            pr = {n: 1.0 / max(1, len(G)) for n in G.nodes()}
 
         for n in G.nodes():
             pid = int(n)
@@ -163,53 +161,85 @@ def compute_match_traditional_centrality(
                 "degree_out": float(deg_out.get(n, 0.0)),
                 "closeness": float(clos.get(n, 0.0)),
                 "eigenvector": float(eig.get(n, 0.0)),
+                "pagerank": float(pr.get(n, 0.0)),
             }
             if tid is not None:
                 rec["team_id"] = tid
             match_records.append(rec)
 
-    if not match_records:
-        return pd.DataFrame()
+    return pd.DataFrame(match_records), player_names
 
-    m_df = pd.DataFrame(match_records)
 
-    # Lấy tên cầu thủ mới nhất
-    player_names = (
-        df[["player_id", "player_name"]]
-        .dropna()
-        .drop_duplicates("player_id")
-        .set_index("player_id")["player_name"]
-        .to_dict()
-    )
+def aggregate_match_centrality_records(
+    m_df: pd.DataFrame,
+    player_names: dict[int, str] | None = None,
+    aggregate_level: str = "match_to_season_weighted",
+    metrics_cols: tuple[str, ...] = (
+        "betweenness",
+        "degree_in",
+        "degree_out",
+        "closeness",
+        "eigenvector",
+        "pagerank",
+    ),
+) -> pd.DataFrame:
+    """Tổng hợp bảng centrality cấp trận thành cấp mùa/tập con theo từng player_id (vectorized)."""
+    if m_df.empty:
+        return pd.DataFrame(columns=["player_id", "player_name", *metrics_cols, "matches_played"])
 
-    metrics_cols = ["betweenness", "degree_in", "degree_out", "closeness", "eigenvector"]
-
+    avail_cols = [c for c in metrics_cols if c in m_df.columns]
     if aggregate_level == "match_to_season_weighted" and "minutes" in m_df.columns:
-        # Tính trung bình có trọng số số phút thi đấu: sum(metric * minutes) / sum(minutes)
-        agg_rows = []
-        for pid, group in m_df.groupby("player_id"):
-            tot_mins = group["minutes"].sum()
-            row_dict: dict[str, Any] = {
-                "player_id": pid,
-                "matches_played": group["match_id"].nunique(),
-            }
-            if tot_mins > 0:
-                for col in metrics_cols:
-                    row_dict[col] = float((group[col] * group["minutes"]).sum() / tot_mins)
-            else:
-                for col in metrics_cols:
-                    row_dict[col] = float(group[col].mean())
-            agg_rows.append(row_dict)
-        agg = pd.DataFrame(agg_rows)
+        work = m_df[["player_id", "match_id"]].copy()
+        mins = m_df["minutes"].to_numpy(dtype=float)
+        work["minutes"] = mins
+        agg_spec: dict[str, Any] = {"match_id": "nunique", "minutes": "sum"}
+        for col in avail_cols:
+            w_col = f"__w_{col}"
+            work[w_col] = m_df[col].to_numpy(dtype=float) * mins
+            agg_spec[w_col] = "sum"
+        grouped = work.groupby("player_id", as_index=False).agg(agg_spec)
+        grouped.rename(columns={"match_id": "matches_played"}, inplace=True)
+        tot_m = grouped["minutes"].to_numpy(dtype=float)
+        safe_m = np.where(tot_m > 0.0, tot_m, 1.0)
+        for col in avail_cols:
+            grouped[col] = np.where(tot_m > 0.0, grouped[f"__w_{col}"].to_numpy(dtype=float) / safe_m, 0.0)
+        agg = grouped[["player_id", "matches_played", *avail_cols]].copy()
     else:
-        # Tổng hợp trung bình đơn giản trên mỗi trận thi đấu
-        agg_dict: dict[str, Any] = {col: "mean" for col in metrics_cols}
+        agg_dict: dict[str, Any] = {col: "mean" for col in avail_cols}
         agg_dict["match_id"] = "nunique"
         agg = m_df.groupby("player_id").agg(agg_dict).reset_index()
         agg.rename(columns={"match_id": "matches_played"}, inplace=True)
 
-    agg["player_name"] = agg["player_id"].map(player_names)
+    if player_names is not None:
+        agg["player_name"] = agg["player_id"].map(player_names)
     return agg.drop_duplicates(subset=["player_id"]).reset_index(drop=True)
+
+
+def compute_match_traditional_centrality(
+    events_df: pd.DataFrame,
+    match_ids: set[int] | None = None,
+    lineups_dir: str | Path | None = None,
+    min_minutes_per_match: float = 30.0,
+    aggregate_level: str = "match_to_season_weighted",
+) -> pd.DataFrame:
+    """Xây dựng mạng lưới chuyền bóng cấp trận đấu và tính các độ đo Centrality (D13).
+
+    Quy tắc cấu hình:
+        - min_minutes_per_match: Chỉ tính trận cầu thủ đá từ min_minutes_per_match phút (mặc định 30).
+        - aggregate_level: Gộp theo mùa bằng trung bình có trọng số số phút ("match_to_season_weighted")
+          hoặc trung bình đơn giản ("mean").
+    """
+    m_df, player_names = compute_match_centrality_records(
+        events_df=events_df,
+        match_ids=match_ids,
+        lineups_dir=lineups_dir,
+        min_minutes_per_match=min_minutes_per_match,
+    )
+    return aggregate_match_centrality_records(
+        m_df=m_df,
+        player_names=player_names,
+        aggregate_level=aggregate_level,
+    )
 
 
 def apply_xai_shrinkage(
@@ -220,6 +250,7 @@ def apply_xai_shrinkage(
     count_col: str | None = None,
     global_mean_override: float | None = None,
     global_mean_no_last_override: float | None = None,
+    verbose: bool = True,
 ) -> pd.DataFrame:
     """Áp dụng co rút toàn cục (Global Shrinkage) và lọc tối thiểu số lần tham gia (D12).
 
@@ -305,10 +336,11 @@ def apply_xai_shrinkage(
     result.attrs["mu_no_last"] = mu_no_last
     result.attrs["global_mean_overridden"] = global_mean_override is not None
 
-    logger.info(
-        "Đã áp dụng shrinkage m=%.1f (mu_global=%.4f, override=%s) trên %d cầu thủ (lọc từ %d cầu thủ)",
-        shrinkage_m, mu_global, global_mean_override is not None, len(result), len(df)
-    )
+    if verbose:
+        logger.info(
+            "Đã áp dụng shrinkage m=%.1f (mu_global=%.4f, override=%s) trên %d cầu thủ (lọc từ %d cầu thủ)",
+            shrinkage_m, mu_global, global_mean_override is not None, len(result), len(df)
+        )
     return result
 
 
@@ -510,3 +542,335 @@ def optimize_alpha_on_set_a(
         best_alpha, target_metric, best_corr, "Có" if has_split_halves else "Không"
     )
     return best_alpha, curve_df
+
+
+def compute_repeated_split_half_reliability(
+    match_centrality_df: pd.DataFrame,
+    xai_raw_a: pd.DataFrame,
+    minutes_a: pd.DataFrame,
+    ref_a: pd.DataFrame,
+    set_a_match_ids: set[int],
+    aggregate_level: str = "match_to_season_weighted",
+    shrinkage_m: float = 20.0,
+    min_possessions: int = 30,
+    min_minutes: float = 90.0,
+    exclude_goalkeepers: bool = True,
+    alpha_step: float = 0.05,
+    split_half_min_reliability_ratio: float = 0.70,
+    n_splits: int = 50,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Đánh giá độ ổn định của split-half reliability và alpha* qua nhiều lát cắt ngẫu nhiên cân bằng."""
+    mids_sorted = sorted(int(m) for m in set_a_match_ids)
+    n_half = len(mids_sorted) // 2
+    if n_half < 10 or match_centrality_df.empty or xai_raw_a.empty:
+        return {"n_splits": 0, "alpha_star_mode": None, "alpha_star_mean": None, "alpha_star_std": None, "reliability_by_alpha": []}
+
+    full_cent = aggregate_match_centrality_records(match_centrality_df, aggregate_level=aggregate_level)
+    full_xai = apply_xai_shrinkage(xai_raw_a, shrinkage_m=shrinkage_m, min_possessions=min_possessions)
+    if full_cent.empty or full_xai.empty:
+        return {"n_splits": 0, "alpha_star_mode": None, "alpha_star_mean": None, "alpha_star_std": None, "reliability_by_alpha": []}
+
+    merged_a = pd.merge(full_cent, full_xai, on="player_id", how="inner")
+    merged_a = pd.merge(merged_a, ref_a.drop_duplicates("player_id"), on="player_id", how="inner")
+    if minutes_a is not None and not minutes_a.empty:
+        m_cols = [c for c in ["player_id", "minutes_played", "is_goalkeeper"] if c in minutes_a.columns and c not in merged_a.columns]
+        if m_cols:
+            merged_a = pd.merge(merged_a, minutes_a[["player_id", *m_cols]].drop_duplicates("player_id"), on="player_id", how="left")
+    if exclude_goalkeepers and "is_goalkeeper" in merged_a.columns:
+        merged_a = merged_a[~merged_a["is_goalkeeper"].fillna(False)].copy()
+    if min_minutes > 0.0 and "minutes_played" in merged_a.columns:
+        merged_a = merged_a[merged_a["minutes_played"] >= min_minutes].copy()
+    if len(merged_a) < 15 or "xt_per_90" not in merged_a.columns:
+        return {"n_splits": 0, "alpha_star_mode": None, "alpha_star_mean": None, "alpha_star_std": None, "reliability_by_alpha": []}
+
+    valid_pids = set(merged_a["player_id"])
+    c_rank_a = percentile_rank(merged_a["betweenness"].fillna(0.0))
+    x_rank_a = percentile_rank(merged_a["mean_importance"].fillna(0.0))
+    y_target_a = merged_a["xt_per_90"].values
+    alphas = [round(float(a), 2) for a in np.arange(0.0, 1.0 + alpha_step / 2.0, alpha_step)]
+    corrs_by_alpha = {}
+    for a_key in alphas:
+        corr_v, _ = spearmanr(a_key * c_rank_a + (1.0 - a_key) * x_rank_a, y_target_a)
+        corrs_by_alpha[a_key] = float(corr_v) if not np.isnan(corr_v) else 0.0
+
+    rng = np.random.default_rng(seed)
+    m_min_half_poss = max(10, min_possessions // 2)
+    rel_traces: dict[float, list[float]] = {a_key: [] for a_key in alphas}
+    alpha_stars: list[float] = []
+
+    m_col_sub = minutes_a[[c for c in ["player_id", "minutes_played", "is_goalkeeper"] if c in minutes_a.columns]].drop_duplicates("player_id") if minutes_a is not None else None
+
+    for s_idx in range(n_splits):
+        perm = rng.permutation(mids_sorted) if s_idx > 0 else np.asarray(mids_sorted)
+        h1_mids = set(perm[::2].tolist()) if s_idx == 0 else set(perm[:n_half].tolist())
+        h2_mids = set(perm[1::2].tolist()) if s_idx == 0 else set(perm[n_half:].tolist())
+
+        c1 = aggregate_match_centrality_records(
+            match_centrality_df[match_centrality_df["match_id"].isin(h1_mids)],
+            aggregate_level=aggregate_level,
+            metrics_cols=("betweenness",),
+        )
+        c2 = aggregate_match_centrality_records(
+            match_centrality_df[match_centrality_df["match_id"].isin(h2_mids)],
+            aggregate_level=aggregate_level,
+            metrics_cols=("betweenness",),
+        )
+        x1 = apply_xai_shrinkage(
+            xai_raw_a[xai_raw_a["match_id"].isin(h1_mids)],
+            shrinkage_m=shrinkage_m,
+            min_possessions=m_min_half_poss,
+            verbose=False,
+        )
+        x2 = apply_xai_shrinkage(
+            xai_raw_a[xai_raw_a["match_id"].isin(h2_mids)],
+            shrinkage_m=shrinkage_m,
+            min_possessions=m_min_half_poss,
+            verbose=False,
+        )
+
+        h1_df = pd.merge(c1, x1, on="player_id", how="inner")
+        h2_df = pd.merge(c2, x2, on="player_id", how="inner")
+        if m_col_sub is not None and "is_goalkeeper" not in h1_df.columns and "is_goalkeeper" in m_col_sub.columns:
+            h1_df = pd.merge(h1_df, m_col_sub[["player_id", "is_goalkeeper"]], on="player_id", how="left")
+            h2_df = pd.merge(h2_df, m_col_sub[["player_id", "is_goalkeeper"]], on="player_id", how="left")
+
+        common = set(h1_df["player_id"]).intersection(set(h2_df["player_id"])).intersection(valid_pids)
+        if len(common) < 15:
+            continue
+
+        h1_df = h1_df[h1_df["player_id"].isin(common)].sort_values("player_id")
+        h2_df = h2_df[h2_df["player_id"].isin(common)].sort_values("player_id")
+        h1_c = percentile_rank(h1_df["betweenness"].fillna(0.0))
+        h1_x = percentile_rank(h1_df["mean_importance"].fillna(0.0))
+        h2_c = percentile_rank(h2_df["betweenness"].fillna(0.0))
+        h2_x = percentile_rank(h2_df["mean_importance"].fillna(0.0))
+
+        split_rels: dict[float, float] = {}
+        for a_key in alphas:
+            r_val, _ = spearmanr(a_key * h1_c + (1.0 - a_key) * h1_x, a_key * h2_c + (1.0 - a_key) * h2_x)
+            r_f = float(r_val) if not np.isnan(r_val) else 0.0
+            split_rels[a_key] = r_f
+            rel_traces[a_key].append(r_f)
+
+        max_rel_s = max(split_rels.values()) if split_rels else 1.0
+        min_allowed_s = split_half_min_reliability_ratio * max_rel_s
+        best_a_s = max(
+            (a_k for a_k in alphas if split_rels[a_k] >= min_allowed_s),
+            key=lambda a_k: corrs_by_alpha[a_k],
+            default=0.5,
+        )
+        alpha_stars.append(best_a_s)
+
+    rel_summary = [
+        {
+            "alpha": a_key,
+            "mean_split_half_rho": round(float(np.mean(rel_traces[a_key])), 4) if rel_traces[a_key] else None,
+            "std_split_half_rho": round(float(np.std(rel_traces[a_key], ddof=1)), 4) if len(rel_traces[a_key]) > 1 else 0.0,
+        }
+        for a_key in alphas
+    ]
+    alpha_counts = pd.Series(alpha_stars).value_counts() if alpha_stars else pd.Series(dtype=int)
+    return {
+        "n_splits": len(alpha_stars),
+        "alpha_star_mode": float(alpha_counts.index[0]) if not alpha_counts.empty else None,
+        "alpha_star_mode_freq": round(float(alpha_counts.iloc[0] / max(1, len(alpha_stars))), 4) if not alpha_counts.empty else 0.0,
+        "alpha_star_mean": round(float(np.mean(alpha_stars)), 4) if alpha_stars else None,
+        "alpha_star_std": round(float(np.std(alpha_stars, ddof=1)), 4) if len(alpha_stars) > 1 else 0.0,
+        "reliability_by_alpha": rel_summary,
+    }
+
+
+def compute_oos_ols_delta_r2(
+    df_train: pd.DataFrame,
+    df_test: pd.DataFrame,
+    y_col: str,
+    cent_col: str,
+    xai_col: str,
+    cluster_col: str | None = "team_name",
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Ước lượng OLS trên tập huấn luyện và đánh giá OOS R^2 / Delta R^2 kèm bootstrap đơn lẻ và phân cụm theo đội."""
+    from sklearn.linear_model import LinearRegression
+
+    cols_tr = [y_col, cent_col, xai_col]
+    cols_te = [y_col, cent_col, xai_col] + ([cluster_col] if cluster_col and cluster_col in df_test.columns else [])
+    sub_tr = df_train[cols_tr].dropna()
+    sub_te = df_test[cols_te].dropna(subset=[y_col, cent_col, xai_col])
+
+    empty_res = {
+        "r2_pure_centrality": 0.0,
+        "r2_full_model": 0.0,
+        "delta_r2": 0.0,
+        "ci_lower": 0.0,
+        "ci_upper": 0.0,
+        "cluster_ci_lower": 0.0,
+        "cluster_ci_upper": 0.0,
+        "n_clusters": 0,
+    }
+    if len(sub_tr) < 15 or len(sub_te) < 15:
+        return empty_res
+
+    y_tr = sub_tr[y_col].to_numpy(dtype=float)
+    X_base_tr = sub_tr[[cent_col]].to_numpy(dtype=float)
+    X_full_tr = sub_tr[[cent_col, xai_col]].to_numpy(dtype=float)
+
+    y_te = sub_te[y_col].to_numpy(dtype=float)
+    X_base_te = sub_te[[cent_col]].to_numpy(dtype=float)
+    X_full_te = sub_te[[cent_col, xai_col]].to_numpy(dtype=float)
+
+    reg_base = LinearRegression().fit(X_base_tr, y_tr)
+    reg_full = LinearRegression().fit(X_full_tr, y_tr)
+    y_pred_base = reg_base.predict(X_base_te)
+    y_pred_full = reg_full.predict(X_full_te)
+
+    ss_tot = float(np.sum((y_te - np.mean(y_te)) ** 2))
+    if ss_tot <= 0.0:
+        return empty_res
+
+    r2_base_oos = float(1.0 - np.sum((y_te - y_pred_base) ** 2) / ss_tot)
+    r2_full_oos = float(1.0 - np.sum((y_te - y_pred_full) ** 2) / ss_tot)
+    delta_r2 = float(r2_full_oos - r2_base_oos)
+
+    rng = np.random.default_rng(seed)
+    n = len(sub_te)
+    deltas = []
+    for _ in range(n_boot):
+        idx = rng.choice(n, size=n, replace=True)
+        y_b = y_te[idx]
+        tot_b = float(np.sum((y_b - np.mean(y_b)) ** 2))
+        if tot_b <= 0.0:
+            continue
+        r2_b_base = 1.0 - float(np.sum((y_b - y_pred_base[idx]) ** 2)) / tot_b
+        r2_b_full = 1.0 - float(np.sum((y_b - y_pred_full[idx]) ** 2)) / tot_b
+        deltas.append(r2_b_full - r2_b_base)
+
+    ci_l = float(np.percentile(deltas, 2.5)) if deltas else 0.0
+    ci_u = float(np.percentile(deltas, 97.5)) if deltas else 0.0
+
+    # Cluster bootstrap theo đội bóng
+    cluster_deltas = []
+    n_clusters = 0
+    if cluster_col and cluster_col in sub_te.columns:
+        groups = [np.flatnonzero(sub_te[cluster_col].astype(str).to_numpy() == c) for c in sub_te[cluster_col].dropna().astype(str).unique()]
+        groups = [g for g in groups if len(g) > 0]
+        n_clusters = len(groups)
+        if n_clusters >= 5:
+            rng_c = np.random.default_rng(seed + 1)
+            for _ in range(n_boot):
+                c_idx = rng_c.integers(0, n_clusters, size=n_clusters)
+                idx = np.concatenate([groups[i] for i in c_idx])
+                y_b = y_te[idx]
+                tot_b = float(np.sum((y_b - np.mean(y_b)) ** 2))
+                if tot_b <= 0.0:
+                    continue
+                r2_b_base = 1.0 - float(np.sum((y_b - y_pred_base[idx]) ** 2)) / tot_b
+                r2_b_full = 1.0 - float(np.sum((y_b - y_pred_full[idx]) ** 2)) / tot_b
+                cluster_deltas.append(r2_b_full - r2_b_base)
+
+    c_ci_l = float(np.percentile(cluster_deltas, 2.5)) if cluster_deltas else ci_l
+    c_ci_u = float(np.percentile(cluster_deltas, 97.5)) if cluster_deltas else ci_u
+
+    return {
+        "r2_pure_centrality": round(r2_base_oos, 4),
+        "r2_full_model": round(r2_full_oos, 4),
+        "delta_r2": round(delta_r2, 4),
+        "ci_lower": round(ci_l, 4),
+        "ci_upper": round(ci_u, 4),
+        "cluster_ci_lower": round(c_ci_l, 4),
+        "cluster_ci_upper": round(c_ci_u, 4),
+        "n_clusters": int(n_clusters),
+    }
+
+
+def compute_2d_alpha_m_sensitivity(
+    cent_b: pd.DataFrame,
+    xai_raw_a: pd.DataFrame,
+    xai_raw_b: pd.DataFrame,
+    ref_b: pd.DataFrame,
+    minutes_b: pd.DataFrame,
+    alphas: tuple[float, ...] = (0.3, 0.5, 0.7, 0.75, 0.9),
+    shrinkage_ms: tuple[float, ...] = (0.0, 10.0, 20.0, 40.0),
+    min_possessions: int = 30,
+    min_minutes: float = 90.0,
+    exclude_goalkeepers: bool = True,
+    lineups_dir: str | Path | None = None,
+) -> pd.DataFrame:
+    """Đánh giá độ nhạy 2 chiều theo (alpha, shrinkage_m) trên Set B với mu_global đóng băng từ Set A."""
+    rows = []
+    ref_cols_drop = [c for c in ["player_name", "team_name", "minutes_played"] if c in ref_b.columns]
+    ref_clean = ref_b.drop(columns=ref_cols_drop)
+
+    for m_val in shrinkage_ms:
+        xa = apply_xai_shrinkage(xai_raw_a, shrinkage_m=m_val, min_possessions=min_possessions)
+        mu_freeze = xa.attrs.get("mu_global")
+        xb = apply_xai_shrinkage(
+            xai_raw_b,
+            shrinkage_m=m_val,
+            min_possessions=min_possessions,
+            global_mean_override=mu_freeze,
+        )
+        for alpha_val in alphas:
+            hc = compute_hybrid_centrality(
+                centrality_df=cent_b,
+                xai_player_df=xb,
+                alpha=alpha_val,
+                centrality_col="betweenness",
+                xai_col="mean_importance",
+                exclude_goalkeepers=exclude_goalkeepers,
+                lineups_dir=lineups_dir,
+                minutes_df=minutes_b,
+                min_minutes=min_minutes,
+            )
+            merged = pd.merge(hc, ref_clean, on="player_id", how="inner").drop_duplicates("player_id")
+            if len(merged) < 10:
+                continue
+            rho_xt, _ = spearmanr(merged["hybrid_centrality"], merged["xt_per_90"]) if "xt_per_90" in merged else (np.nan, np.nan)
+            rho_xt_c, _ = spearmanr(merged["rank_centrality"], merged["xt_per_90"]) if "xt_per_90" in merged else (np.nan, np.nan)
+            rho_xa, _ = spearmanr(merged["hybrid_centrality"], merged["xA_per_90"]) if "xA_per_90" in merged else (np.nan, np.nan)
+            rho_kp, _ = spearmanr(merged["hybrid_centrality"], merged["key_passes_per_90"]) if "key_passes_per_90" in merged else (np.nan, np.nan)
+            rho_ast, _ = spearmanr(merged["hybrid_centrality"], merged["assists_per_90"]) if "assists_per_90" in merged else (np.nan, np.nan)
+            rows.append({
+                "alpha": round(float(alpha_val), 2),
+                "shrinkage_m": round(float(m_val), 1),
+                "n_players": int(len(merged)),
+                "mu_global_set_a": round(float(mu_freeze), 6) if mu_freeze is not None else None,
+                "spearman_xt90": round(float(rho_xt), 4),
+                "gain_xt90": round(float(rho_xt - rho_xt_c), 4),
+                "spearman_xa90": round(float(rho_xa), 4),
+                "spearman_kp90": round(float(rho_kp), 4),
+                "spearman_assists90": round(float(rho_ast), 4),
+            })
+    return pd.DataFrame(rows)
+
+
+def compute_position_stratification(eval_df: pd.DataFrame, pos_df: pd.DataFrame) -> pd.DataFrame:
+    """Phân tầng tương quan Hybrid Centrality theo nhóm vị trí DF / MF / FW."""
+    if eval_df.empty or pos_df.empty or "position_group" not in pos_df.columns:
+        return pd.DataFrame()
+    merged = pd.merge(eval_df, pos_df[["player_id", "dominant_position", "position_group"]].drop_duplicates("player_id"), on="player_id", how="inner")
+    rows = []
+    for grp_name in ["DF", "MF", "FW"]:
+        sub = merged[merged["position_group"] == grp_name]
+        if len(sub) < 10:
+            continue
+        rho_xt, _ = spearmanr(sub["hybrid_centrality"], sub["xt_per_90"]) if "xt_per_90" in sub else (np.nan, np.nan)
+        rho_c_xt, _ = spearmanr(sub["rank_centrality"], sub["xt_per_90"]) if "xt_per_90" in sub else (np.nan, np.nan)
+        rho_xa, _ = spearmanr(sub["hybrid_centrality"], sub["xA_per_90"]) if "xA_per_90" in sub else (np.nan, np.nan)
+        rho_kp, _ = spearmanr(sub["hybrid_centrality"], sub["key_passes_per_90"]) if "key_passes_per_90" in sub else (np.nan, np.nan)
+        rho_xai_kp, _ = spearmanr(sub["rank_xai"], sub["key_passes_per_90"]) if "key_passes_per_90" in sub else (np.nan, np.nan)
+        rows.append({
+            "position_group": grp_name,
+            "n_players": int(len(sub)),
+            "mean_rank_centrality": round(float(sub["rank_centrality"].mean()), 4),
+            "mean_rank_xai": round(float(sub["rank_xai"].mean()), 4),
+            "mean_hybrid": round(float(sub["hybrid_centrality"].mean()), 4),
+            "hc_spearman_xt90": round(float(rho_xt), 4),
+            "cent_spearman_xt90": round(float(rho_c_xt), 4),
+            "gain_xt90": round(float(rho_xt - rho_c_xt), 4),
+            "hc_spearman_xa90": round(float(rho_xa), 4),
+            "hc_spearman_kp90": round(float(rho_kp), 4),
+            "pure_xai_spearman_kp90": round(float(rho_xai_kp), 4),
+        })
+    return pd.DataFrame(rows)

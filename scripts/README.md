@@ -30,14 +30,14 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `09_evaluate_xai.py` | 8 | Kiểm định provenance & Gate D17 cho run XAI (`official_test`) | Thư mục XAI output | `results/tables/official/xai_comparison.csv` |
 | `17_xai_reliability_and_benchmark.py` | 7/8/9 | Khảo sát XAI trên Validation (`V`), đánh giá XAI chính thức 5 MPNN checkpoints (`M5`), Robustness 5 chế độ nhiễu (`P`), Adebayo, Benchmark & Độ ổn định cầu thủ (`A`, `B`, `C`) | Checkpoints MPNN 5 seeds, `graphs.pt`, `xai.yaml` | `results/paper/{xai_dev_validation,xai_5seed_summary,xai_gate_d17_extended,xai_perturbation_reliability,xai_parameter_randomization}.csv` |
 | `10_crossfit_explain.py` | 9 | Trích xuất giải thích OOF nội bộ Set A và chuyển giao độc lập sang Set B | `models/crossfit_set_a/` | `results/xai/paper_clean/<explainer>/` |
-| `11_run_hybrid_experiment.py` | 9/10 | Thực nghiệm chính thức Hybrid Centrality A/B, OLS ngoại mẫu và phân tích độ nhạy | `results/xai/paper_clean/`, events, lineups | `results/tables/official/hybrid_centrality_*.csv` |
+| `11_run_hybrid_experiment.py` | 9 | Thực nghiệm chính thức Hybrid Centrality A/B (50 split-halves, team-cluster CI, PageRank/Simple Hybrid, 2D sensitivity, position stratification) | `results/xai/paper_clean/`, events, lineups | `results/paper/phase0_clean/<explainer>/`, `results/tables/official/hybrid_centrality_*.csv` |
 | `12_generate_all_figures.py` | 10 | Tự động sinh 7 bộ biểu đồ chính thức (PNG 300 DPI + SVG vector) | Các bảng kết quả official | `results/figures/official/*.png`, `*.svg` |
-| `14_evaluate_cross_league_laliga.py` | 11 | RQ1 (4 GNN), RQ2 (6 explainers × 5 MPNN checkpoints + Adebayo + Robustness 5 nhiễu trên La Liga), RQ3 (Hybrid Centrality). Hỗ trợ `--rq2-only --force-xai` | `models/paper_mpnn_5seed/`, đồ thị EPL train & La Liga | `<output-dir>/xai_transfer_*.csv`, `hybrid_centrality_*.csv` |
-| `15_plot_cross_league.py` | 11 | Vẽ hình kết quả xuyên giải đấu | `results/cross_league/*.csv` | `results/figures/12_*.png`, `13_*.png` |
-| `16_evaluate_cross_league_all_seeds.py` | 11 | Kiểm thử ngoài chính thức: 4 GNN × 5 seed, tự kiểm chứng 20 checkpoint trên test EPL, ngưỡng từ validation EPL, KTC bootstrap theo trận | `experiments/official/`, đồ thị EPL + La Liga | `results/cross_league/official_5seed/` |
+| `14_evaluate_cross_league_laliga.py` | 10 | RQ1 (4 GNN), RQ2 (6 explainers × 5 MPNN checkpoints + Adebayo + Robustness 5 nhiễu trên La Liga), RQ3 (6 explainers × 11.400 đồ thị La Liga, Half A/B, đa Centrality) | `models/paper_mpnn_5seed/`, đồ thị EPL train & La Liga | `results/cross_league/official_5seed/script14/*.csv` (đồng bộ lên `results/cross_league/`) |
+| `15_plot_cross_league.py` | 10 | Vẽ hình kết quả xuyên giải đấu (20 checkpoint RQ1 + xếp hạng La Liga RQ3) | `results/cross_league/*.csv` | `results/figures/12_*.png`, `13_*.png` |
+| `16_evaluate_cross_league_all_seeds.py` | 10 | Kiểm thử ngoài chính thức: 4 GNN × 5 seed, tự kiểm chứng 20 checkpoint trên test EPL, ngưỡng từ validation EPL, KTC bootstrap theo trận | `experiments/official/`, đồ thị EPL + La Liga | `results/cross_league/official_5seed/` |
 | `run_pipeline_0_6.py` | Runner | Thực thi chuỗi tự động từ Bước 0 đến Bước 6 | Toàn bộ pipeline | Các artifacts bước 0–6 |
-| `audit_steps_0_6.py` | Audit | Kiểm toán độc lập tính toán lại từ đầu cho Bước 0–6 | Toàn bộ artifacts | Báo cáo kiểm toán JSON/Markdown |
-| `generate_evidence_manifest.py` | Audit | Tổng hợp Evidence Bundles cho các bước thực nghiệm | Thư mục outputs/ | Manifest tổng hợp |
+| `audit_pipeline.py` | Audit | Kiểm toán độc lập toàn diện cho toàn bộ Bước 0–10 (thay thế hoàn toàn kiểm toán 0–6 cũ) | Toàn bộ artifacts | `results/metadata/official/pipeline_audit.json` |
+| `generate_evidence_manifest.py` | Audit | Tổng hợp danh mục bằng chứng tái lập cho Bước 0–10 | Toàn bộ artifacts | `results/reproducibility/evidence_manifest.json` |
 
 ## 2. Thứ tự thực thi pipeline chuẩn mực
 
@@ -69,13 +69,22 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
    python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
    ```
 
-4. **Cross-Fitting Set A/B & Thực nghiệm Hybrid Centrality (Bước 9–10):**
+4. **Cross-Fitting Set A/B & Thực nghiệm Hybrid Centrality (Bước 9):**
    ```bash
    python scripts/06d_crossfit_train.py --fold all --full-split-file data/splits/hybrid_AB_split.json
    python scripts/10_crossfit_explain.py --split-file data/splits/set_a_crossfit_5fold.json --model-dir models/crossfit_set_a
-   python scripts/11_run_hybrid_experiment.py
+   python scripts/11_run_hybrid_experiment.py --explainers pg_explainer edge_gradient progressive_pass last_edge random gnn_explainer
    python scripts/audit_phase0_leakage.py
+   ```
+
+5. **Kiểm thử Chuyển miền La Liga, Trực quan hóa & Kiểm toán Toàn diện (Bước 10):**
+   ```bash
+   python scripts/16_evaluate_cross_league_all_seeds.py
+   python scripts/14_evaluate_cross_league_laliga.py --workers 10 --output-dir results/cross_league/official_5seed/script14
    python scripts/12_generate_all_figures.py
+   python scripts/15_plot_cross_league.py
+   python scripts/generate_evidence_manifest.py
+   python scripts/audit_pipeline.py --strict
    ```
 
 ## 3. Nguyên tắc quản lý thực nghiệm & Chống lấy nhầm số liệu

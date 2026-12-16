@@ -925,13 +925,15 @@ of transferred PGExplainer masks saturate to zero, and GNNExplainer still retain
 ($0.28$ Jaccard, Spearman $0.10$) for Edge-gradient. Five-perturbation robustness (1{,}200 graphs,
 five seeds) mirrors the Premier League pattern: Edge-gradient responds to structural rewiring
 ($0.74$ / $0.53$) and GNNExplainer to edge removal ($0.81$ / $0.55$), while Progressive-pass
-remains invariant at $1.00$ / $1.00$. For RQ3, a hybrid score built from the Last-edge heuristic
-with $\alpha = 0.70$
-taken from the Premier League correlates with xT per 90 at 0.560 among 445 La Liga players,
-against 0.506 for betweenness, and the heuristic score alone correlates with key passes per 90
-at 0.612. These player-level figures were computed in-sample within La Liga and with a
-heuristic, so they corroborate the Premier League finding that the last pass carries the signal;
-match-disjoint player-level attribution in a second league remains unexamined.
+remains invariant at $1.00$ / $1.00$. For RQ3 on the deterministic 11{,}400-graph La~Liga sample
+across all six explainers, freezing $\alpha^*$ and $\mu_{\text{global}}$ from Premier League Set~A
+replicates the domestic conclusion: with GNNExplainer ($\alpha = 0.75$), the hybrid score
+correlates with xT per 90 at 0.487 across 394 La~Liga players versus 0.499 for betweenness, adding
+$\Delta R^2 = +0.005$ overall (team-cluster CI $[-0.008, 0.016]$) and $+0.008$ under a match-disjoint
+190/190 Half~A to Half~B split ($N = 379$, $[-0.000, 0.016]$), whereas PageRank (0.596) and the
+Last-edge heuristic ($\alpha = 0.70$, 0.588 vs 0.499 for betweenness; pure heuristic key passes
+per 90 = 0.629; $\Delta R^2 = +0.078$ full and $+0.059$ Half~A/B OOS) again carry the observed
+incremental signal.
 
 \begin{table}[t]
 \centering
@@ -942,10 +944,10 @@ every checkpoint).}
 \resizebox{\linewidth}{!}{\input{tables/tab_transfer_xai}}
 \end{table}
 
-\paragraph{Answer to RQ4.} The predictors and all graph-level explanation findings---including
-both fidelity gate rankings and PGExplainer saturation and GNNExplainer seed dominance---transfer
-to La~Liga without measurable loss. Player-level transfer has been examined only in-sample with
-the Last-edge heuristic.
+\paragraph{Answer to RQ4.} The predictors, graph-level explanation findings (fidelity gate
+rankings, PGExplainer saturation, and GNNExplainer seed dominance), and the null player-level
+utility of learned GNN explanations under match-disjoint evaluation all transfer to La~Liga without
+qualitative change.
 
 % =============================================================================
 \section{Discussion}

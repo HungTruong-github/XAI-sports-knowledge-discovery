@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-Sinh step_0_6_evidence_manifest.json kiểm kê toàn bộ bằng chứng Bước 0–6.
+Sinh evidence_manifest.json kiểm kê toàn bộ bằng chứng Pipeline Bước 0–10.
 
 Liệt kê:
     - Đường dẫn (POSIX)
-    - Loại artifact (table, metadata, report, model_metric, compact_prediction)
+    - Loại artifact (table, metadata, report, model_metric, compact_prediction, manifest, figure)
     - SHA-256
     - Kích thước (bytes)
-    - Run ID
     - Commit SHA nguồn
     - Config / split fingerprint
     - Trạng thái xác minh
@@ -71,7 +70,7 @@ def get_sha256(path: Path) -> str:
 
 def main():
     commit_sha, branch = get_git_info()
-    manifest_path = REPO_ROOT / "results" / "reproducibility" / "step_0_6_evidence_manifest.json"
+    manifest_path = REPO_ROOT / "results" / "reproducibility" / "evidence_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
     # Config & split fingerprint
@@ -143,6 +142,60 @@ def main():
         ("results/metadata/official/evaluation_manifest.json", "manifest", 6),
         ("results/metadata/official/pipeline_audit.json", "audit_report", 6),
         ("results/metadata/official/pipeline_audit.schema.json", "schema", 6),
+        # Bước 7 (Readout & XAI Explanation Generation)
+        ("results/tables/official/readout_comparison.csv", "table", 7),
+        ("results/tables/official/readout_comparison_manifest.json", "manifest", 7),
+        ("results/metadata/official/canonical_xai_samples.json", "manifest", 7),
+        ("results/xai/official/mpnn/official_test/xai_run_manifest.json", "manifest", 7),
+        ("results/xai/official/mpnn/official_test/xai_metrics_summary.csv", "table", 7),
+        ("results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv", "table", 7),
+        ("results/xai/official/mpnn/official_test/sample_manifest.csv", "table", 7),
+        ("docs/decisions/0005-readout-mpnn.md", "decision_record", 7),
+        ("docs/decisions/0006-giao-thuc-xai.md", "decision_record", 7),
+        # Bước 8 (XAI Reliability, Gate D17, Adebayo & Perturbation)
+        ("results/tables/official/xai_comparison.csv", "table", 8),
+        ("results/tables/official/xai_comparison_manifest.json", "manifest", 8),
+        ("results/paper/xai_dev_validation.csv", "table", 8),
+        ("results/paper/xai_5seed_by_checkpoint.csv", "table", 8),
+        ("results/paper/xai_5seed_summary.csv", "table", 8),
+        ("results/paper/xai_gate_d17_extended.csv", "table", 8),
+        ("results/paper/xai_parameter_randomization.csv", "table", 8),
+        ("results/paper/xai_benchmark_and_determinism.csv", "table", 8),
+        ("results/paper/xai_perturbation_reliability.csv", "table", 8),
+        ("results/paper/phase1_reliability_manifest.json", "manifest", 8),
+        # Bước 9 (Cross-Fitting Set A/B & Hybrid Centrality)
+        ("models/crossfit_set_a/crossfit_train_manifest.json", "manifest", 9),
+        ("results/paper/leakage_audit_report.json", "audit_report", 9),
+        ("results/paper/phase0_hybrid_explainer_comparison.csv", "table", 9),
+        ("results/paper/hybrid_by_explainer_comparison.csv", "table", 9),
+        ("results/paper/player_level_ranking_stability.csv", "table", 9),
+        ("results/paper/xai_spatial_bias_audit.csv", "table", 9),
+        ("results/paper/micro_macro_stratification.csv", "table", 9),
+        ("results/tables/official/hybrid_centrality_comparison.csv", "table", 9),
+        ("results/tables/official/hybrid_centrality_baselines_comparison.csv", "table", 9),
+        ("results/tables/official/hybrid_centrality_top_players.csv", "table", 9),
+        ("results/tables/official/ranking_sensitivity_by_minutes.csv", "table", 9),
+        ("results/tables/official/sensitivity_2d_alpha_m.csv", "table", 9),
+        ("results/tables/official/position_stratification.csv", "table", 9),
+        ("results/tables/official/creative_contribution_top_players.csv", "table", 9),
+        ("results/tables/official/hybrid_centrality_manifest.json", "manifest", 9),
+        ("docs/decisions/0002-cong-thuc-hybrid-centrality.md", "decision_record", 9),
+        # Bước 10 (Cross-League EPL -> La Liga & Reproducibility Package)
+        ("results/tables/cross_league_laliga/data_pipeline_summary.csv", "table", 10),
+        ("results/tables/cross_league_laliga/graph_build_report.csv", "table", 10),
+        ("results/cross_league/official_5seed/manifest.json", "manifest", 10),
+        ("results/cross_league/official_5seed/source_verification.csv", "table", 10),
+        ("results/cross_league/official_5seed/model_transfer_summary.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/xai_transfer_manifest.json", "manifest", 10),
+        ("results/cross_league/official_5seed/script14/xai_transfer_metrics.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/xai_transfer_adebayo.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/xai_transfer_reliability.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/hybrid_centrality_metrics.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/hybrid_centrality_by_explainer.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/hybrid_centrality_baselines_comparison.csv", "table", 10),
+        ("results/cross_league/official_5seed/script14/cross_league_manifest.json", "manifest", 10),
+        ("paper/main.tex", "manuscript", 10),
     ]
 
     artifacts = []
@@ -170,8 +223,8 @@ def main():
         )
 
     out = {
-        "manifest_name": "Step 0-6 Evidence Manifest",
-        "description": "Danh mục các artifact bằng chứng có thể kiểm toán độc lập cho Pipeline Bước 0–6",
+        "manifest_name": "Full Pipeline (Step 0-10) Evidence Manifest",
+        "description": "Danh mục các artifact bằng chứng có thể kiểm toán độc lập cho toàn bộ Pipeline Bước 0–10",
         "repository": "HungTruong-github/XAI-sports-knowledge-discovery",
         "branch": branch,
         "commit_sha": commit_sha,

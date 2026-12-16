@@ -1,8 +1,8 @@
 {
   "repository": "HungTruong-github/XAI-sports-knowledge-discovery",
   "branch": "paper-test",
-  "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
-  "audit_timestamp": "2026-12-16T06:14:08.316700+00:00",
+  "commit_sha": "923cd1409d624804c3d4d1107482c7c982ae571b",
+  "audit_timestamp": "2026-12-16T10:55:54.290147+00:00",
   "environment": {
     "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
@@ -27,7 +27,7 @@
     "cuda_device_name": "CPU only",
     "git": {
       "branch": "paper-test",
-      "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+      "commit_sha": "923cd1409d624804c3d4d1107482c7c982ae571b",
       "clean_working_tree": false,
       "is_git_repo": true
     },
@@ -38,7 +38,7 @@
     "configs/data_cross_league_laliga.yaml": "6cd31040c59eaa5346d5922426bd65ec1688250b5a0f7f6f6d47d8a5caa7143d",
     "configs/data_pilot.yaml": "be2a461535237ef2f2f5c61b954d4d85923580820036ed2a797c7260a5e872df",
     "configs/graph.yaml": "90f60623892cfaea5863c04f125d4f6fa51b98763353e75c453b53744dda76b5",
-    "configs/hybrid_centrality.yaml": "c968ebf0967a4fb1481aef199024f7189ac371584ba766226276cbce244fac17",
+    "configs/hybrid_centrality.yaml": "178645e51c63330347fb16e6c21b1b74b49498ee569789f4ad7bfbfc2289bdc1",
     "configs/model/baseline_tabular.yaml": "db57fae9e0e36b03fddd671a0e8912214a82540630c3dcc92897ab3bebbf58e8",
     "configs/model/gatv2.yaml": "eefff6218b25c1643229b98d68df87d2a39a6460fb201e881f8d3fcd045036ad",
     "configs/model/gcn.yaml": "599fe80ac58e7cd51d3748f7382ec1240ddebf5d179181a1131b3854fbe343f8",
@@ -64,9 +64,10 @@
       "verification_score": 10.0,
       "overall_step_status": "PASS",
       "evidence_paths": [
-        "docs/decisions/0001-quy-tac-gan-nhan.md"
+        "configs",
+        "requirements.lock.txt"
       ],
-      "details": "requirements.lock.txt, config hashes POSIX, Git metadata và environment.json đầy đủ.",
+      "details": "requirements.lock.txt, config hashes POSIX, Git metadata và environment_metadata.json đầy đủ.",
       "limitations": [
         "Cần duy trì đồng bộ lockfile khi nâng cấp thư viện."
       ]
@@ -81,7 +82,10 @@
       "verification_score": 10.0,
       "overall_step_status": "PASS",
       "evidence_paths": [
-        "docs/decisions/0001-quy-tac-gan-nhan.md"
+        "data/raw/2/27",
+        "results/metadata/official/data_provenance_manifest.json",
+        "results/tables/official/collection_report.csv",
+        "results/tables/official/dataset_inventory.csv"
       ],
       "details": "380 trận Premier League 2015/16, 1.313.773 events được kiểm kê độc lập.",
       "limitations": []
@@ -96,8 +100,10 @@
       "verification_score": 10.0,
       "overall_step_status": "PASS",
       "evidence_paths": [
-        "data/raw/2/27",
-        "models/official/gatv2_best.pt"
+        "data/interim/official/possessions.parquet",
+        "docs/decisions/0001-quy-tac-gan-nhan.md",
+        "results/tables/official/data_pipeline_summary.csv",
+        "results/tables/official/sanity_checks.csv"
       ],
       "details": "45.365 possession sạch, khóa duy nhất, 16/16 sanity checks đạt, Decision 0001 đã chốt chính thức.",
       "limitations": []
@@ -111,7 +117,12 @@
       "implementation_score": 10.0,
       "verification_score": 10.0,
       "overall_step_status": "PASS",
-      "evidence_paths": [],
+      "evidence_paths": [
+        "data/processed/official/feature_names.json",
+        "data/processed/official/graphs.pt",
+        "results/tables/official/graph_checks.csv",
+        "results/tables/official/graph_size_distribution.csv"
+      ],
       "details": "45.047 đồ thị (8 node dims, 12 edge dims), cắt trước cú sút đầu, tọa độ kẹp [0,1], Decision 0003 đã chốt chính thức.",
       "limitations": [
         "Vai trò cầu thủ dùng match-dominant role cho framing phân tích hồi cứu (retrospective)."
@@ -119,15 +130,22 @@
     },
     {
       "step": 4,
-      "name": "Chia tập Train/Validation/Test theo Trận",
+      "name": "Chia tập Train/Val/Test và Set A/B theo Trận",
       "implementation_status": "PASS",
       "verification_status": "PASS",
       "research_approval_status": "APPROVED",
       "implementation_score": 10.0,
       "verification_score": 10.0,
       "overall_step_status": "PASS",
-      "evidence_paths": [],
-      "details": "266 Train / 57 Val / 57 Test (380 trận, giao nhau = 0, 100% độ phủ).",
+      "evidence_paths": [
+        "data/splits/test_matches.csv",
+        "data/splits/train_matches.csv",
+        "data/splits/val_matches.csv",
+        "results/paper/leakage_audit_report.json",
+        "results/tables/official/graph_split_summary.csv",
+        "results/tables/official/split_protocols_checks.csv"
+      ],
+      "details": "Protocol 1: 266/57/57 trận (0 overlap); Protocol 2: Set A/B 190/190 + set_a_crossfit_5fold, Gate 0 PASS 6/6 explainers.",
       "limitations": []
     },
     {
@@ -139,11 +157,19 @@
       "implementation_score": 10.0,
       "verification_score": 10.0,
       "overall_step_status": "PASS",
-      "evidence_paths": [],
-      "details": "Đủ 5 seeds cho cả 4 GNN và 3 baselines trong bảng bằng chứng reproducibility kèm kiểm định đồng bộ giao thức ANN sklearn vs PyTorch (`06f_training_audit_and_calibration.py`).",
-      "limitations": [
-        "Các tệp checkpoint của từng seed phụ không commit lên Git mà lưu ở kết quả reproducibility."
-      ]
+      "evidence_paths": [
+        "models/official/gatv2_best.pt",
+        "models/official/gcn_best.pt",
+        "models/official/graphsage_best.pt",
+        "models/official/mpnn_best.pt",
+        "results/metadata/official/experiment_manifest.json",
+        "results/reproducibility/all_models_test_metrics_all_seeds.csv",
+        "results/reproducibility/baselines_aggregate_summary.json",
+        "results/tables/official/training_fairness_audit.csv",
+        "results/tables/official/training_fairness_significance.csv"
+      ],
+      "details": "Đủ 20 checkpoint GNN (.pt) + 5 baseline bundles khớp SHA-256 kèm kiểm định công bằng ANN PyTorch vs sklearn (06f).",
+      "limitations": []
     },
     {
       "step": 6,
@@ -154,9 +180,117 @@
       "implementation_score": 10.0,
       "verification_score": 10.0,
       "overall_step_status": "PASS",
-      "evidence_paths": [],
-      "details": "Bảng đối sánh 7 mô hình, mean/std từ predictions; KTC 95% và bootstrap 10.000 vòng theo trận (Holm); phân tích ECE, Brier decomposition & Platt calibration fit trên Validation.",
+      "evidence_paths": [
+        "results/metadata/official/training_audit_calibration_manifest.json",
+        "results/reproducibility/all_models_test_metrics_all_seeds.csv",
+        "results/reproducibility/official_test_predictions_compact.csv.gz",
+        "results/tables/official/calibration_comparison.csv",
+        "results/tables/official/model_comparison.csv",
+        "results/tables/official/model_metric_ci.csv",
+        "results/tables/official/significance_tests.csv"
+      ],
+      "details": "Bảng đối sánh 7 mô hình, bootstrap 10k cụm trận (Holm), ECE, Brier decomposition & Platt calibration fit trên Validation.",
       "limitations": []
+    },
+    {
+      "step": 7,
+      "name": "Đối sánh Readout Pooling & Sinh giải thích XAI",
+      "implementation_status": "PASS",
+      "verification_status": "PASS",
+      "research_approval_status": "APPROVED",
+      "implementation_score": 10.0,
+      "verification_score": 10.0,
+      "overall_step_status": "PASS",
+      "evidence_paths": [
+        "results/metadata/official/canonical_xai_samples.json",
+        "results/tables/official/readout_comparison.csv",
+        "results/tables/official/readout_comparison_manifest.json",
+        "results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv",
+        "results/xai/official/mpnn/official_test/xai_metrics_summary.csv",
+        "results/xai/official/mpnn/official_test/xai_run_manifest.json"
+      ],
+      "details": "Khảo sát 4 Readout MPNN × 5 seeds (chốt D4 Mean Pooling), khóa 1.222 EPL Test / 200 Val Dev, xuất 6 explainers từ seed 456.",
+      "limitations": []
+    },
+    {
+      "step": 8,
+      "name": "Đánh giá Độ tin cậy XAI (Gate D17, Adebayo & Perturbation)",
+      "implementation_status": "PASS",
+      "verification_status": "PASS",
+      "research_approval_status": "APPROVED",
+      "implementation_score": 10.0,
+      "verification_score": 10.0,
+      "overall_step_status": "PASS",
+      "evidence_paths": [
+        "results/paper/phase1_reliability_manifest.json",
+        "results/paper/xai_benchmark_and_determinism.csv",
+        "results/paper/xai_dev_validation.csv",
+        "results/paper/xai_gate_d17_extended.csv",
+        "results/paper/xai_parameter_randomization.csv",
+        "results/paper/xai_perturbation_reliability.csv",
+        "results/tables/official/xai_comparison.csv",
+        "results/tables/official/xai_comparison_manifest.json"
+      ],
+      "details": "6 explainers × 5 MPNN checkpoints đồng bộ trên 1.222 đồ thị EPL Test: Gate D17, Adebayo, Benchmark & 5 chế độ nhiễu.",
+      "limitations": [
+        "PGExplainer đạt D17 nhưng bão hòa 59,62% mặt nạ về 0 trên EPL Test."
+      ]
+    },
+    {
+      "step": 9,
+      "name": "Cross-Fitting Set A/B & Hybrid Centrality (RQ3)",
+      "implementation_status": "PASS",
+      "verification_status": "PASS",
+      "research_approval_status": "APPROVED",
+      "implementation_score": 10.0,
+      "verification_score": 10.0,
+      "overall_step_status": "PASS",
+      "evidence_paths": [
+        "configs/hybrid_centrality.yaml",
+        "results/paper/hybrid_by_explainer_comparison.csv",
+        "results/paper/leakage_audit_report.json",
+        "results/paper/micro_macro_stratification.csv",
+        "results/paper/phase0_hybrid_explainer_comparison.csv",
+        "results/paper/player_level_ranking_stability.csv",
+        "results/paper/xai_spatial_bias_audit.csv",
+        "results/tables/official/hybrid_centrality_baselines_comparison.csv",
+        "results/tables/official/hybrid_centrality_comparison.csv",
+        "results/tables/official/hybrid_centrality_manifest.json",
+        "results/tables/official/hybrid_centrality_top_players.csv",
+        "results/tables/official/position_stratification.csv",
+        "results/tables/official/ranking_sensitivity_by_minutes.csv",
+        "results/tables/official/sensitivity_2d_alpha_m.csv"
+      ],
+      "details": "Đồng bộ GNNExplainer (sạch Set A/B 5.700/5.700, 50 random split-halves, team-cluster bootstrap CI, đa độ đo Centrality, Simple Hybrid, độ nhạy 2D & vị trí).",
+      "limitations": [
+        "Không có đánh giá định tính trực tiếp từ chuyên gia bóng đá độc lập."
+      ]
+    },
+    {
+      "step": 10,
+      "name": "Kiểm thử Ngoài Giải EPL -> La Liga & Tính Tái lập",
+      "implementation_status": "PASS",
+      "verification_status": "PASS",
+      "research_approval_status": "APPROVED",
+      "implementation_score": 10.0,
+      "verification_score": 10.0,
+      "overall_step_status": "PASS",
+      "evidence_paths": [
+        "paper/main.tex",
+        "results/cross_league/official_5seed/manifest.json",
+        "results/cross_league/official_5seed/model_transfer_summary.csv",
+        "results/cross_league/official_5seed/script14/hybrid_centrality_by_explainer.csv",
+        "results/cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv",
+        "results/cross_league/official_5seed/script14/hybrid_centrality_metrics.csv",
+        "results/cross_league/official_5seed/script14/xai_transfer_manifest.json",
+        "results/cross_league/official_5seed/script14/xai_transfer_metrics.csv",
+        "results/cross_league/official_5seed/source_verification.csv",
+        "results/reproducibility/evidence_manifest.json"
+      ],
+      "details": "20/20 RQ1, 6×5×1.200 RQ2, và 6-explainer RQ3 (gồm cả Learned GNNExplainer lẫn Last-edge & đa Centrality) đồng bộ trên La Liga.",
+      "limitations": [
+        "Biên dịch PDF LaTeX cần môi trường có TeX Live/MiKTeX hoặc Overleaf."
+      ]
     }
   ],
   "checks": [
@@ -170,8 +304,8 @@
       "evidence_paths": [
         "requirements.lock.txt"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:13.017052+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:51:47.762406+00:00"
     },
     {
       "name": "config_hashes_posix_compatible",
@@ -183,19 +317,19 @@
       "evidence_paths": [
         "configs"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:13.017052+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:51:47.764926+00:00"
     },
     {
       "name": "git_provenance_recorded",
       "step": 0,
       "status": "PASS",
-      "details": "Branch: paper-test | Commit: 78e3e37a",
+      "details": "Branch: paper-test | Commit: 923cd140",
       "expected": true,
       "observed": true,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:13.017052+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:51:47.764926+00:00"
     },
     {
       "name": "git_clean_working_tree_verified",
@@ -205,8 +339,8 @@
       "expected": true,
       "observed": false,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:13.017052+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:51:47.764926+00:00"
     },
     {
       "name": "collection_summary_tables_exist",
@@ -219,8 +353,8 @@
         "results/tables/official/collection_report.csv",
         "results/tables/official/dataset_inventory.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:13.019054+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:51:47.769991+00:00"
     },
     {
       "name": "data_provenance_manifest_verified",
@@ -232,8 +366,8 @@
       "evidence_paths": [
         "results/metadata/official/data_provenance_manifest.json"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:40.425475+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:52:03.089122+00:00"
     },
     {
       "name": "raw_match_and_lineup_counts_verified",
@@ -245,8 +379,8 @@
       "evidence_paths": [
         "data/raw/2/27"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:12:40.466030+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:52:03.140299+00:00"
     },
     {
       "name": "raw_event_count_matches_report",
@@ -258,8 +392,8 @@
       "evidence_paths": [
         "results/tables/official/collection_report.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.495614+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:30.390990+00:00"
     },
     {
       "name": "preprocessing_summary_tables_exist",
@@ -272,8 +406,8 @@
         "results/tables/official/data_pipeline_summary.csv",
         "results/tables/official/sanity_checks.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.496626+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:30.396485+00:00"
     },
     {
       "name": "sanity_checks_all_pass",
@@ -285,8 +419,8 @@
       "evidence_paths": [
         "results/tables/official/sanity_checks.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.503263+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:30.450583+00:00"
     },
     {
       "name": "clean_possessions_count_verified",
@@ -298,8 +432,8 @@
       "evidence_paths": [
         "data/interim/official/possessions.parquet"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.788388+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.388270+00:00"
     },
     {
       "name": "possession_unique_keys_verified",
@@ -311,8 +445,8 @@
       "evidence_paths": [
         "data/interim/official/possessions.parquet"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.797463+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.424921+00:00"
     },
     {
       "name": "min_passes_filter_verified",
@@ -322,8 +456,8 @@
       "expected": true,
       "observed": true,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.799571+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.427472+00:00"
     },
     {
       "name": "regular_periods_only_verified",
@@ -333,8 +467,8 @@
       "expected": true,
       "observed": true,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.799571+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.428484+00:00"
     },
     {
       "name": "pass_coordinates_and_players_non_null",
@@ -344,8 +478,8 @@
       "expected": true,
       "observed": true,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.811419+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.453765+00:00"
     },
     {
       "name": "decision_0001_research_approval_status",
@@ -357,8 +491,8 @@
       "evidence_paths": [
         "docs/decisions/0001-quy-tac-gan-nhan.md"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.814422+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.458352+00:00"
     },
     {
       "name": "feature_names_json_dimensions_verified",
@@ -371,8 +505,8 @@
         "data/processed/official/feature_names.json",
         "results/tables/official/graph_checks.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:18.818407+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:53:31.465925+00:00"
     },
     {
       "name": "total_graphs_count_verified",
@@ -384,8 +518,8 @@
       "evidence_paths": [
         "data/processed/official/graphs.pt"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:44.544413+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:43.534632+00:00"
     },
     {
       "name": "positive_graphs_count_verified",
@@ -395,8 +529,8 @@
       "expected": 6153,
       "observed": 6153,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:44.700414+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:43.910948+00:00"
     },
     {
       "name": "graph_tensors_dimensions_match_schema",
@@ -406,8 +540,8 @@
       "expected": true,
       "observed": true,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:44.842085+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:44.257470+00:00"
     },
     {
       "name": "no_edges_after_first_shot_verified",
@@ -417,8 +551,8 @@
       "expected": 0,
       "observed": 0,
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:46.332222+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:48.599331+00:00"
     },
     {
       "name": "normalized_coordinates_strictly_in_unit_interval",
@@ -428,8 +562,8 @@
       "expected": "[0.0, 1.0]",
       "observed": "[0.0000, 1.0000]",
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.685959+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:54.082136+00:00"
     },
     {
       "name": "player_role_temporal_assumption_documented",
@@ -439,8 +573,8 @@
       "expected": "Documented",
       "observed": "Documented",
       "evidence_paths": [],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.685959+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:54.083108+00:00"
     },
     {
       "name": "graph_size_distribution_consistent_with_post_truncation",
@@ -452,8 +586,8 @@
       "evidence_paths": [
         "results/tables/official/graph_size_distribution.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.691493+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:54.093826+00:00"
     },
     {
       "name": "matches_disjoint_and_counts_verified",
@@ -467,8 +601,8 @@
         "data/splits/val_matches.csv",
         "data/splits/test_matches.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.703978+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:54.111419+00:00"
     },
     {
       "name": "graph_split_counts_verified",
@@ -480,8 +614,8 @@
       "evidence_paths": [
         "results/tables/official/graph_split_summary.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.853389+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:54.556854+00:00"
     },
     {
       "name": "dual_split_protocol_and_gate0_verified",
@@ -494,8 +628,8 @@
         "results/tables/official/split_protocols_checks.csv",
         "results/paper/leakage_audit_report.json"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.860381+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:54.572839+00:00"
     },
     {
       "name": "multi_seed_metrics_artifact_present",
@@ -507,8 +641,8 @@
       "evidence_paths": [
         "results/reproducibility/all_models_test_metrics_all_seeds.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.962894+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.042753+00:00"
     },
     {
       "name": "b5_gcn_multi_seed_and_checkpoint_verified",
@@ -520,8 +654,8 @@
       "evidence_paths": [
         "models/official/gcn_best.pt"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.972421+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.062881+00:00"
     },
     {
       "name": "b5_mpnn_multi_seed_and_checkpoint_verified",
@@ -533,8 +667,8 @@
       "evidence_paths": [
         "models/official/mpnn_best.pt"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.982942+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.079653+00:00"
     },
     {
       "name": "b5_gatv2_multi_seed_and_checkpoint_verified",
@@ -546,8 +680,8 @@
       "evidence_paths": [
         "models/official/gatv2_best.pt"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:47.992483+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.092248+00:00"
     },
     {
       "name": "b5_graphsage_multi_seed_and_checkpoint_verified",
@@ -559,8 +693,8 @@
       "evidence_paths": [
         "models/official/graphsage_best.pt"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.001499+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.102060+00:00"
     },
     {
       "name": "b5_baselines_multi_seed_complete",
@@ -572,8 +706,8 @@
       "evidence_paths": [
         "results/reproducibility/baselines_aggregate_summary.json"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.002513+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.102060+00:00"
     },
     {
       "name": "model_comparison_has_all_7_models_5_seeds",
@@ -585,8 +719,8 @@
       "evidence_paths": [
         "results/tables/official/model_comparison.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.014581+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.121588+00:00"
     },
     {
       "name": "model_comparison_means_and_std_verified_from_all_seeds_metrics",
@@ -599,8 +733,8 @@
         "results/tables/official/model_comparison.csv",
         "results/reproducibility/all_models_test_metrics_all_seeds.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.045691+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.201960+00:00"
     },
     {
       "name": "model_metric_ci_file_present",
@@ -612,8 +746,8 @@
       "evidence_paths": [
         "results/tables/official/model_metric_ci.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.046695+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.204961+00:00"
     },
     {
       "name": "significance_tests_has_21_pairs_across_3_metrics",
@@ -625,8 +759,8 @@
       "evidence_paths": [
         "results/tables/official/significance_tests.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.053574+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.222258+00:00"
     },
     {
       "name": "holm_bonferroni_adjustment_validity",
@@ -638,8 +772,8 @@
       "evidence_paths": [
         "results/tables/official/significance_tests.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:13:48.061041+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:54:55.234371+00:00"
     },
     {
       "name": "independent_cluster_bootstrap_verification",
@@ -652,21 +786,213 @@
         "results/reproducibility/official_test_predictions_compact.csv.gz",
         "results/tables/official/significance_tests.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:14:08.293485+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.725422+00:00"
     },
     {
       "name": "experiment_manifest_checkpoint_shas_verified",
-      "step": 6,
+      "step": 5,
       "status": "PASS",
-      "details": "Mã SHA-256 của checkpoint trong experiment_manifest.json khớp chính xác các file checkpoint thực tế",
+      "details": "Đủ 20 checkpoint GNN (.pt) + 5 baseline bundles (models.joblib) và SHA-256 trong experiment_manifest.json khớp 100%.",
       "expected": true,
       "observed": true,
       "evidence_paths": [
         "results/metadata/official/experiment_manifest.json"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:14:08.299492+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.738402+00:00"
+    },
+    {
+      "name": "b7_readout_pooling_study_verified",
+      "step": 7,
+      "status": "PASS",
+      "details": "readout_comparison.csv có đủ 4 biến thể Readout (mean, max, attention, mean_lastedge) × 5 seeds",
+      "expected": "4 variants × 5 seeds",
+      "observed": "4 rows",
+      "evidence_paths": [
+        "results/tables/official/readout_comparison.csv",
+        "results/tables/official/readout_comparison_manifest.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.767856+00:00"
+    },
+    {
+      "name": "b7_canonical_xai_samples_locked",
+      "step": 7,
+      "status": "PASS",
+      "details": "canonical_xai_samples.json khóa 1.222 EPL Test / 200 Val Dev / 500 Train PG",
+      "expected": "1222 / 200 / 500",
+      "observed": "True",
+      "evidence_paths": [
+        "results/metadata/official/canonical_xai_samples.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.772374+00:00"
+    },
+    {
+      "name": "b7_official_test_xai_generation_verified",
+      "step": 7,
+      "status": "PASS",
+      "details": "official_test giải thích đủ 6 explainers trên 1.222 đồ thị EPL Test khớp SHA seed 456",
+      "expected": "6 explainers, 1222 graphs, SHA=seed_456",
+      "observed": "True",
+      "evidence_paths": [
+        "results/xai/official/mpnn/official_test/xai_run_manifest.json",
+        "results/xai/official/mpnn/official_test/xai_metrics_summary.csv",
+        "results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.780144+00:00"
+    },
+    {
+      "name": "b8_xai_comparison_official_verified",
+      "step": 8,
+      "status": "PASS",
+      "details": "xai_comparison.csv đạt OFFICIAL_VERIFIED cho 6 explainers khớp SHA MPNN seed 456",
+      "expected": "OFFICIAL_VERIFIED, 6 explainers, SHA=seed_456",
+      "observed": "True",
+      "evidence_paths": [
+        "results/tables/official/xai_comparison.csv",
+        "results/tables/official/xai_comparison_manifest.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.798346+00:00"
+    },
+    {
+      "name": "b8_5seed_gate_d17_adebayo_perturbation_verified",
+      "step": 8,
+      "status": "PASS",
+      "details": "Đủ 6 explainers × 5 MPNN checkpoints đồng bộ trên 1.222 đồ thị (Gate D17, Adebayo, Benchmark, 5-Perturbation)",
+      "expected": "1222 graphs × 5 seeds verified",
+      "observed": "True",
+      "evidence_paths": [
+        "results/paper/xai_dev_validation.csv",
+        "results/paper/xai_gate_d17_extended.csv",
+        "results/paper/xai_parameter_randomization.csv",
+        "results/paper/xai_benchmark_and_determinism.csv",
+        "results/paper/xai_perturbation_reliability.csv",
+        "results/paper/phase1_reliability_manifest.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.862602+00:00"
+    },
+    {
+      "name": "b9_crossfit_set_ab_leakage_audit_pass",
+      "step": 9,
+      "status": "PASS",
+      "details": "leakage_audit_report.json đạt GATE 0 PASS với 5.700/5.700 đồ thị đồng nhất qua 6 explainers",
+      "expected": "GATE 0 PASS (6 explainers)",
+      "observed": "True",
+      "evidence_paths": [
+        "results/paper/leakage_audit_report.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.864601+00:00"
+    },
+    {
+      "name": "b9_official_hybrid_centrality_synced_and_clean",
+      "step": 9,
+      "status": "PASS",
+      "details": "results/tables/official đồng bộ với config source_explainer=gnn_explainer (sạch Set A/B, không còn legacy 20261107)",
+      "expected": "explainer=gnn_explainer, clean Set A/B, cluster CI, repeated split-half",
+      "observed": "True",
+      "evidence_paths": [
+        "configs/hybrid_centrality.yaml",
+        "results/tables/official/hybrid_centrality_manifest.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.886732+00:00"
+    },
+    {
+      "name": "b9_all_hybrid_tables_and_sensitivity_present",
+      "step": 9,
+      "status": "PASS",
+      "details": "Đủ các bảng Hybrid Centrality, Multi-Centrality/SH Baselines, 2D (alpha,m), Position & Spatial/Ranking Stability",
+      "expected": "0 missing tables",
+      "observed": "missing=[]",
+      "evidence_paths": [
+        "results/tables/official/hybrid_centrality_comparison.csv",
+        "results/tables/official/hybrid_centrality_baselines_comparison.csv",
+        "results/tables/official/hybrid_centrality_top_players.csv",
+        "results/tables/official/ranking_sensitivity_by_minutes.csv",
+        "results/tables/official/sensitivity_2d_alpha_m.csv",
+        "results/tables/official/position_stratification.csv",
+        "results/paper/phase0_hybrid_explainer_comparison.csv",
+        "results/paper/hybrid_by_explainer_comparison.csv",
+        "results/paper/player_level_ranking_stability.csv",
+        "results/paper/xai_spatial_bias_audit.csv",
+        "results/paper/micro_macro_stratification.csv"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.900909+00:00"
+    },
+    {
+      "name": "b9_no_obsolete_legacy_artifacts",
+      "step": 9,
+      "status": "PASS",
+      "details": "Không còn thư mục/file lỗi thời trùng lặp (results/hybrid, results/xai/{hybrid,crossfit}, models/crossfit, audit_steps_0_6.py)",
+      "expected": "0 legacy paths",
+      "observed": "found=[]",
+      "evidence_paths": [],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.900909+00:00"
+    },
+    {
+      "name": "b10_cross_league_rq1_20_checkpoints_verified",
+      "step": 10,
+      "status": "PASS",
+      "details": "20/20 checkpoint trên EPL->La Liga source verification PASS, 4 GNN × 5 seeds không rò rỉ trận",
+      "expected": "20/20 PASS, 4 GNNs, overlap=0",
+      "observed": "True",
+      "evidence_paths": [
+        "results/cross_league/official_5seed/source_verification.csv",
+        "results/cross_league/official_5seed/model_transfer_summary.csv",
+        "results/cross_league/official_5seed/manifest.json"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:53.991840+00:00"
+    },
+    {
+      "name": "b10_cross_league_rq2_rq3_all_explainers_synced",
+      "step": 10,
+      "status": "PASS",
+      "details": "La Liga RQ2 (6 explainers × 5 seeds × 1.200g) & RQ3 (6 explainers + multi-centrality) đồng bộ 100% giữa script14/ và results/cross_league/",
+      "expected": "6 explainers RQ2 + 6 explainers RQ3 synced",
+      "observed": "True",
+      "evidence_paths": [
+        "results/cross_league/official_5seed/script14/xai_transfer_metrics.csv",
+        "results/cross_league/official_5seed/script14/xai_transfer_manifest.json",
+        "results/cross_league/official_5seed/script14/hybrid_centrality_by_explainer.csv",
+        "results/cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv",
+        "results/cross_league/official_5seed/script14/hybrid_centrality_metrics.csv"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:54.108349+00:00"
+    },
+    {
+      "name": "b10_laliga_processed_graphs_accessible",
+      "step": 10,
+      "status": "PASS",
+      "details": "Tồn tại 46.480 đồ thị La Liga cục bộ",
+      "expected": true,
+      "observed": true,
+      "evidence_paths": [],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:54.109402+00:00"
+    },
+    {
+      "name": "b10_paper_and_evidence_manifest_present",
+      "step": 10,
+      "status": "PASS",
+      "details": "evidence_manifest.json (0-10) và paper/main.tex hiện diện; kiểm định đối khớp con số qua paper/check_manuscript.py",
+      "expected": true,
+      "observed": true,
+      "evidence_paths": [
+        "results/reproducibility/evidence_manifest.json",
+        "paper/main.tex"
+      ],
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:54.114897+00:00"
     },
     {
       "name": "training_fairness_protocol_audit_verified",
@@ -679,8 +1005,8 @@
         "results/tables/official/training_fairness_audit.csv",
         "results/tables/official/training_fairness_significance.csv"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:14:08.306096+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:54.165741+00:00"
     },
     {
       "name": "calibration_and_recalibration_audit_verified",
@@ -693,8 +1019,8 @@
         "results/tables/official/calibration_comparison.csv",
         "results/metadata/official/training_audit_calibration_manifest.json"
       ],
-      "command_or_source": "audit_steps_0_6",
-      "timestamp": "2026-12-16T06:14:08.312686+00:00"
+      "command_or_source": "audit_pipeline",
+      "timestamp": "2026-12-16T10:55:54.272562+00:00"
     }
   ],
   "evidence_paths": [
@@ -729,6 +1055,43 @@
     "results/tables/official/significance_tests.csv",
     "results/reproducibility/official_test_predictions_compact.csv.gz",
     "results/metadata/official/experiment_manifest.json",
+    "results/tables/official/readout_comparison.csv",
+    "results/tables/official/readout_comparison_manifest.json",
+    "results/metadata/official/canonical_xai_samples.json",
+    "results/xai/official/mpnn/official_test/xai_run_manifest.json",
+    "results/xai/official/mpnn/official_test/xai_metrics_summary.csv",
+    "results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv",
+    "results/tables/official/xai_comparison.csv",
+    "results/tables/official/xai_comparison_manifest.json",
+    "results/paper/xai_dev_validation.csv",
+    "results/paper/xai_gate_d17_extended.csv",
+    "results/paper/xai_parameter_randomization.csv",
+    "results/paper/xai_benchmark_and_determinism.csv",
+    "results/paper/xai_perturbation_reliability.csv",
+    "results/paper/phase1_reliability_manifest.json",
+    "configs/hybrid_centrality.yaml",
+    "results/tables/official/hybrid_centrality_manifest.json",
+    "results/tables/official/hybrid_centrality_comparison.csv",
+    "results/tables/official/hybrid_centrality_baselines_comparison.csv",
+    "results/tables/official/hybrid_centrality_top_players.csv",
+    "results/tables/official/ranking_sensitivity_by_minutes.csv",
+    "results/tables/official/sensitivity_2d_alpha_m.csv",
+    "results/tables/official/position_stratification.csv",
+    "results/paper/phase0_hybrid_explainer_comparison.csv",
+    "results/paper/hybrid_by_explainer_comparison.csv",
+    "results/paper/player_level_ranking_stability.csv",
+    "results/paper/xai_spatial_bias_audit.csv",
+    "results/paper/micro_macro_stratification.csv",
+    "results/cross_league/official_5seed/source_verification.csv",
+    "results/cross_league/official_5seed/model_transfer_summary.csv",
+    "results/cross_league/official_5seed/manifest.json",
+    "results/cross_league/official_5seed/script14/xai_transfer_metrics.csv",
+    "results/cross_league/official_5seed/script14/xai_transfer_manifest.json",
+    "results/cross_league/official_5seed/script14/hybrid_centrality_by_explainer.csv",
+    "results/cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv",
+    "results/cross_league/official_5seed/script14/hybrid_centrality_metrics.csv",
+    "results/reproducibility/evidence_manifest.json",
+    "paper/main.tex",
     "results/tables/official/training_fairness_audit.csv",
     "results/tables/official/training_fairness_significance.csv",
     "results/tables/official/calibration_comparison.csv",
@@ -736,13 +1099,13 @@
   ],
   "commands": [
     {
-      "command": "python scripts/audit_steps_0_6.py --strict",
-      "description": "Full independent reproducibility audit and recomputation",
+      "command": "python scripts/audit_pipeline.py --strict",
+      "description": "Full independent reproducibility audit and verification across Steps 0-10",
       "exit_code": 0
     }
   ],
   "exit_codes": {
-    "audit_steps_0_6": 0
+    "audit_pipeline": 0
   },
   "issues": [],
   "limitations": [

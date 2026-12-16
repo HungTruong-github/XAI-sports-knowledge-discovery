@@ -1,0 +1,4 @@
+﻿position_group,n_players,mean_rank_centrality,mean_rank_xai,mean_hybrid,hc_spearman_xt90,cent_spearman_xt90,gain_xt90,hc_spearman_xa90,hc_spearman_kp90,pure_xai_spearman_kp90
+DF,160,0.6067,0.4225,0.5606,0.5207,0.5592,-0.0385,0.3591,0.326,0.0584
+MF,128,0.5747,0.4325,0.5391,0.4573,0.4575,-0.0002,0.0745,0.1818,0.2397
+FW,106,0.2488,0.6985,0.3613,0.3794,0.4912,-0.1118,0.1715,0.1864,-0.0965

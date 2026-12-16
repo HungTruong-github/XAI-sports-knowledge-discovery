@@ -308,3 +308,97 @@ def compute_player_reference_stats(
 
     return kp_df.drop_duplicates(subset=["player_id"]).sort_values(by="xA", ascending=False).reset_index(drop=True)
 
+
+def map_position_group(position_name: str | None) -> str:
+    """Ánh xạ tên vị trí StatsBomb thành 4 nhóm chính: GK, DF, MF, FW."""
+    if not position_name or not isinstance(position_name, str):
+        return "OTHER"
+    p = position_name.lower()
+    if "goalkeeper" in p:
+        return "GK"
+    if "back" in p:
+        return "DF"
+    if "midfield" in p:
+        return "MF"
+    if "forward" in p or "wing" in p or "striker" in p:
+        return "FW"
+    return "OTHER"
+
+
+def compute_player_position_groups(
+    events_df: pd.DataFrame,
+    match_ids: set[int] | None = None,
+) -> pd.DataFrame:
+    """Xác định vị trí thi đấu chủ đạo (dominant_position) và nhóm vị trí (DF/MF/FW/GK) theo cầu thủ."""
+    if events_df is None or events_df.empty or "position_name" not in events_df.columns:
+        return pd.DataFrame(columns=["player_id", "dominant_position", "position_group"])
+    df = events_df
+    if match_ids is not None:
+        df = df[df["match_id"].isin(match_ids)]
+    sub = df[["player_id", "position_name"]].dropna()
+    sub = sub[sub["position_name"].astype(str) != "Substitute"]
+    if sub.empty:
+        return pd.DataFrame(columns=["player_id", "dominant_position", "position_group"])
+
+    counts = sub.groupby(["player_id", "position_name"]).size().reset_index(name="n")
+    dom = counts.sort_values(["player_id", "n"], ascending=[True, False]).drop_duplicates("player_id")
+    dom["player_id"] = dom["player_id"].astype(int)
+    dom["dominant_position"] = dom["position_name"].astype(str)
+    dom["position_group"] = dom["dominant_position"].map(map_position_group)
+    return dom[["player_id", "dominant_position", "position_group"]].reset_index(drop=True)
+
+
+def compute_player_tactical_metrics(
+    events_df: pd.DataFrame,
+    minutes_df: pd.DataFrame | None = None,
+    match_ids: set[int] | None = None,
+) -> pd.DataFrame:
+    """Tính các biến đếm chuyền bóng chiến thuật độc lập (tổng chuyền, progressive passes, final-third passes)."""
+    cols = [
+        "player_id", "total_passes", "total_passes_per_90",
+        "progressive_passes", "progressive_passes_per_90",
+        "final_third_passes", "final_third_passes_per_90",
+    ]
+    if events_df is None or events_df.empty:
+        return pd.DataFrame(columns=cols)
+    df = events_df
+    if match_ids is not None:
+        df = df[df["match_id"].isin(match_ids)]
+
+    passes = df[
+        (df["event_type"] == "Pass")
+        & (df["pass_outcome"].isna())
+        & (df["player_id"].notna())
+        & (df["x"].notna())
+        & (df["y"].notna())
+        & (df["pass_end_x"].notna())
+        & (df["pass_end_y"].notna())
+    ].copy()
+    if passes.empty:
+        return pd.DataFrame(columns=cols)
+
+    x0 = passes["x"].to_numpy(dtype=float)
+    y0 = passes["y"].to_numpy(dtype=float)
+    x1 = passes["pass_end_x"].to_numpy(dtype=float)
+    y1 = passes["pass_end_y"].to_numpy(dtype=float)
+    d_start = np.hypot(120.0 - x0, 40.0 - y0)
+    d_end = np.hypot(120.0 - x1, 40.0 - y1)
+    prog_mask = ((d_start - d_end) / np.maximum(d_start, 1e-6) >= 0.25) | ((x1 - x0 >= 10.0) & (x1 >= 60.0))
+    f3_mask = x1 >= 80.0
+
+    passes["player_id"] = passes["player_id"].astype(int)
+    passes["total_passes"] = 1
+    passes["progressive_passes"] = prog_mask.astype(int)
+    passes["final_third_passes"] = f3_mask.astype(int)
+
+    agg = passes.groupby("player_id", as_index=False)[["total_passes", "progressive_passes", "final_third_passes"]].sum()
+    if minutes_df is not None and not minutes_df.empty:
+        agg = pd.merge(agg, minutes_df[["player_id", "minutes_played"]].drop_duplicates("player_id"), on="player_id", how="left")
+        mins = agg["minutes_played"].fillna(0.0)
+        for col in ["total_passes", "progressive_passes", "final_third_passes"]:
+            agg[f"{col}_per_90"] = np.where(mins >= 90.0, np.round((agg[col] / mins) * 90.0, 3), 0.0)
+    else:
+        for col in ["total_passes", "progressive_passes", "final_third_passes"]:
+            agg[f"{col}_per_90"] = 0.0
+    return agg[cols].reset_index(drop=True)
+

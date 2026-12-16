@@ -1,0 +1,12 @@
+﻿variant,xt_per_90,xA_per_90,key_passes_per_90,assists_per_90
+Pure Centrality (Betweenness),0.4994,-0.1745,-0.1117,-0.1143
+Pure Centrality (PageRank),0.5963,0.4086,0.4863,0.3096
+Pure Centrality (Eigenvector),0.6074,0.3476,0.4163,0.2654
+Pure Centrality (Closeness),0.5699,0.2935,0.3224,0.2575
+Pure Centrality (Degree Out),0.5548,-0.2174,-0.162,-0.1018
+Pure Centrality (Degree In),0.6494,0.2717,0.3184,0.2493
+Tactical Count (Progressive Passes/90),0.7968,-0.0202,0.0552,0.0152
+Tactical Count (Final-Third Passes/90),0.7872,0.6502,0.7276,0.4644
+"Simple Hybrid (Betweenness + ProgressivePasses/90, alpha=0.70)",0.6233,-0.1313,-0.062,-0.0782
+"Simple Hybrid (Betweenness + FinalThirdPasses/90, alpha=0.70)",0.7066,0.0736,0.1519,0.0611
+Hybrid Centrality (Learned GNNExplainer),0.4868,-0.0832,-0.033,-0.0462

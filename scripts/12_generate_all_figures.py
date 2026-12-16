@@ -178,10 +178,11 @@ def plot_sparsity_fidelity_curves() -> None:
 
 
 def plot_alpha_optimization() -> None:
-    cands = sorted(Path("results/hybrid").glob("**/alpha_curve.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if not cands:
+    csv_path = Path("results/tables/official/alpha_curve.csv")
+    if not csv_path.exists():
+        csv_path = Path("results/paper/phase0_clean/gnn_explainer/alpha_curve.csv")
+    if not csv_path.exists():
         return
-    csv_path = cands[0]
 
     df = pd.read_csv(csv_path)
 
@@ -194,9 +195,10 @@ def plot_alpha_optimization() -> None:
     if "spearman_xa" in df.columns:
         ax.plot(df["alpha"], df["spearman_xa"], marker="s", color="#e7298a", linestyle=":", alpha=0.8, label="xA/90 (Expected Assists)")
 
-    best_idx = df[target_col].idxmax()
-    best_alpha = df.loc[best_idx, "alpha"]
-    best_corr = df.loc[best_idx, target_col]
+    valid_df = df[df["meets_reliability_constraint"].astype(bool)] if "meets_reliability_constraint" in df.columns else df
+    best_idx = valid_df[target_col].idxmax() if not valid_df.empty else df[target_col].idxmax()
+    best_alpha = float(df.loc[best_idx, "alpha"])
+    best_corr = float(df.loc[best_idx, target_col])
 
     ax.scatter([best_alpha], [best_corr], color="#e41a1c", s=130, zorder=5, label=f"Tối ưu α* = {best_alpha:.2f} (ρ = {best_corr:.4f})")
     ax.axvline(best_alpha, color="#e41a1c", linestyle="--", alpha=0.7)
@@ -204,7 +206,7 @@ def plot_alpha_optimization() -> None:
 
     ax.set_xlabel("Hệ số kết hợp α (Trọng số Centrality)")
     ax.set_ylabel("Hệ số tương quan Spearman trên Set A")
-    ax.set_title("Quá trình dò tìm tham số α* trên tập Set A (190 trận)")
+    ax.set_title("Quá trình dò tìm tham số α* trên tập Set A (GNNExplainer sạch rò rỉ, 190 trận)")
     ax.set_xlim(-0.02, 1.02)
     ax.set_xticks(np.arange(0.0, 1.05, 0.1))
     ax.grid(True, linestyle="--", alpha=0.5)
@@ -218,14 +220,20 @@ def plot_alpha_optimization() -> None:
 
 
 def plot_hybrid_vs_centrality_scatter() -> None:
-    cands = sorted(Path("results/hybrid").glob("**/player_hybrid_rankings.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
-    csv_path = Path("results/tables/official/hybrid_centrality_top_players.csv")
-    if cands:
-        df = pd.read_csv(cands[0])
-    elif csv_path.exists():
-        df = pd.read_csv(csv_path)
+    official_path = Path("results/tables/official/hybrid_centrality_top_players.csv")
+    clean_path = Path("results/paper/phase0_clean/gnn_explainer/player_hybrid_rankings.csv")
+    if official_path.exists():
+        df = pd.read_csv(official_path)
+    elif clean_path.exists():
+        df = pd.read_csv(clean_path)
     else:
         return
+
+    alpha_val = 0.75
+    man_path = Path("results/tables/official/hybrid_centrality_manifest.json")
+    if man_path.is_file():
+        import json as _json
+        alpha_val = float(_json.loads(man_path.read_text(encoding="utf-8")).get("optimal_alpha", 0.75))
 
     fig, ax = plt.subplots(figsize=(9, 6))
 
@@ -243,34 +251,23 @@ def plot_hybrid_vs_centrality_scatter() -> None:
     cbar = plt.colorbar(scatter, ax=ax)
     cbar.set_label("Expected Threat (xT/90)")
 
-    # Gắn nhãn các ngôi sao tiêu biểu
-    highlight_names = [
-        "Mesut Özil", "Santiago Cazorla González", "Christian Dannemann Eriksen",
-        "Dimitri Payet", "Francesc Fàbregas i Soler", "Troy Deeney", "Ross Barkley",
-        "Aaron Ramsey", "Yann Gérard M''Vila"
-    ]
-
-    for _, row in df.iterrows():
+    # Gắn nhãn các ngôi sao tiêu biểu (top Hybrid & top Creative)
+    top_label_df = pd.concat([df.nlargest(6, "hybrid_centrality"), df.nlargest(3, "key_passes")]).drop_duplicates("player_id")
+    for _, row in top_label_df.iterrows():
         pname = str(row["player_name"])
-        matched = False
-        for hn in highlight_names:
-            if hn in pname or (len(hn.split()) > 1 and hn.split()[-1] in pname):
-                matched = True
-                break
-        if matched and row["hybrid_centrality"] > 0.85:
-            display_name = pname.split()[-1] if len(pname.split()) > 2 else pname
-            ax.annotate(
-                display_name,
-                xy=(row["betweenness"], row["hybrid_centrality"]),
-                xytext=(row["betweenness"] + 0.002, row["hybrid_centrality"] + 0.005),
-                fontsize=8.5,
-                fontweight="bold",
-                arrowprops=dict(arrowstyle="->", color="#333333", lw=0.7),
-            )
+        display_name = pname.split()[-1] if len(pname.split()) > 2 else pname
+        ax.annotate(
+            display_name,
+            xy=(row["betweenness"], row["hybrid_centrality"]),
+            xytext=(row["betweenness"] + 0.002, row["hybrid_centrality"] + 0.005),
+            fontsize=8.5,
+            fontweight="bold",
+            arrowprops=dict(arrowstyle="->", color="#333333", lw=0.7),
+        )
 
     ax.set_xlabel("Betweenness Centrality thuần (Mạng chuyền bóng)")
-    ax.set_ylabel("Chỉ số Hybrid Centrality đề xuất (α* = 0.70)")
-    ax.set_title("Mối tương quan giữa Centrality truyền thống và Hybrid Centrality trên Set B\n(Kích thước điểm thể hiện số đường chuyền quyết định - Key Passes)")
+    ax.set_ylabel(f"Chỉ số Hybrid Centrality chuẩn GNNExplainer (α* = {alpha_val:.2f})")
+    ax.set_title("Mối tương quan giữa Centrality truyền thống và Hybrid Centrality trên Set B (N=314)\n(Kích thước điểm thể hiện số đường chuyền quyết định - Key Passes)")
     ax.grid(True, linestyle="--", alpha=0.5)
 
     plt.tight_layout()
@@ -281,12 +278,12 @@ def plot_hybrid_vs_centrality_scatter() -> None:
 
 
 def plot_ranking_shift() -> None:
-    cands = sorted(Path("results/hybrid").glob("**/player_hybrid_rankings.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
-    csv_path = Path("results/tables/official/hybrid_centrality_top_players.csv")
-    if cands:
-        df = pd.read_csv(cands[0]).head(12)
-    elif csv_path.exists():
-        df = pd.read_csv(csv_path).head(12)
+    official_path = Path("results/tables/official/hybrid_centrality_top_players.csv")
+    clean_path = Path("results/paper/phase0_clean/gnn_explainer/player_hybrid_rankings.csv")
+    if official_path.exists():
+        df = pd.read_csv(official_path).head(12)
+    elif clean_path.exists():
+        df = pd.read_csv(clean_path).head(12)
     else:
         return
 
