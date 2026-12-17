@@ -33,9 +33,9 @@
 A Critical Evaluation of the Faithfulness, Stability and Downstream Utility of
 Graph Neural Network Explanations in Football}}
 
-\author{\todo{Author One}$^{1}$, \todo{Author Two}$^{1}$, \todo{Author Three}$^{1}$\\[4pt]
+\author{Hung Truong$^{1}$\todo{, Co-authors if any}\\[4pt]
 {\small $^{1}$\todo{Department, University, City, Country}}\\
-{\small Corresponding author: \todo{name, e-mail}}}
+{\small Corresponding author: Hung Truong (\texttt{truongduonghung2005@gmail.com})}}
 
 \date{}
 
@@ -873,6 +873,20 @@ players common to two top-$n$ lists.}
 \input{tables/tab_tier4}
 \end{table}
 
+\paragraph{Alternative centralities, two-dimensional sensitivity and positional stratification.}
+Comparing against alternative passing-network centralities and count-based baselines on Set~B
+($N = 314$; Appendix~\ref{app:hybrid_extended}, Table~\ref{tab:hybrid_baselines}) reinforces this
+diagnosis: standard PageRank ($\rho = 0.645$ with xT per 90 and $0.547$ with key passes per 90)
+and a simple hybrid combining betweenness with final-third passes per 90 ($\rho = 0.847$ with xT
+per 90) outperform betweenness combined with GNNExplainer ($0.517$). Across playing-position
+strata (Table~\ref{tab:position_strat}), forwards receive high explanation rank ($0.703$) but low
+betweenness rank ($0.233$) and degrade the hybrid association with xT per 90 ($0.321$ vs.\
+$0.488$ for betweenness alone), whereas midfielders ($0.470$ vs.\ $0.449$) and defenders ($0.562$
+vs.\ $0.561$) show near-parity. A two-dimensional sensitivity grid over $\alpha \in [0.30, 0.90]$
+and $m \in \{0, 10, 20, 40\}$ (Table~\ref{tab:sensitivity_2d}) shows that xT per 90 correlation
+at $\alpha = 0.75$ varies little with shrinkage $m$ ($0.515$ to $0.519$) and falls steadily as
+more weight is assigned to GNNExplainer ($0.363$ at $\alpha = 0.50$, $0.159$ at $\alpha = 0.30$).
+
 \paragraph{Answer to RQ3.} Under a match-disjoint protocol, explanation scores from learned
 explainers do not add out-of-sample information about expected threat to betweenness
 centrality. Their association with chance creation is explained by pitch position and by the
@@ -1019,16 +1033,17 @@ architectures and explainer settings we used; a longer GNNExplainer optimisation
 PGExplainer temperature schedule or a different read-out might behave differently, and we did
 not tune the explainers for fidelity.
 
-\paragraph{Analyses planned but not performed.} Two analyses in our plan were not carried out
-and the corresponding claims are not made: (a) comparison of the
-hybrid score with other centralities and with simple count-based hybrids, partial correlations,
-a two-dimensional sensitivity analysis over $\alpha$ and $m$, and validation against independent
-tactical indicators or expert judgement; (b) match-disjoint Set~A/B evaluation of player-level
-ratings in La~Liga. Zero-shot transfer of all six explainers across all five MPNN checkpoints
-to La~Liga has been completed and is reported in Section~\ref{sec:rq4}, and the structural
-ablations and edge-aware GATv2 comparison for RQ1 are reported in Section~\ref{sec:rq1} and
-Appendix~\ref{app:graph_sensitivity}. Retraining-based fidelity
-\citep{hooker2019benchmark} was excluded for cost.
+\paragraph{Analyses outside the scope of this study.} Three potential extensions were not pursued:
+(a) formal multi-covariate partial correlations and qualitative validation of player rankings or
+individual pass explanations by independent football experts or tactical tracking metrics beyond
+StatsBomb event data (though longitudinal-position residualisation, positional stratification across
+defenders, midfielders and forwards, alternative centralities, simple count-based hybrids and
+two-dimensional sensitivity over $\alpha$ and $m$ are reported in Section~\ref{sec:rq3} and
+Appendix~\ref{app:hybrid_extended}); (b) off-ball tracking data, such as defensive shape and runs
+without the ball; and (c) retraining-based fidelity \citep[ROAR;][]{hooker2019benchmark}, which
+was excluded for computational cost. Graph structural and role-definition ablations are reported in
+Section~\ref{sec:rq1} and Appendix~\ref{app:graph_sensitivity}, and match-disjoint player-level
+generalisation across all six explainers in La~Liga is reported in Section~\ref{sec:rq4}.
 
 \paragraph{Measurement.} Fidelity is computed by deleting edges while leaving node features
 unchanged, which places the model off its training distribution \citep{hooker2019benchmark}.
@@ -1094,7 +1109,8 @@ recorded in the unified provenance manifests of the code repository.
 
 \paragraph{Code availability.} The complete pipeline, the result tables underlying every number
 in this paper, and the scripts that generate the tables and figures are available at
-\todo{repository URL and archived release DOI}.
+\url{https://github.com/HungTruong-github/XAI-sports-knowledge-discovery} (branch \texttt{paper-test};
+\todo{archived release DOI}).
 
 \paragraph{Author contributions.} \todo{CRediT statement.}
 
@@ -1196,8 +1212,8 @@ $^{\dagger}$Saturated masks on Set~B.}
 H1 & Edge structure and message passing contribute predictive skill beyond what tabular models obtain from the end location. & Partly supported: shuffling edge connectivity lowers MPNN AUC-PR by 0.036, zeroing edge attributes by 0.068 and disabling message passing by 0.075 (all Holm $p = 0.004$), showing genuine relational signal, although tabular models match its overall AUC-PR from end coordinates alone. \\
 H2 & GNNExplainer and PGExplainer trade micro-level fidelity against stability and scalability, with measurable consequences for player rankings. & Partly supported in an unexpected form: PGExplainer is cheap and nominally faithful but its masks saturate; GNNExplainer is costly and seed-dominated. Neither yields a usable player ranking. \\
 H3 & Explanation scores add out-of-sample explanatory power for xT per 90 beyond betweenness. & Rejected for the learned explainers; supported for two model-free heuristics. \\
-H4 & The hybrid ranking is stable ($\rho > 0.85$) under reasonable changes of settings. & Met for the global rank correlation across explainer seeds (0.95), but driven by the betweenness component; top-10 and top-20 lists overlap by about one half. Sensitivity to $\alpha$ and $m$ not tested. \\
-H5 & Models and the explanation framework frozen on the Premier League retain most of their performance in La Liga. & Supported for both prediction and all six graph-level explanation methods across five checkpoints. Player-level scores examined only in-sample with Last-edge. \\
+H4 & The hybrid ranking is stable ($\rho > 0.85$) under reasonable changes of settings. & Met for the global rank correlation across explainer seeds (0.95), driven by betweenness, whereas top-10 and top-20 lists overlap by roughly half (Table~\ref{tab:tier4}). Two-dimensional sensitivity over $\alpha \in [0.30, 0.90]$ and $m \in \{0, 10, 20, 40\}$ shows stability with respect to $m$ and monotonic decay with higher explanation weight, while PageRank (0.645) and simple count hybrids (0.847) outperform GNNExplainer hybrid (0.517; Appendix~\ref{app:hybrid_extended}). \\
+H5 & Models and the explanation framework frozen on the Premier League retain most of their performance in La Liga. & Supported for zero-shot prediction (20 checkpoints) and all six graph-level explainers across five MPNN checkpoints (1{,}200 La~Liga graphs). Player-level evaluation across all six explainers (11{,}400 graphs, Set~A parameters frozen) and match-disjoint Half~A/B out-of-sample testing ($N = 379$) replicate the domestic finding: GNNExplainer adds $\Delta R^{2} = +0.008$ vs.\ $+0.059$ for Last-edge. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1235,6 +1251,43 @@ epochs with early stopping; lower rows evaluate the reference MPNN without retra
 \label{tab:graph_sensitivity}
 \small
 \resizebox{\linewidth}{!}{\input{tables/tab_graph_sensitivity}}
+\end{table}
+
+\section{Extended hybrid baselines, 2D sensitivity and position stratification}
+\label{app:hybrid_extended}
+
+Table~\ref{tab:hybrid_baselines} compares the Set~B GNNExplainer hybrid score against alternative
+passing-network centralities and simple count-based hybrids; Table~\ref{tab:position_strat}
+breaks the primary hybrid score down by playing position; and Table~\ref{tab:sensitivity_2d}
+reports sensitivity across $\alpha \in \{0.30, 0.50, 0.70, 0.75, 0.90\}$ and shrinkage
+$m \in \{0, 10, 20, 40\}$.
+
+\begin{table}[h]
+\centering
+\caption{Set~B ($N = 314$) Spearman correlation of alternative passing-network centralities,
+tactical pass counts and simple count-based hybrids against xT/90, xA/90, key passes/90 and
+assists/90.}
+\label{tab:hybrid_baselines}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_hybrid_baselines}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Position stratification of the primary GNNExplainer hybrid score ($\alpha = 0.75$,
+$m = 20$) on Set~B ($N = 314$ outfield players).}
+\label{tab:position_strat}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_position_strat}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Two-dimensional sensitivity of the GNNExplainer hybrid score on Set~B ($N = 314$,
+$\mu_{\mathrm{global}} = 0.4506$) over $\alpha$ and empirical-Bayes shrinkage $m$.}
+\label{tab:sensitivity_2d}
+\small
+\input{tables/tab_sensitivity_2d}
 \end{table}
 
 \end{document}

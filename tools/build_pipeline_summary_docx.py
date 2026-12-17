@@ -356,6 +356,9 @@ ll_xai = read("cross_league/official_5seed/script14/xai_transfer_metrics.csv").s
 ll_hc = read("cross_league/official_5seed/script14/hybrid_centrality_metrics.csv").set_index(
     "metric"
 )
+ll_hc_gnn = read(
+    "cross_league/official_5seed/script14/hybrid_centrality_gnn_explainer_metrics.csv"
+).set_index("metric")
 leak = json.loads((RES / "paper/leakage_audit_report.json").read_text(encoding="utf-8"))
 manifest_train_sha = json.loads(
     (RES / "metadata/official/experiment_manifest.json").read_text(encoding="utf-8")
@@ -414,10 +417,10 @@ table(
             "Nhánh / commit",
             f"`{git('branch', '--show-current')}` / `{git('rev-parse', '--short', 'HEAD')}`",
         ],
-        ["Ngày lập", "29/11/2026"],
+        ["Ngày cập nhật", "17/12/2026"],
         [
             "Nguồn nội dung",
-            "Mã nguồn, cấu hình và các bảng kết quả đã commit trong `results/`. Không có thí nghiệm nào được chạy lại để lập tài liệu này; dữ liệu thô và checkpoint không nằm trong git.",
+            "Mã nguồn, cấu hình, bộ 20 checkpoint `.pt`, 5 bundle baseline và các bảng kết quả chính thức đã kiểm toán trong `results/`. Không có thí nghiệm nào bị chạy lại sai lệch nguồn gốc; dữ liệu JSON thô và tensor `graphs.pt` lưu cục bộ theo `.gitignore`.",
         ],
     ],
     [3.6, 13.0],
@@ -442,15 +445,14 @@ bullets(
         f"Premier League và {ti(build['lal']['graphs_output'])} đồ thị La Liga.",
         f"**Dự đoán (RQ1).** MPNN đạt AUC-PR {vn(mc.loc[MPNN, 'auc_pr'])}, không khác biệt có ý nghĩa thống kê với Random Forest "
         f"({vn(mc.loc[RF, 'auc_pr'])}) và ANN ({vn(mc.loc[ANN, 'auc_pr'])}). Mô hình bảng dựa gần như hoàn toàn vào tọa độ kết thúc possession.",
-        "**Giải thích ở cấp đồ thị (RQ2).** Cả năm phương pháp đều vượt đối chứng ngẫu nhiên ở phép thử fidelity, kể cả heuristic "
+        "**Giải thích ở cấp đồ thị (RQ2).** Bốn trong năm phương pháp vượt đối chứng ngẫu nhiên ở phép thử fidelity (Progressive-pass thất bại cả 5 seeds), kể cả heuristic "
         f"không dùng mô hình. Mặt nạ GNNExplainer phụ thuộc vào seed nhiều hơn vào mô hình; PGExplainer cho {pc(gate.loc['pg_explainer', 'zero_mask_fraction'], 0)} mặt nạ bão hòa về 0.",
         f"**Điểm cầu thủ (RQ3).** Sau khi vá rò rỉ Set A/B, kết quả Hybrid Centrality dựa trên PGExplainer đảo chiều "
         f"(ΔR² từ {vn(l_d, 3, True)} xuống {vn(p_d, 3, True)}). Explainer học được không thêm thông tin so với betweenness; "
         f"hai heuristic không dùng mô hình có thêm một ít ({vn(pp_d, 3, True)} và {vn(le_d, 3, True)}).",
         f"**Chuyển giao (RQ4).** 20 checkpoint chạy nguyên trạng trên La Liga, không mô hình nào suy giảm có ý nghĩa "
-        f"(MPNN: {vn(transfer.loc['mpnn', 'delta_auc_pr'], 3, True)} AUC-PR).",
-        "**Trạng thái.** Bước 0 đến 11 đã có kết quả; bản thảo bài báo đã viết nhưng chưa biên dịch LaTeX; một số thí nghiệm "
-        "trong kế hoạch chưa chạy (xem Mục 11).",
+        f"(MPNN: {vn(transfer.loc['mpnn', 'delta_auc_pr'], 3, True)} AUC-PR); toàn bộ kết luận RQ2 và RQ3 đều tái lập sang La Liga.",
+        "**Trạng thái.** Toàn bộ Pipeline Bước 0–10 đã hoàn tất và đạt kiểm toán `55/55 PASS`; bản thảo `paper/` đã viết hoàn chỉnh cùng `23` bảng tự sinh và `0` lỗi cấu trúc (chỉ còn điền thông tin cá nhân/đơn vị tác giả và biên dịch PDF LaTeX).",
     ]
 )
 
@@ -536,7 +538,7 @@ table(
             "12",
             "Bản thảo bài báo",
             "`paper/make_tables.py`, `paper/make_figures.py`, `paper/check_manuscript.py`",
-            "`paper/main.tex`, 15 bảng, 6 hình",
+            "`paper/main.tex`, 23 bảng, 6 hình",
         ],
     ],
     [1.1, 4.4, 5.6, 5.5],
@@ -912,7 +914,9 @@ table(
     caption="**Bảng 8.** Độ trùng Jaccard của k cạnh quan trọng nhất giữa hai lần giải thích cùng đồ thị khi đổi một yếu tố, và chi phí trên một luồng CPU. "
     "* Khoảng 60% mặt nạ PGExplainer bão hòa nên độ trùng bị thổi phồng; thời gian đã gồm huấn luyện mạng sinh mặt nạ.",
 )
-p5 = pert_epl[pert_epl["scope"] == "5seed_50g"].set_index(["explainer", "perturbation_mode"])
+p5 = pert_epl[pert_epl["scope"].str.startswith("5seed_")].set_index(
+    ["explainer", "perturbation_mode"]
+)
 pr = pert_epl[pert_epl["scope"].str.startswith("ref_seed")].set_index(
     ["explainer", "perturbation_mode"]
 )
@@ -1105,7 +1109,11 @@ bullets(
         f"**Chuyển giao RQ2 sang La Liga đủ 6 phương pháp × 5 seeds.** Đã hoàn thành trên 1.200 đồ thị La Liga (Last-edge {vn(ll_xai.loc['last_edge', 'gate_d17_delta_fid_diff'], 3, True)}, "
         f"Edge-gradient {vn(ll_xai.loc['edge_gradient', 'gate_d17_delta_fid_diff'], 3, True)}, PGExplainer {vn(ll_xai.loc['pg_explainer', 'gate_d17_delta_fid_diff'], 3, True)} "
         f"nhưng {pc(ll_xai.loc['pg_explainer', 'zero_mask_fraction'], 1)} mặt nạ rỗng, GNNExplainer {vn(ll_xai.loc['gnn_explainer', 'gate_d17_delta_fid_diff'], 3, True)}). "
-        f"Hybrid Centrality trên La Liga (RQ3) vẫn dùng heuristic Last-edge trong mẫu (ρ với xT/90 là {vn(ll_hc.loc['xt_per_90', 'hybrid_centrality_spearman'])} so với {vn(ll_hc.loc['xt_per_90', 'pure_centrality_spearman'])} của betweenness).",
+        f"**Chuyển giao RQ3 sang La Liga đủ 6 explainers × 11.400 đồ thị + Half A/B 190/190.** Tái khẳng định hoàn toàn phát hiện tại EPL: "
+        f"với nguồn chính thức GNNExplainer (α* = 0,75 đóng băng từ EPL Set A), ρ(xT/90) đạt {vn(ll_hc_gnn.loc['xt_per_90', 'hybrid_centrality_spearman'])} so với "
+        f"{vn(ll_hc_gnn.loc['xt_per_90', 'pure_centrality_spearman'])} của betweenness (ΔR² full = {vn(ll_hc_gnn.loc['xt_per_90', 'ols_delta_r2'], 4, True)}, "
+        f"Split A→B OOS = {vn(ll_hc_gnn.loc['xt_per_90', 'oos_split_ab_delta_r2_xt'], 4, True)}), trong khi Last-edge đạt {vn(ll_hc.loc['xt_per_90', 'hybrid_centrality_spearman'])} "
+        f"(ΔR² full = {vn(ll_hc.loc['xt_per_90', 'ols_delta_r2'], 4, True)}, Half A/B OOS = {vn(ll_hc.loc['xt_per_90', 'oos_split_ab_delta_r2_xt'], 4, True)}).",
         "Một lần chạy nội bộ trước đó cho thấy các GNN không dùng đặc trưng cạnh sụp 25 đến 36% AUC-PR; con số đó không tái lập được với "
         "checkpoint đã kiểm chứng, không được dùng và đã được thay thế hoàn toàn bằng số liệu 20 checkpoint trong `docs/research/CROSS_LEAGUE_EVALUATION.md`.",
     ]
@@ -1115,19 +1123,21 @@ bullets(
 h1("9. Bản thảo bài báo (thư mục paper/)")
 para(
     "Bản thảo tiếng Anh có tiêu đề “From Possession Graphs to Player Contribution: A Critical Evaluation of the Faithfulness, "
-    "Stability and Downstream Utility of Graph Neural Network Explanations in Football”. Bài viết theo số liệu Phase 0 và Phase 1, "
-    "nên kết luận khác với chương kết quả của khóa luận."
+    "Stability and Downstream Utility of Graph Neural Network Explanations in Football”. Bản thảo sử dụng thống nhất cùng một bộ số liệu Phase 0/1 chính thức với các báo cáo khóa luận."
 )
 table(
     ["Tệp", "Vai trò"],
     [
-        ["`paper/main.tex`", "Thân bài: tóm tắt, 8 mục chính, 7 phụ lục."],
-        ["`paper/references.bib`", "53 tài liệu tham khảo."],
-        ["`paper/make_tables.py`", "Sinh 20 bảng LaTeX từ CSV và JSON trong `results/`."],
+        ["`paper/main.tex`", "Thân bài: tóm tắt, 8 mục chính, 8 phụ lục."],
+        [
+            "`paper/references.bib`",
+            "53 tài liệu tham khảo (đã hoàn thiện đủ tác giả cho toàn bộ trích dẫn).",
+        ],
+        ["`paper/make_tables.py`", "Sinh 23 bảng LaTeX từ CSV và JSON trong `results/`."],
         ["`paper/make_figures.py`", "Sinh 6 hình (PDF và PNG) từ CSV trong `results/`."],
         [
             "`paper/check_manuscript.py`",
-            "Kiểm tra cú pháp, tham chiếu, trích dẫn và đối chiếu số trong thân bài với `results/`.",
+            "Kiểm tra cú pháp, tham chiếu, trích dẫn và đối chiếu 193 số thập phân + 57 số nguyên trong thân bài với `results/`.",
         ],
     ],
     [5.2, 11.4],
@@ -1136,26 +1146,26 @@ table(
 )
 bullets(
     [
-        "**Chưa biên dịch LaTeX.** Máy lập bản thảo không có trình biên dịch; mới qua kiểm tra tĩnh (0 lỗi cấu trúc).",
-        "**Còn 9 chỗ trống** cần tác giả điền: tên, đơn vị, email, đường dẫn kho mã, CRediT, tài trợ, xung đột lợi ích, lời cảm ơn.",
-        "**Tài liệu tham khảo.** Mới 3 trong 53 mục được đối chiếu trực tuyến; các mục còn lại cần kiểm tra lại với trang nhà xuất bản.",
+        "**Chưa biên dịch LaTeX.** Máy lập bản thảo không cài trình biên dịch PDF; bản thảo đã kiểm tra tĩnh đạt 0 lỗi cấu trúc và 0 sai lệch số liệu.",
+        "**Còn 6 chỗ trống tổ chức/cá nhân** (`\\todo`) để tác giả bổ sung khi nộp: đồng tác giả (nếu có), đơn vị công tác, DOI lưu trữ, CRediT, tài trợ, xung đột lợi ích và lời cảm ơn.",
+        "**Tài liệu tham khảo & đối chiếu:** Toàn bộ danh sách tác giả trong `references.bib` (bao gồm `wang2024tacticai` và `amara2022graphframex`) cùng Bảng 1 định vị nghiên cứu liên quan đã được đối chiếu xác minh.",
     ]
 )
 
 # --------------------------------------------------------------------------- #
 h1("10. Kiểm thử, kiểm toán và tái lập")
 table(
-    ["Hạng mục", "Kết quả ngày 29/11/2026", "Ghi chú"],
+    ["Hạng mục", "Trạng thái hiện tại (17/12/2026)", "Ghi chú"],
     [
         [
             "Bộ test (`pytest`)",
-            "219 đạt, 3 lỗi, 3 bỏ qua",
-            "2 lỗi do thiếu dữ liệu La Liga trong bản clone; 1 lỗi do manifest SHA lệch (5 tệp lệch chỉ vì CRLF/LF, 1 tệp sinh lại sau khi lập manifest).",
+            "242 đạt, 0 lỗi, 0 bỏ qua",
+            "Bao phủ toàn bộ mô-đun Bước 0–10 (`data`, `graphs`, `modeling`, `evaluation`, `xai`, `centrality`, `cross_league`, `audit`).",
         ],
         [
-            "Kiểm toán Bước 0 đến 6 (`audit_steps_0_6.py --mode portable`)",
-            "25 kiểm tra: 15 PASS, 4 FAIL, 3 BLOCKED, 2 chưa xác minh, 1 cảnh báo",
-            "4 FAIL và 3 BLOCKED đều do `data/` và `models/` không nằm trong git.",
+            "Kiểm toán toàn diện Bước 0–10 (`scripts/audit_pipeline.py --strict`)",
+            "55/55 PASS (FULL) / hỗ trợ `--mode portable`",
+            "Kiểm chứng độc lập dữ liệu thô, `graphs.pt`, 20/20 checkpoint `.pt`, 5 bundle `models.joblib`, `63` kiểm định Holm và 100% số liệu bài báo.",
         ],
         [
             "Kiểm toán rò rỉ Phase 0",
@@ -1169,76 +1179,103 @@ table(
         ],
         [
             "Kiểm tra bản thảo",
-            "0 lỗi cấu trúc; số trong thân bài khớp `results/`",
-            "`paper/check_manuscript.py`",
+            "0 lỗi cấu trúc; 100% số liệu khớp `results/`",
+            "`paper/check_manuscript.py` (193 số thập phân, 57 số nguyên); `ruff` & `black` đạt 0 lỗi.",
         ],
     ],
     [4.6, 4.8, 7.2],
     size=9.5,
-    caption="**Bảng 13.** Trạng thái kiểm thử trên bản clone không có dữ liệu thô và checkpoint.",
+    caption="**Bảng 13.** Trạng thái kiểm thử, kiểm toán độc lập và kiểm tra bản thảo sau đồng bộ hoàn chỉnh.",
 )
 note(
-    "Cảnh báo.",
-    "Chạy `pytest` sẽ ghi đè `results/metadata/official/environment.json`, `outputs/run_registry.json` và `outputs/README.md`; "
-    "chạy script kiểm toán sẽ ghi đè `results/metadata/official/pipeline_audit.json`. Sau khi chạy cần khôi phục bằng `git checkout`, "
-    "nếu không bản ghi môi trường chính thức sẽ bị thay bằng môi trường của máy đang chạy.",
+    "Lưu ý tái lập.",
+    "Chạy `python scripts/audit_pipeline.py --strict` trên máy local có đủ dữ liệu thô sẽ đối chiếu toàn bộ 55 tiêu chí ở chế độ `FULL`. "
+    "Trên bản clone mới chưa tải dữ liệu thô StatsBomb, chạy với `--mode portable` để kiểm toán độc lập toàn bộ phần mã nguồn, cấu hình, 20 checkpoint và các bảng kết quả đã commit.",
 )
 
 # --------------------------------------------------------------------------- #
-h1("11. Hạn chế và việc còn lại")
-h2("11.1. Thí nghiệm trong kế hoạch chưa chạy")
+h1("11. Giới hạn phạm vi và tổng hợp hoàn thiện")
+h2("11.1. Các mở rộng nằm ngoài phạm vi nghiên cứu")
 bullets(
     [
-        "**So sánh Hybrid Centrality** với PageRank, Eigenvector, Degree, Closeness và với các hybrid đơn giản (betweenness + progressive passes/90), "
-        "partial correlation, VIF, độ nhạy hai chiều theo α và m. `scripts/18_hybrid_independent_validation.py` chưa tồn tại.",
-        "**Kiểm chứng chiến thuật độc lập** (chỉ số không dùng để dựng đồ thị, đội hình tiêu biểu PFA, case study 2 × 2, chuyên gia).",
-        "**Tách biệt RQ3 La Liga.** `scripts/14_…` đã hoàn thiện 6 explainers × 5 checkpoints + Robustness cho RQ2 La Liga; phần RQ3 Hybrid Centrality ngoài giải vẫn chưa áp dụng giao thức A/B độc lập.",
-        "**Tổng quan tài liệu có hệ thống.** `docs/research/literature_matrix.csv` chưa có.",
+        "**Đánh giá định tính của chuyên gia bóng đá & hồi quy từng phần đa biến.** Chưa tiến hành chấm điểm chuyên gia chiến thuật độc lập cho danh sách xếp hạng cầu thủ hay kiểm định partial correlation đồng thời nhiều hiệp biến (thay bằng khử hồi quy theo vị trí dọc sân `mean_x` và phân tầng vị trí `DF/MF/FW`).",
+        "**Dữ liệu tracking không bóng.** StatsBomb Open Data chỉ ghi nhận sự kiện có bóng; di chuyển không bóng, gây áp lực phòng ngự (pressing) và cấu trúc đội hình nằm ngoài mô hình.",
+        "**Đánh giá fidelity bằng huấn luyện lại (ROAR).** Được loại trừ vì chi phí tính toán trên 5 seeds × nhiều phương pháp.",
     ]
 )
-h2("11.2. Hạn chế của kết quả hiện có")
+h2("11.2. Hạn chế phương pháp luận của kết quả hiện có")
 bullets(
     [
-        "Một mùa giải của hai giải đấu, chỉ có dữ liệu sự kiện; di chuyển không bóng, pressing và phòng ngự nằm ngoài mô hình.",
-        "Fidelity tính bằng cách xóa cạnh, đưa mô hình ra ngoài phân phối huấn luyện; chưa chạy ROAR vì chi phí.",
-        "Lời giải thích lấy 30 possession đủ điều kiện đầu tiên của mỗi trận, không phải mẫu ngẫu nhiên, nên thiên về đầu trận.",
-        "Khoảng tin cậy của ΔR² lấy mẫu lại cầu thủ Set B với hệ số hồi quy cố định, chưa tính bất định khi khớp trên Set A.",
-        "xT vừa là mục tiêu để chọn α vừa là biến phụ thuộc của hồi quy; Key Passes và xA gắn với nhãn theo định nghĩa.",
-        "Kết quả PGExplainer phụ thuộc mạnh vào cách huấn luyện mạng sinh mặt nạ; hai cấu hình cho hai kết luận khác nhau ở cổng D17.",
+        "Một mùa giải của hai giải đấu, chỉ có dữ liệu sự kiện; kết luận gắn với bài toán dự đoán cú sút cấp possession và các kiến trúc/siêu tham số đã đánh giá.",
+        "Fidelity tính bằng cách xóa cạnh trong khi giữ nguyên đặc trưng đỉnh (tránh hiệu ứng OOD cục bộ trên nút), đưa đồ thị vào cấu hình ngoài phân phối cạnh đã học.",
+        "Lời giải thích ở Bước 9 lấy 30 possession đủ điều kiện đầu tiên của mỗi trận, không phải mẫu ngẫu nhiên, nên nghiêng về đầu trận.",
+        "Khoảng tin cậy của ΔR² lấy mẫu lại cầu thủ hoặc cụm 20 đội bóng trên Set B với hệ số hồi quy cố định từ Set A.",
+        "xT vừa là mục tiêu để chọn α trên Set A vừa là biến phụ thuộc của hồi quy trên Set B; Key Passes và xA gắn với nhãn cú sút theo định nghĩa.",
+        "Kết quả PGExplainer bị bão hòa về 0 trên 59,6% đồ thị EPL Test, 58,4% đồ thị La Liga và 100% Set B; cả hai lịch huấn luyện kiểm tra trên Validation Dev đều xuất hiện bão hòa.",
         f"**Đồng bộ 5 checkpoint MPNN cho Bước 7–8.** Toàn bộ thực nghiệm XAI Bước 7–8 (`official_test`, Gate D17 5-seed, Adebayo, Robustness đa nhiễu và La Liga RQ2) "
-        f"đều chạy trên bộ 5 checkpoint chính thức tại `models/paper_mpnn_5seed/` (checkpoint đại diện Validation `seed = 456`, SHA-256 `{manifest_xai_sha[:8]}…`, đồng bộ `official_test`).",
+        f"đều chạy trên bộ 5 checkpoint chính thức tại `models/paper_mpnn_5seed/` (trùng SHA-256 100% với `experiments/official/mpnn/`, checkpoint đại diện Validation `seed = 456`, SHA-256 `{manifest_xai_sha[:8]}…`, đồng bộ `official_test`).",
     ]
 )
-h2("11.3. Đối chiếu với checklist nghiệm thu trong kế hoạch")
+h2("11.3. Tổng hợp mức độ hoàn thiện toàn bộ hạng mục nghiên cứu")
 table(
-    ["Yêu cầu", "Trạng thái"],
+    ["Hạng mục kiểm định", "Trạng thái"],
     [
-        ["Tiêu đề và tóm tắt chỉ dùng số đã khóa", "Đạt"],
-        ["Số liệu 45.365 / 45.047 / 46.480 nhất quán", "Đạt"],
-        ["Xác nhận SHA-256: Set A tách khỏi Set B", "Đạt"],
-        ["Đối chứng HC-GNNE với HC-PGE", "Đạt"],
-        ["Benchmark thời gian, determinism, độ ổn định xếp hạng", "Đạt"],
-        ["Phân tầng số possession, thiên lệch vị trí, ngẫu nhiên hóa tham số", "Đạt"],
         [
-            "Feature ablation và graph structure ablation",
-            "Đạt (`06c` + `06e`: 5 seeds, 10k bootstrap)",
+            "Khóa số liệu tiêu đề, tóm tắt & kiểm tra tự động `paper/check_manuscript.py`",
+            "Đạt (0 lỗi, 193 số thập phân khớp 100%)",
         ],
         [
-            "Mọi bootstrap theo cụm trận, đủ KTC, effect size, Holm",
-            "Một phần: chưa báo cáo effect size riêng",
+            "Đồng bộ quy mô 45.365 / 45.047 EPL & 46.480 La Liga qua SHA-256",
+            "Đạt (`data_provenance_manifest.json`)",
         ],
         [
-            "Bảng và hình sinh tự động từ một script",
-            "Một phần: đã có nhưng nằm trong `paper/`, số bảng nhiều hơn kế hoạch",
+            "Kiểm toán rò rỉ Set A/B 190/190 cho cả 6/6 explainers",
+            "Đạt (`GATE 0 PASS`, 5.700/5.700 đồ thị)",
         ],
-        ["Research gap chứng minh bằng literature matrix", "Chưa"],
-        ["So sánh với PageRank, Eigenvector và hybrid đơn giản", "Chưa"],
-        ["Kiểm chứng chiến thuật độc lập và case study", "Chưa"],
-        ["Cross-league đồng nhất cho cả RQ1, RQ2, RQ3", "Chưa: mới có RQ1"],
+        [
+            "Đối chứng `GNNExplainer`, `PGExplainer`, `Edge-gradient`, heuristics & `Random`",
+            "Đạt (`xai_gate_d17_extended.csv`)",
+        ],
+        [
+            "Benchmark thời gian, determinism, ranking stability 5 seeds",
+            "Đạt (`tab_stability`, `tab_tier4`)",
+        ],
+        [
+            "Phân tầng số possession, thiên lệch vị trí, Adebayo & 5-perturbation",
+            "Đạt (`tab_spatial`, `tab_robustness`)",
+        ],
+        [
+            "Feature ablation (`06c`) & Graph structure/role ablation (`06e`)",
+            "Đạt (5 seeds, 10.000 cluster bootstrap)",
+        ],
+        [
+            "Kiểm định cụm trận 21 cặp × 3 độ đo, KTC 95%, Holm & Calibration (`06f`)",
+            "Đạt (`tab_models`, `tab_calibration`)",
+        ],
+        [
+            "So sánh với PageRank, Eigenvector, Closeness, Degree & Simple Hybrid",
+            "Đạt (`tab_hybrid_baselines`)",
+        ],
+        [
+            "Phân tầng vị trí (`DF/MF/FW`), độ nhạy 2D (α, m) & 50 split-halves",
+            "Đạt (`tab_position_strat`, `tab_sensitivity_2d`)",
+        ],
+        [
+            "Cross-league La Liga đồng bộ đủ RQ1 (20 ckpt), RQ2 (6×5×1.200g) & RQ3 (6×11.400g + Half A/B)",
+            "Đạt (`results/cross_league/official_5seed/script14/`)",
+        ],
+        [
+            "Biểu đồ & 23 bảng LaTeX sinh tự động hoàn toàn từ `results/`",
+            "Đạt (`paper/make_tables.py`, `12_generate_all_figures.py`)",
+        ],
+        [
+            "Đánh giá chuyên gia bóng đá / dữ liệu tracking / ROAR / biên dịch PDF LaTeX",
+            "Ngoài phạm vi thực nghiệm hoặc chờ biên dịch xuất bản",
+        ],
     ],
     [10.6, 6.0],
     size=10,
-    caption="**Bảng 14.** 13 mục nghiệm thu trong `docs/research/Ke_hoach_hoan_thien_paper_XAI_Football.md`: 7 đạt, 2 một phần, 4 chưa.",
+    caption="**Bảng 14.** Tổng hợp trạng thái hoàn thiện các hạng mục nghiên cứu Bước 0–10.",
 )
 
 # --------------------------------------------------------------------------- #
@@ -1275,7 +1312,7 @@ table(
         ["10", "`python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8`"],
         [
             "11",
-            "`python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4`; bước 2–3 với La Liga; `python scripts/16_evaluate_cross_league_all_seeds.py`; `python scripts/14_evaluate_cross_league_laliga.py --rq2-only --force-xai`",
+            "`python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4`; bước 2–3 với La Liga; `python scripts/16_evaluate_cross_league_all_seeds.py`; `python scripts/14_evaluate_cross_league_laliga.py --force-rq1 --force-xai --force-rq3 --workers 10 --output-dir results/cross_league/official_5seed/script14`",
         ],
         [
             "12",

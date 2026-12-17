@@ -109,7 +109,7 @@ Branch hiện tại: `paper-test`
 
 Tất cả các quyết định nghiên cứu được hoàn thiện và chuẩn hóa đầy đủ tại `docs/decisions/`:
 
-- **[Decision 0001: Quy tắc gán nhãn](docs/decisions/0001-quy-tac-gan-nhan.md)**: `Đã chốt (Finalized)`. Chọn bài toán phân loại nhị phân mức possession với mục tiêu cú sút (`shot`), tỷ lệ dương 14,26%.
+- **[Decision 0001: Quy tắc gán nhãn](docs/decisions/0001-quy-tac-gan-nhan.md)**: `Đã chốt (Finalized)`. Chọn bài toán phân loại nhị phân mức possession với mục tiêu cú sút (`has_shot`), tỷ lệ dương 14,26% trước cắt hậu-sút và 13,66% trên 45.047 đồ thị chính thức sau cắt.
 - **[Decision 0002: Công thức Hybrid Centrality](docs/decisions/0002-cong-thuc-hybrid-centrality.md)**: `Đã chốt (Finalized)`. Chốt công thức kết hợp tuyến tính với chuẩn hóa Percentile Rank, nguồn XAI chính thức `gnn_explainer` và tham số $\alpha^* = 0.75$ (`configs/hybrid_centrality.yaml`).
 - **[Decision 0003: Đơn vị đồ thị và Ngưỡng độ dài](docs/decisions/0003-don-vi-do-thi-cho-xai.md)**: `Đã chốt (Finalized)`. Đồ thị possession cắt trước cú sút đầu tiên, ngưỡng lọc tối thiểu $\ge 4$ cạnh cho XAI.
 - **[Decision 0004: Chọn Premier League 2015/2016](docs/decisions/0004-main-dataset-premier-league-2015-16.md)**: `Đã chấp thuận (Accepted)`. 380 trận đấu hoàn chỉnh.
@@ -175,7 +175,7 @@ python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 
 ### 5.3. Khảo sát bằng Jupyter Notebooks
 
-7 notebook được lưu trữ trong `notebooks/`, tuân thủ chuẩn `nbformat` v4:
+**11 notebook chính thức** được lưu trữ trong `notebooks/`, tuân thủ chuẩn `nbformat` v4:
 - `notebooks/00_environment_and_reproducibility.ipynb`
 - `notebooks/01_data_audit_and_collection.ipynb`
 - `notebooks/02_preprocessing_and_labels.ipynb`
@@ -183,6 +183,10 @@ python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 - `notebooks/04_match_level_split.ipynb`
 - `notebooks/05_model_training.ipynb`
 - `notebooks/06_model_evaluation.ipynb`
+- `notebooks/07_readout_pooling_comparison.ipynb`
+- `notebooks/08_xai_explanation_and_gate_d17.ipynb`
+- `notebooks/09_crossfit_hybrid_centrality.ipynb`
+- `notebooks/10_oos_validation_and_case_studies.ipynb`
 
 ### 5.4. Kiểm toán độc lập toàn diện Bước 0–10 (Pipeline 0–10)
 

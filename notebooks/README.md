@@ -31,9 +31,9 @@ Thư mục này chứa **11 Jupyter Notebooks chính thức (Bước 00 đến 1
 | **05** | `05_model_training.ipynb` | Bước 5 — Huấn luyện GNN | Trình bày cấu hình siêu tham số chung, theo dõi quá trình hội tụ loss và validation AUC-PR của MPNN, GCN, GATv2, GraphSAGE. Cơ chế multi-seed và early stopping. | **Đã hoàn thành** |
 | **06** | `06_model_evaluation.ipynb` | Bước 6 — Đánh giá | Đối sánh công bằng 7 mô hình: GNN (Tầng 2) vs Baselines phi đồ thị (Tầng 3). Trực quan hóa PR curve, ROC curve, Brier score từ prediction scores thật. | **Đã hoàn thành** |
 | **07** | `07_readout_pooling_comparison.ipynb` | Bước 7 — Readout Pooling | Khảo sát 4 biến thể Readout MPNN (mean, max, attention, mean_lastedge) qua 5 seeds. Thực thi Quyết định D4: Giữ MPNN mean pooling làm backbone chính thức. | **Đã hoàn thành** |
-| **08** | `08_xai_explanation_and_gate_d17.ipynb` | Bước 8 — Giải thích & Gate D17 | Đối sánh 4 explainers trên 1.222 đồ thị Test. Kiểm định Cổng Gate D17 (Paired Clustered 95% CI vs Random). Phân tích vai trò then chốt của đường chuyền cuối cùng. | **Đã hoàn thành** |
-| **09** | `09_crossfit_hybrid_centrality.ipynb` | Bước 9 — Tối ưu hóa Set A | Giao thức A/B sạch rò rỉ (190 / 190 trận); 5-fold cross-fitting; Bayesian shrinkage m=20; huấn luyện xT trên Set A; Grid Search tìm alpha* = 0.65 có ràng buộc độ tin cậy chia đôi. | **Đã hoàn thành** |
-| **10** | `10_oos_validation_and_case_studies.ipynb` | Bước 10 — Kiểm chứng ngoài mẫu | Đánh giá ngoài mẫu trên Set B (314 cầu thủ, >= 90m); OLS Delta R^2 = +0.0764 (95% CI [0.0120, 0.1265]); đối sánh No-Last-Edge ablation; độ nhạy và bảng Creative Contribution; pitch plots 2D. | **Đã hoàn thành** |
+| **08** | `08_xai_explanation_and_gate_d17.ipynb` | Bước 8 — Giải thích & Gate D17 | Đối sánh đủ 6 explainers qua 5 MPNN checkpoints trên 1.222 đồ thị Test (`official_test` + Gate D17 + Adebayo + Robustness 5 chế độ nhiễu). | **Đã hoàn thành** |
+| **09** | `09_crossfit_hybrid_centrality.ipynb` | Bước 9 — Tối ưu hóa Set A | Giao thức A/B sạch rò rỉ (190 / 190 trận); 5-fold cross-fitting; Bayesian shrinkage `m=20`; huấn luyện xT trên Set A; Grid Search nguồn chính thức `gnn_explainer` chốt `alpha* = 0.75` (50/50 split-halves). | **Đã hoàn thành** |
+| **10** | `10_oos_validation_and_case_studies.ipynb` | Bước 10 — Kiểm chứng ngoài mẫu | Đánh giá ngoài mẫu trên Set B (314 cầu thủ, >= 90m): `GNNExplainer` OLS `Delta R^2 = +0.0083` (`95% CI [-0.0417, +0.0438]`), đối chứng `PGExplainer` suy biến (`-0.1227`), heuristics (`+0.0822`, `+0.0487`), đa centrality (`PageRank`, `Simple Hybrid`), kiểm soát vị trí sân và chuyển giao La Liga (`46.480` đồ thị). | **Đã hoàn thành** |
 
 ---
 
@@ -103,4 +103,4 @@ for nb_file in sorted(Path('notebooks').glob('*.ipynb')):
 
 ## 5. Chính sách quản lý đầu ra (Output Policy)
 - Biểu đồ và hình ảnh dùng cho khóa luận/báo cáo được lưu trực tiếp vào `results/figures/official/`.
-- Không lưu các file trung gian nặng (checkpoint model, raw events) vào git. Thư mục `experiments/` và `models/` được quản lý bởi `.gitignore`.
+- Không lưu dữ liệu thô (`data/raw/`), dữ liệu trung gian (`data/interim/`) và tensor đồ thị (`graphs.pt`) lên Git. Các checkpoint chính thức (`experiments/official/`, `models/{official,paper_mpnn_5seed,crossfit_set_a}/`) được commit để tái lập 100% số liệu, còn các lần chạy thử `pilot/` và `official_debug/` bị `.gitignore` bỏ qua.

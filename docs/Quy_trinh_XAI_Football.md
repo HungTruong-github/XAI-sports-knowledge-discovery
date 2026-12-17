@@ -174,27 +174,27 @@ Pipeline gồm hai nhánh chính chạy nối tiếp: **nhánh dự đoán** (b�
   - Eigenvector centrality.
 
 ### 9.2. Thành phần 2 — XAI-importance score
-- Với mỗi cầu thủ, tổng hợp (trung bình hoặc trung bình có trọng số) điểm importance mà XAI gán cho cầu thủ đó qua **tất cả các possession** cầu thủ tham gia, thay vì chỉ dựa vào một possession đơn lẻ — đảm bảo chỉ số phản ánh mức độ quan trọng mang tính hệ thống, không bị nhiễu bởi một tình huống cá biệt.
+- Với mỗi cầu thủ, tổng hợp điểm importance mà XAI gán cho các đường chuyền tham gia qua **tất cả các possession được giải thích** (nguồn chính thức theo `configs/hybrid_centrality.yaml` là `gnn_explainer` đạt Gate D17 5/5 MPNN seeds) và áp dụng co rút Empirical Bayes ($m = 20$) về $\mu_{\text{global}}$ đóng băng từ Set A, lọc tối thiểu $\ge 30$ possession và $\ge 90$ phút thi đấu, loại thủ môn (Quyết định D12, D14).
 
-### 9.3. Công thức kết hợp
-- Chuẩn hóa (min-max hoặc z-score) cả hai thành phần về cùng thang đo trước khi kết hợp, tránh trường hợp một thành phần có phương sai lớn lấn át thành phần còn lại.
-- Kết hợp theo trọng số: `HybridCentrality = α × Centrality_norm + (1 − α) × XAIImportance_norm`, với `α` là siêu tham số cần được xác định thực nghiệm (ví dụ dò trên tập validation dựa vào mức độ tương quan với một tiêu chí đối chiếu ở bước 9.4) — đây là phần cần làm rõ và trình bày công thức chính thức trong báo cáo/paper.
+### 9.3. Công thức kết hợp (Quyết định 0002 — đã chốt)
+- Chuẩn hóa bằng **Percentile Rank** trên đoạn $[0, 1]$ cho từng thành phần (trên tập cầu thủ đủ điều kiện của từng nửa mùa giải) để tránh ngoại lai và lệch phân phối.
+- Kết hợp tuyến tính: `HybridCentrality(α) = α × Rank(Betweenness) + (1 − α) × Rank(XAIImportance)`. Hệ số tối ưu **$\alpha^* = 0,75$** (đồng thuận `50/50` lần chia đôi ngẫu nhiên) được xác định duy nhất trên **Set A (`190` trận)** theo mục tiêu Spearman $\rho(xT/90)$ kèm ràng buộc split-half reliability ($\ge 70\%$), sau đó giữ cố định hoàn toàn khi đánh giá ngoài mẫu trên **Set B (`190` trận)**.
 
 ### 9.4. Kiểm chứng Hybrid Centrality
-- So sánh **Hybrid Centrality** với **centrality truyền thống thuần túy** (baseline Tầng 3(b)) để chứng minh giá trị gia tăng.
-- Đối chiếu định lượng với các chỉ số thực tế đã được công nhận trong bóng đá (key passes, assists, xA, xT/expected threat) để kiểm tra tính hợp lý (face validity) của chỉ số mới.
-- Có thể bổ sung đánh giá định tính: đối chiếu bảng xếp hạng Hybrid Centrality với nhận định thực tế về vai trò của một số cầu thủ nổi bật trong dữ liệu, để tăng tính thuyết phục khi trình bày trước hội đồng.
+- So sánh **Hybrid Centrality** với **Betweenness thuần**, **PageRank**, **Eigenvector**, **Closeness**, **In/Out-Degree**, và **Simple Hybrid** (Betweenness + Progressive/Final-Third Passes/90).
+- Đối chiếu định lượng với các thước đo bóng đá từ sự kiện gốc StatsBomb (`xT/90`, `xA/90`, `Key Passes/90`, `Assists/90`), hồi quy OOS $\Delta R^2$ kèm KTC bootstrap theo cầu thủ và cụm `20` đội bóng, phân tầng theo vị trí (`DF/MF/FW`), và kiểm soát thiên lệch vị trí dọc sân `mean_x` (`xai_spatial_bias_audit.csv`).
+- Kết quả thực nghiệm sạch rò rỉ ghi nhận trung thực rằng các explainer học sâu (`GNNExplainer +0,0083`, `Edge-gradient +0,0018`, `PGExplainer -0,1227`) chưa tạo ra mức tăng $\Delta R^2_{\text{OOS}}$ có ý nghĩa thống kê so với Betweenness, đồng thời loại bỏ hoàn toàn kết quả thăm dò rò rỉ cũ (`+0,0786`).
 
 ---
 
 ## 10. Trực quan hóa & Kết quả đầu ra
 
-- **Bảng xếp hạng cầu thủ** theo Hybrid Centrality (theo trận / theo mùa / theo đội).
-- **Passing network diagram** có tô trọng số theo Hybrid Centrality (kích thước node theo chỉ số).
-- **Overlay subgraph quan trọng** lên sơ đồ possession cụ thể (dùng để minh họa case study trong báo cáo).
-- **Bảng so sánh hiệu năng** giữa các backbone (Tầng 2) và giữa mô hình đề xuất với các baseline phi đồ thị (Tầng 3(a)).
-- **Bảng so sánh chất lượng XAI** giữa GNNExplainer và PGExplainer, và giữa Hybrid Centrality với centrality truyền thống (Tầng 3(b)).
-- Tổng hợp toàn bộ thành báo cáo khóa luận / bài báo khoa học, với phần Methodology bám theo đúng thứ tự các bước 1–9 ở trên.
+- **Bảng xếp hạng cầu thủ** theo Hybrid Centrality (`hybrid_centrality_top_players.csv`, `creative_contribution_top_players.csv`).
+- **Passing network & Biểu đồ phân tích** (`results/figures/official/*.png`, `*.svg` và `paper/figures/*.pdf`, `*.png`).
+- **Overlay subgraph quan trọng** lên sơ đồ sân bóng $120 \times 80$ (`10_case_study_pitch_plots.png`).
+- **Bảng đối sánh hiệu năng** giữa 4 GNN và 3 baseline phi đồ thị (`model_comparison.csv`, `significance_tests.csv`, `graph_ablation_comparison.csv`, `calibration_comparison.csv`).
+- **Bảng đối sánh chất lượng XAI** cho toàn bộ 6 explainers qua 5 MPNN checkpoints (`xai_gate_d17_extended.csv`, `xai_perturbation_reliability.csv`, `hybrid_by_explainer_comparison.csv`) và chuyển giao La Liga (`results/cross_league/official_5seed/script14/`).
+- Tổng hợp toàn bộ thành báo cáo khóa luận (`docs/thesis/ket_qua_va_thao_luan.md`), bản tổng kết (`docs/Tong_ket_Pipeline_XAI_Football.docx`) và bài báo (`paper/main.tex`).
 
 ---
 

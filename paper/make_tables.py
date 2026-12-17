@@ -749,6 +749,74 @@ def tab_graph_ablation() -> None:
     write("tab_graph_sensitivity", slines)
 
 
+# --------------------------------------------------------------------------- #
+def tab_hybrid_extended() -> None:
+    base = read("tables/official/hybrid_centrality_baselines_comparison.csv")
+    base_labels = {
+        "Pure Centrality (Betweenness, alpha=1.0)": "Pure Betweenness ($\\alpha = 1.0$)",
+        "Pure XAI (Full, alpha=0.0)": "Pure GNNExplainer ($\\alpha = 0.0$)",
+        "Pure XAI Control (No Last Edge, alpha=0.0)": "Pure GNNExplainer (no last edge)",
+        "Hybrid Centrality (Full, alpha=0.75)": "Hybrid Betweenness + GNNExplainer ($\\alpha = 0.75$)",
+        "Hybrid Control (No Last Edge, alpha=0.75)": "Hybrid (no last edge, $\\alpha = 0.75$)",
+        "Hybrid Centrality (Equal-weight, alpha=0.50)": "Hybrid Betweenness + GNNExplainer ($\\alpha = 0.50$)",
+        "Pure Centrality (PageRank)": "Pure PageRank",
+        "Pure Centrality (Eigenvector)": "Pure Eigenvector",
+        "Pure Centrality (Closeness)": "Pure Closeness",
+        "Pure Centrality (Degree Out)": "Pure Out-Degree",
+        "Pure Centrality (Degree In)": "Pure In-Degree",
+        "Tactical Count (Progressive Passes/90)": "Progressive Passes / 90",
+        "Tactical Count (Final-Third Passes/90)": "Final-Third Passes / 90",
+        "Simple Hybrid (Betweenness + ProgressivePasses/90, alpha=0.00)": "Simple Hybrid: Betweenness + Prog.\\ Passes ($\\alpha = 0.00$)",
+        "Simple Hybrid (Betweenness + FinalThirdPasses/90, alpha=0.30)": "Simple Hybrid: Betweenness + Final-3rd Passes ($\\alpha = 0.30$)",
+    }
+    blines = [
+        "\\begin{tabular}{lcccc}",
+        "\\toprule",
+        "Indicator (Set B, $N = 314$) & $\\rho$ xT/90 & $\\rho$ xA/90 & $\\rho$ KP/90 & $\\rho$ Assists/90 \\\\",
+        "\\midrule",
+    ]
+    for _, r in base.iterrows():
+        label = base_labels.get(str(r["variant"]), str(r["variant"]))
+        blines.append(
+            f"{label} & {num(r['xt_per_90'])} & {num(r['xA_per_90'])} & "
+            f"{num(r['key_passes_per_90'])} & {num(r['assists_per_90'])} \\\\"
+        )
+    blines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_hybrid_baselines", blines)
+
+    pos = read("tables/official/position_stratification.csv")
+    plines = [
+        "\\begin{tabular}{lccccccc}",
+        "\\toprule",
+        "Position & $N$ & Mean $r(B)$ & Mean $r(X)$ & $\\rho_{\\mathrm{HC}}$ xT/90 & $\\rho_{B}$ xT/90 & $\\Delta\\rho$ xT/90 & $\\rho_{\\mathrm{HC}}$ KP/90 \\\\",
+        "\\midrule",
+    ]
+    for _, r in pos.iterrows():
+        plines.append(
+            f"{r['position_group']} & {int(r['n_players'])} & {num(r['mean_rank_centrality'])} & "
+            f"{num(r['mean_rank_xai'])} & {num(r['hc_spearman_xt90'])} & {num(r['cent_spearman_xt90'])} & "
+            f"{num(r['gain_xt90'], 3, sign=True)} & {num(r['hc_spearman_kp90'])} \\\\"
+        )
+    plines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_position_strat", plines)
+
+    sens2d = read("tables/official/sensitivity_2d_alpha_m.csv")
+    slines = [
+        "\\begin{tabular}{cccccc}",
+        "\\toprule",
+        "$\\alpha$ & $m$ & $\\rho$ xT/90 & $\\Delta\\rho$ vs.\\ Betweenness & $\\rho$ xA/90 & $\\rho$ KP/90 \\\\",
+        "\\midrule",
+    ]
+    for _, r in sens2d.iterrows():
+        slines.append(
+            f"${float(r['alpha']):.2f}$ & ${int(round(float(r['shrinkage_m'])))}$ & "
+            f"{num(r['spearman_xt90'])} & {num(r['gain_xt90'], 3, sign=True)} & "
+            f"{num(r['spearman_xa90'])} & {num(r['spearman_kp90'])} \\\\"
+        )
+    slines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_sensitivity_2d", slines)
+
+
 if __name__ == "__main__":
     tab_data()
     tab_models()
@@ -764,3 +832,4 @@ if __name__ == "__main__":
     tab_transfer()
     tab_transfer_xai()
     tab_alpha_top5()
+    tab_hybrid_extended()

@@ -1,6 +1,0 @@
-{
-  "source_path": "data/processed/official/graphs.pt",
-  "size_bytes": 98670817,
-  "sha256": "6dc528fd1b0e497d7e1baa029af5f6208ffcdf27c080c14d52f7a4c49433728a",
-  "reason": "Exceeds max size limit or heavy binary format, registered by reference"
-}

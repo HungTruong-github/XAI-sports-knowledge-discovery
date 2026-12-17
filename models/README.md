@@ -1,11 +1,11 @@
 # models/ — Model đã huấn luyện
 
 Nơi lưu **trọng số model đã huấn luyện** (file `.pt`).
-Các thư mục checkpoint chính thức (`models/official/`, `models/paper_mpnn_5seed/`, `models/crossfit_set_a/`, `models/crossfit/`) **được commit lên git** để mọi máy khác tái lập chính xác 100% số liệu (tổng dung lượng ~14,4 MB); chỉ các thư mục `official_debug/` và `pilot/` được bỏ qua theo `.gitignore`.
+Các thư mục checkpoint chính thức (`models/official/`, `models/paper_mpnn_5seed/`, `models/crossfit_set_a/`) **được commit lên git** để mọi máy khác tái lập chính xác 100% số liệu (tổng dung lượng ~10,3 MB); mọi thư mục chạy thử nghiệm (`official_debug/`, `pilot/`) bị `.gitignore` bỏ qua.
 
 > **Phân biệt với `src/xai_football/modeling/`:**
 > - `src/xai_football/modeling/` = **mã nguồn định nghĩa kiến trúc** (có commit)
-> - `models/` (thư mục này) = **trọng số checkpoint đã huấn luyện** (`official`, `paper_mpnn_5seed`, `crossfit_set_a`, `crossfit` có commit)
+> - `models/` (thư mục này) = **trọng số checkpoint đã huấn luyện** (`official/`, `paper_mpnn_5seed/`, `crossfit_set_a/` có commit)
 
 ## Quy ước đặt tên
 
