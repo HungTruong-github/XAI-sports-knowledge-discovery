@@ -1,6 +1,6 @@
 {
   "step": "Phase 1 (RQ2): XAI Reliability, Multi-Tier Stability, Benchmark & Gate D17 Extended",
-  "timestamp": "2026-12-15T22:44:38.879737+00:00",
+  "timestamp": "2026-12-20T01:09:29.579411+00:00",
   "modules_run": [
     "A",
     "B",
@@ -14,7 +14,7 @@
     "V"
   ],
   "last_modules_invoked": [
-    "P"
+    "B4"
   ],
   "hardware": {
     "platform": "Windows-11-10.0.26300-SP0",
@@ -36,7 +36,7 @@
   ],
   "git": {
     "branch": "paper-test",
-    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+    "commit_sha": "ab613fd63806cb97698ff9cf49239f0126d34963",
     "clean_working_tree": false,
     "is_git_repo": true
   },
@@ -190,24 +190,24 @@
       "explainer": "pg_explainer (legacy_380_oof)",
       "gate_d17_status": "PASS",
       "gate_d17_delta_fid_diff": 0.1967,
-      "optimal_alpha_set_a": 0.7,
+      "optimal_alpha_set_a": 0.75,
       "n_players_set_b": 314,
       "player_overlap_ratio": NaN,
       "mu_global_set_a": NaN,
       "set_b_mu_overridden": false,
-      "hc_spearman_xt90": 0.5804,
-      "hc_spearman_xa90": 0.1816,
-      "hc_spearman_kp90": 0.2885,
-      "hc_spearman_assists90": 0.1753,
-      "pure_xai_spearman_xt90": 0.0364,
-      "pure_xai_spearman_kp90": 0.5889,
-      "gain_xt90_over_betweenness": 0.0514,
-      "gain_kp90_over_betweenness": 0.251,
+      "hc_spearman_xt90": 0.5166,
+      "hc_spearman_xa90": 0.0389,
+      "hc_spearman_kp90": 0.1504,
+      "hc_spearman_assists90": 0.091,
+      "pure_xai_spearman_xt90": -0.0569,
+      "pure_xai_spearman_kp90": 0.3728,
+      "gain_xt90_over_betweenness": -0.0122,
+      "gain_kp90_over_betweenness": 0.1125,
       "oos_r2_base": 0.2455,
-      "oos_r2_full": 0.3241,
-      "oos_delta_r2": 0.0786,
-      "oos_delta_r2_ci95": "[0.0144, 0.1268]",
-      "statistically_significant_oos": true
+      "oos_r2_full": 0.2538,
+      "oos_delta_r2": 0.0083,
+      "oos_delta_r2_ci95": "[-0.0417, 0.0438]",
+      "statistically_significant_oos": false
     }
   ],
   "module_a_benchmark": [

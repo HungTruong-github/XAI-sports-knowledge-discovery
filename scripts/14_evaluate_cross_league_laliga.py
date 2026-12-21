@@ -58,12 +58,18 @@ from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 
 from xai_football.centrality.calculator import (  # noqa: E402
     apply_xai_shrinkage,
+    compute_hybrid_spearman_and_baseline_significance,
     compute_match_traditional_centrality,
     compute_oos_ols_delta_r2,
     compute_position_stratification,
+    compute_position_stratification_significance,
     percentile_rank,
 )
 from xai_football.data.splits import load_match_splits  # noqa: E402
+from xai_football.evaluation.significance import (  # noqa: E402
+    compare_pairwise_cluster_metrics,
+    holm_adjust,
+)
 from xai_football.graphs.dataset import load_graphs  # noqa: E402
 from xai_football.modeling.gnn import build_gnn_model  # noqa: E402
 from xai_football.reference.expected_threat import ExpectedThreatModel  # noqa: E402
@@ -86,6 +92,9 @@ from xai_football.xai.metrics import (  # noqa: E402
 from xai_football.xai.reliability import (  # noqa: E402
     PERTURBATION_MODES,
     compute_mask_pair_similarity,
+    compute_player_spatial_features,
+    compute_spatial_bias_audit,
+    compute_spatial_bias_significance,
     evaluate_multi_perturbation_reliability,
 )
 from xai_football.xai.sampling import stratified_sample  # noqa: E402
@@ -629,6 +638,49 @@ def evaluate_ols_delta_r2_laliga(
 # ==============================================================================
 
 
+def _sync_cross_league_root(out_dir: Path) -> None:
+    """Đồng bộ toàn bộ bảng/manifest RQ1-RQ3 La Liga từ script14/ lên results/cross_league/."""
+    import shutil
+
+    root_cl = PROJECT_ROOT / "results" / "cross_league"
+    root_cl.mkdir(parents=True, exist_ok=True)
+    sync_files = [
+        "canonical_laliga_1200.csv",
+        "model_transfer_metrics.csv",
+        "xai_transfer_metrics.csv",
+        "xai_transfer_by_checkpoint.csv",
+        "xai_transfer_adebayo.csv",
+        "xai_transfer_reliability.csv",
+        "xai_transfer_manifest.json",
+        "hybrid_centrality_metrics.csv",
+        "hybrid_centrality_top_players.csv",
+        "hybrid_centrality_gnn_explainer_metrics.csv",
+        "hybrid_centrality_gnn_explainer_top_players.csv",
+        "hybrid_centrality_gnn_position_stratification.csv",
+        "hybrid_centrality_by_explainer.csv",
+        "hybrid_centrality_baselines_comparison.csv",
+        "laliga_hybrid_spearman_significance.csv",
+        "laliga_hybrid_baselines_significance.csv",
+        "laliga_position_stratification_significance.csv",
+        "laliga_hybrid_oos_all_metrics.csv",
+        "xai_spatial_bias_audit_laliga.csv",
+        "xai_spatial_bias_audit_laliga_significance.csv",
+        "xai_transfer_pairwise_significance.csv",
+        "xai_transfer_gate_d17_significance.csv",
+        "xai_transfer_adebayo_ci.csv",
+        "xai_transfer_adebayo_significance.csv",
+        "xai_transfer_perturbation_ci.csv",
+        "xai_transfer_perturbation_significance.csv",
+        "xai_epl_vs_laliga_transfer_significance.csv",
+        "cross_league_manifest.json",
+    ]
+    for fname in sync_files:
+        src_f = out_dir / fname
+        if src_f.is_file():
+            shutil.copy2(src_f, root_cl / fname)
+    logger.info("Đã đồng bộ các bảng/manifest RQ1-RQ3 La Liga lên %s", root_cl)
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         try:
@@ -672,6 +724,11 @@ def main() -> int:
         "--force-xai",
         action="store_true",
         help="Chạy lại toàn bộ RQ2 XAI kể cả khi đã có file CSV cũ",
+    )
+    parser.add_argument(
+        "--skip-perturbation",
+        action="store_true",
+        help="Bỏ qua bước Perturbation trong RQ2 để giữ nguyên xai_transfer_reliability.csv sẵn có",
     )
     parser.add_argument(
         "--force-rq3", action="store_true", help="Trích xuất lại XAI cấp cầu thủ RQ3 (bỏ qua cache)"
@@ -1071,6 +1128,8 @@ def main() -> int:
 
         per_ckpt_rows: list[dict[str, Any]] = []
         adebayo_seed_rows: list[dict[str, Any]] = []
+        raw_xai_ll_rows: list[dict[str, Any]] = []
+        raw_adb_ll_rows: list[dict[str, Any]] = []
         masks_by_expl_seed: dict[str, dict[int, dict[tuple[int, int], np.ndarray]]] = {
             e: {} for e in LALIGA_CANONICAL_EXPLAINERS
         }
@@ -1113,6 +1172,7 @@ def main() -> int:
             seed_rows.extend(pg_r["metric_rows"])
 
             df_s = pd.DataFrame(seed_rows)
+            raw_xai_ll_rows.extend(df_s.assign(ckpt_seed=s).to_dict("records"))
             gate_full = compute_gate_d17_cluster_bootstrap(
                 df_s[df_s["explainer"] != "gnn_explainer"] if s != best_val_seed else df_s,
                 n_bootstraps=1000,
@@ -1192,6 +1252,23 @@ def main() -> int:
                     compute_mask_pair_similarity(a["edge_mask"], b["edge_mask"])
                     for a, b in zip(res_tr, res_rd, strict=True)
                 ]
+                for a_r, b_r, sm in zip(res_tr, res_rd, sims, strict=True):
+                    df_tr = float(a_r["fidelity_plus"] - a_r["fidelity_minus"])
+                    df_rd = float(b_r["fidelity_plus"] - b_r["fidelity_minus"])
+                    raw_adb_ll_rows.append(
+                        {
+                            "ckpt_seed": s,
+                            "explainer": expl_name,
+                            "match_id": int(a_r["match_id"]),
+                            "possession_id": int(a_r["possession_id"]),
+                            "mask_cosine_sim": float(sm["cosine"]),
+                            "mask_spearman_sim": float(sm["spearman"]),
+                            "mask_jaccard_topk": float(sm["jaccard"]),
+                            "trained_delta_fid": df_tr,
+                            "randomized_delta_fid": df_rd,
+                            "delta_fid_drop": df_tr - df_rd,
+                        }
+                    )
                 tr_df = float(np.mean([r["fidelity_plus"] - r["fidelity_minus"] for r in res_tr]))
                 rd_df = float(np.mean([r["fidelity_plus"] - r["fidelity_minus"] for r in res_rd]))
                 adebayo_seed_rows.append(
@@ -1378,88 +1455,41 @@ def main() -> int:
         # Robustness đa nhiễu 5 chế độ trên La Liga (đồng nhất trên pert_graphs, khử trùng lặp seed 456)
         stab_cfg = xai_cfg.get("stability", {})
         modes = tuple(stab_cfg.get("perturbations", PERTURBATION_MODES))
-        node_std = float(stab_cfg.get("noise_std", 0.01))
-        coord_std = float(stab_cfg.get("coord_noise_std", 0.02))
-        edge_std = float(stab_cfg.get("edge_noise_std", 0.02))
-        n_rep = int(stab_cfg.get("n_repeats", 3))
-        n_pert_half = max(1, min(args.n_pert_samples, len(eval_graphs)) // 2)
-        pert_graphs = (
-            eval_graphs
-            if args.n_pert_samples >= len(eval_graphs)
-            else stratified_sample(
-                eval_graphs,
-                n_pos=n_pert_half,
-                n_neg=n_pert_half,
-                seed=eval_seed,
-                min_edges=min_edges,
-            )
-        )
-        ref_scope_ll = f"ref_seed{best_val_seed}_{len(pert_graphs)}g"
-        seed_scope_ll = f"5seed_{len(pert_graphs)}g"
-        n_gnn_chunks_ll = max(4, min(args.workers, 10))
-        non_random = [
-            "gnn_explainer",
-            "pg_explainer",
-            "edge_gradient",
-            "progressive_pass",
-            "last_edge",
-        ]
-        ref_ckpt_path = next(m["ckpt_path"] for m in ckpt_metas if int(m["seed"]) == best_val_seed)
-
-        pert_payloads: list[dict[str, Any]] = []
-        for expl_name in non_random:
-            if expl_name == "gnn_explainer":
-                for ci_chunk in range(n_gnn_chunks_ll):
-                    ch_g = pert_graphs[ci_chunk::n_gnn_chunks_ll]
-                    if not ch_g:
-                        continue
-                    pert_payloads.append(
-                        {
-                            "scope": ref_scope_ll,
-                            "ckpt_seed": best_val_seed,
-                            "ckpt_path": str(ref_ckpt_path),
-                            "eval_seed": eval_seed + ci_chunk,
-                            "pert_seed": 42 + ci_chunk,
-                            "model_cfg": mpnn_cfg,
-                            "xai_cfg": xai_cfg,
-                            "node_in_dim": node_in_dim,
-                            "edge_in_dim": edge_in_dim,
-                            "explainer_name": expl_name,
-                            "train_graphs": [],
-                            "eval_graphs": ch_g,
-                            "modes": modes,
-                            "n_repeats": n_rep,
-                            "node_noise_std": node_std,
-                            "coord_noise_std": coord_std,
-                            "edge_noise_std": edge_std,
-                        }
-                    )
-            else:
-                pert_payloads.append(
-                    {
-                        "scope": ref_scope_ll,
-                        "ckpt_seed": best_val_seed,
-                        "ckpt_path": str(ref_ckpt_path),
-                        "eval_seed": eval_seed,
-                        "pert_seed": 42,
-                        "model_cfg": mpnn_cfg,
-                        "xai_cfg": xai_cfg,
-                        "node_in_dim": node_in_dim,
-                        "edge_in_dim": edge_in_dim,
-                        "explainer_name": expl_name,
-                        "train_graphs": epl_train_500 if expl_name == "pg_explainer" else [],
-                        "eval_graphs": pert_graphs,
-                        "modes": modes,
-                        "n_repeats": n_rep,
-                        "node_noise_std": node_std,
-                        "coord_noise_std": coord_std,
-                        "edge_noise_std": edge_std,
-                    }
+        pert_graphs: list[Data] = []
+        raw_pert_ll = pd.DataFrame()
+        if not args.skip_perturbation:
+            node_std = float(stab_cfg.get("noise_std", 0.01))
+            coord_std = float(stab_cfg.get("coord_noise_std", 0.02))
+            edge_std = float(stab_cfg.get("edge_noise_std", 0.02))
+            n_rep = int(stab_cfg.get("n_repeats", 3))
+            n_pert_half = max(1, min(args.n_pert_samples, len(eval_graphs)) // 2)
+            pert_graphs = (
+                eval_graphs
+                if args.n_pert_samples >= len(eval_graphs)
+                else stratified_sample(
+                    eval_graphs,
+                    n_pos=n_pert_half,
+                    n_neg=n_pert_half,
+                    seed=eval_seed,
+                    min_edges=min_edges,
                 )
-        for meta in ckpt_metas:
-            if int(meta["seed"]) == int(best_val_seed):
-                continue
-            for expl_name in ["gnn_explainer", "pg_explainer", "edge_gradient"]:
+            )
+            ref_scope_ll = f"ref_seed{best_val_seed}_{len(pert_graphs)}g"
+            seed_scope_ll = f"5seed_{len(pert_graphs)}g"
+            n_gnn_chunks_ll = max(4, min(args.workers, 10))
+            non_random = [
+                "gnn_explainer",
+                "pg_explainer",
+                "edge_gradient",
+                "progressive_pass",
+                "last_edge",
+            ]
+            ref_ckpt_path = next(
+                m["ckpt_path"] for m in ckpt_metas if int(m["seed"]) == best_val_seed
+            )
+
+            pert_payloads: list[dict[str, Any]] = []
+            for expl_name in non_random:
                 if expl_name == "gnn_explainer":
                     for ci_chunk in range(n_gnn_chunks_ll):
                         ch_g = pert_graphs[ci_chunk::n_gnn_chunks_ll]
@@ -1467,9 +1497,9 @@ def main() -> int:
                             continue
                         pert_payloads.append(
                             {
-                                "scope": seed_scope_ll,
-                                "ckpt_seed": int(meta["seed"]),
-                                "ckpt_path": str(meta["ckpt_path"]),
+                                "scope": ref_scope_ll,
+                                "ckpt_seed": best_val_seed,
+                                "ckpt_path": str(ref_ckpt_path),
                                 "eval_seed": eval_seed + ci_chunk,
                                 "pert_seed": 42 + ci_chunk,
                                 "model_cfg": mpnn_cfg,
@@ -1480,7 +1510,7 @@ def main() -> int:
                                 "train_graphs": [],
                                 "eval_graphs": ch_g,
                                 "modes": modes,
-                                "n_repeats": 2,
+                                "n_repeats": n_rep,
                                 "node_noise_std": node_std,
                                 "coord_noise_std": coord_std,
                                 "edge_noise_std": edge_std,
@@ -1489,9 +1519,9 @@ def main() -> int:
                 else:
                     pert_payloads.append(
                         {
-                            "scope": seed_scope_ll,
-                            "ckpt_seed": int(meta["seed"]),
-                            "ckpt_path": str(meta["ckpt_path"]),
+                            "scope": ref_scope_ll,
+                            "ckpt_seed": best_val_seed,
+                            "ckpt_path": str(ref_ckpt_path),
                             "eval_seed": eval_seed,
                             "pert_seed": 42,
                             "model_cfg": mpnn_cfg,
@@ -1502,73 +1532,243 @@ def main() -> int:
                             "train_graphs": epl_train_500 if expl_name == "pg_explainer" else [],
                             "eval_graphs": pert_graphs,
                             "modes": modes,
-                            "n_repeats": 2,
+                            "n_repeats": n_rep,
                             "node_noise_std": node_std,
                             "coord_noise_std": coord_std,
                             "edge_noise_std": edge_std,
                         }
                     )
+            for meta in ckpt_metas:
+                if int(meta["seed"]) == int(best_val_seed):
+                    continue
+                for expl_name in ["gnn_explainer", "pg_explainer", "edge_gradient"]:
+                    if expl_name == "gnn_explainer":
+                        for ci_chunk in range(n_gnn_chunks_ll):
+                            ch_g = pert_graphs[ci_chunk::n_gnn_chunks_ll]
+                            if not ch_g:
+                                continue
+                            pert_payloads.append(
+                                {
+                                    "scope": seed_scope_ll,
+                                    "ckpt_seed": int(meta["seed"]),
+                                    "ckpt_path": str(meta["ckpt_path"]),
+                                    "eval_seed": eval_seed + ci_chunk,
+                                    "pert_seed": 42 + ci_chunk,
+                                    "model_cfg": mpnn_cfg,
+                                    "xai_cfg": xai_cfg,
+                                    "node_in_dim": node_in_dim,
+                                    "edge_in_dim": edge_in_dim,
+                                    "explainer_name": expl_name,
+                                    "train_graphs": [],
+                                    "eval_graphs": ch_g,
+                                    "modes": modes,
+                                    "n_repeats": 2,
+                                    "node_noise_std": node_std,
+                                    "coord_noise_std": coord_std,
+                                    "edge_noise_std": edge_std,
+                                }
+                            )
+                    else:
+                        pert_payloads.append(
+                            {
+                                "scope": seed_scope_ll,
+                                "ckpt_seed": int(meta["seed"]),
+                                "ckpt_path": str(meta["ckpt_path"]),
+                                "eval_seed": eval_seed,
+                                "pert_seed": 42,
+                                "model_cfg": mpnn_cfg,
+                                "xai_cfg": xai_cfg,
+                                "node_in_dim": node_in_dim,
+                                "edge_in_dim": edge_in_dim,
+                                "explainer_name": expl_name,
+                                "train_graphs": (
+                                    epl_train_500 if expl_name == "pg_explainer" else []
+                                ),
+                                "eval_graphs": pert_graphs,
+                                "modes": modes,
+                                "n_repeats": 2,
+                                "node_noise_std": node_std,
+                                "coord_noise_std": coord_std,
+                                "edge_noise_std": edge_std,
+                            }
+                        )
 
-        with ProcessPoolExecutor(max_workers=min(len(pert_payloads), args.workers)) as ex:
-            raw_pert_ll = pd.concat(
-                list(ex.map(_worker_laliga_perturbation, pert_payloads)), ignore_index=True
-            )
+            with ProcessPoolExecutor(max_workers=min(len(pert_payloads), args.workers)) as ex:
+                raw_pert_ll = pd.concat(
+                    list(ex.map(_worker_laliga_perturbation, pert_payloads)), ignore_index=True
+                )
 
-        ref_for_5seed_ll = raw_pert_ll[
-            (raw_pert_ll["scope"] == ref_scope_ll)
-            & (raw_pert_ll["checkpoint_seed"] == best_val_seed)
-            & (raw_pert_ll["explainer"].isin(["gnn_explainer", "pg_explainer", "edge_gradient"]))
-            & (raw_pert_ll["repeat"] < 2)
-        ].copy()
-        ref_for_5seed_ll["scope"] = seed_scope_ll
-        raw_pert_ll = pd.concat([raw_pert_ll, ref_for_5seed_ll], ignore_index=True)
-
-        pert_by_seed = raw_pert_ll.groupby(
-            ["scope", "checkpoint_seed", "explainer", "perturbation_mode"], as_index=False
-        ).agg(
-            n_obs=("cosine_sim", "count"),
-            cosine_sim_mean=("cosine_sim", "mean"),
-            jaccard_topk_mean=("jaccard_topk", "mean"),
-            spearman_rho_mean=("spearman_rho", "mean"),
-            mean_abs_mask_diff=("mean_abs_mask_diff", "mean"),
-            abs_pred_prob_shift=("abs_pred_prob_shift", "mean"),
-            base_zero_frac=("base_zero_mask", "mean"),
-            pert_zero_frac=("pert_zero_mask", "mean"),
-            mean_pert_max_mask=("pert_max_mask", "mean"),
-        )
-        pert_sum_rows = []
-        for sc in sorted(pert_by_seed["scope"].unique()):
-            sc_df = pert_by_seed[pert_by_seed["scope"] == sc]
-            for expl_name in non_random:
-                for mode in modes:
-                    sub = sc_df[
-                        (sc_df["explainer"] == expl_name) & (sc_df["perturbation_mode"] == mode)
-                    ]
-                    if sub.empty:
-                        continue
-                    pert_sum_rows.append(
-                        {
-                            "scope": sc,
-                            "explainer": expl_name,
-                            "perturbation_mode": mode,
-                            "n_checkpoints": int(sub["checkpoint_seed"].nunique()),
-                            "n_graphs_per_ckpt": len(pert_graphs),
-                            "cosine_sim_mean": round(float(sub["cosine_sim_mean"].mean()), 4),
-                            "cosine_sim_seed_std": (
-                                round(float(sub["cosine_sim_mean"].std(ddof=1)), 4)
-                                if len(sub) > 1
-                                else 0.0
-                            ),
-                            "jaccard_topk_mean": round(float(sub["jaccard_topk_mean"].mean()), 4),
-                            "spearman_rho_mean": round(float(sub["spearman_rho_mean"].mean()), 4),
-                            "mean_abs_mask_diff": round(float(sub["mean_abs_mask_diff"].mean()), 4),
-                            "abs_pred_prob_shift": round(
-                                float(sub["abs_pred_prob_shift"].mean()), 4
-                            ),
-                            "pert_zero_frac": round(float(sub["pert_zero_frac"].mean()), 4),
-                        }
+            ref_for_5seed_ll = raw_pert_ll[
+                (raw_pert_ll["scope"] == ref_scope_ll)
+                & (raw_pert_ll["checkpoint_seed"] == best_val_seed)
+                & (
+                    raw_pert_ll["explainer"].isin(
+                        ["gnn_explainer", "pg_explainer", "edge_gradient"]
                     )
-        save_atomic_csv(pd.DataFrame(pert_sum_rows), out_dir / "xai_transfer_reliability.csv")
+                )
+                & (raw_pert_ll["repeat"] < 2)
+            ].copy()
+            ref_for_5seed_ll["scope"] = seed_scope_ll
+            raw_pert_ll = pd.concat([raw_pert_ll, ref_for_5seed_ll], ignore_index=True)
+
+            pert_by_seed = raw_pert_ll.groupby(
+                ["scope", "checkpoint_seed", "explainer", "perturbation_mode"], as_index=False
+            ).agg(
+                n_obs=("cosine_sim", "count"),
+                cosine_sim_mean=("cosine_sim", "mean"),
+                jaccard_topk_mean=("jaccard_topk", "mean"),
+                spearman_rho_mean=("spearman_rho", "mean"),
+                mean_abs_mask_diff=("mean_abs_mask_diff", "mean"),
+                abs_pred_prob_shift=("abs_pred_prob_shift", "mean"),
+                base_zero_frac=("base_zero_mask", "mean"),
+                pert_zero_frac=("pert_zero_mask", "mean"),
+                mean_pert_max_mask=("pert_max_mask", "mean"),
+            )
+            pert_sum_rows = []
+            for sc in sorted(pert_by_seed["scope"].unique()):
+                sc_df = pert_by_seed[pert_by_seed["scope"] == sc]
+                for expl_name in non_random:
+                    for mode in modes:
+                        sub = sc_df[
+                            (sc_df["explainer"] == expl_name) & (sc_df["perturbation_mode"] == mode)
+                        ]
+                        if sub.empty:
+                            continue
+                        pert_sum_rows.append(
+                            {
+                                "scope": sc,
+                                "explainer": expl_name,
+                                "perturbation_mode": mode,
+                                "n_checkpoints": int(sub["checkpoint_seed"].nunique()),
+                                "n_graphs_per_ckpt": len(pert_graphs),
+                                "cosine_sim_mean": round(float(sub["cosine_sim_mean"].mean()), 4),
+                                "cosine_sim_seed_std": (
+                                    round(float(sub["cosine_sim_mean"].std(ddof=1)), 4)
+                                    if len(sub) > 1
+                                    else 0.0
+                                ),
+                                "jaccard_topk_mean": round(
+                                    float(sub["jaccard_topk_mean"].mean()), 4
+                                ),
+                                "spearman_rho_mean": round(
+                                    float(sub["spearman_rho_mean"].mean()), 4
+                                ),
+                                "mean_abs_mask_diff": round(
+                                    float(sub["mean_abs_mask_diff"].mean()), 4
+                                ),
+                                "abs_pred_prob_shift": round(
+                                    float(sub["abs_pred_prob_shift"].mean()), 4
+                                ),
+                                "pert_zero_frac": round(float(sub["pert_zero_frac"].mean()), 4),
+                            }
+                        )
+            save_atomic_csv(pd.DataFrame(pert_sum_rows), out_dir / "xai_transfer_reliability.csv")
+
+        # Lưu cache mức đồ thị RQ2 & sinh bảng kiểm định ý nghĩa thống kê (Pairwise, Gate D17, Adebayo, Perturbation)
+        rq2_cache_dir = out_dir / "rq2_cache"
+        rq2_cache_dir.mkdir(parents=True, exist_ok=True)
+        raw_xai_ll_df = pd.DataFrame(raw_xai_ll_rows)
+        if not raw_xai_ll_df.empty:
+            raw_xai_ll_df["delta_fidelity"] = (
+                raw_xai_ll_df["fidelity_plus"] - raw_xai_ll_df["fidelity_minus"]
+            )
+            raw_xai_ll_df.to_parquet(rq2_cache_dir / "xai_eval_per_graph.parquet", index=False)
+            xai_metrics_ll = (
+                "delta_fidelity",
+                "fidelity_plus",
+                "fidelity_minus",
+                "deletion_auc",
+                "insertion_auc",
+            )
+            pw_frames_ll = []
+            ref_xai_df = raw_xai_ll_df[raw_xai_ll_df["ckpt_seed"] == best_val_seed]
+            _, pw_ref_ll = compare_pairwise_cluster_metrics(
+                ref_xai_df,
+                "match_id",
+                "explainer",
+                xai_metrics_ll,
+                lower_is_better={"fidelity_minus", "deletion_auc"},
+                id_cols=["match_id", "possession_id"],
+                n_boot=2000,
+                seed=42,
+            )
+            if not pw_ref_ll.empty:
+                pw_frames_ll.append(pw_ref_ll.assign(scope=f"ref_seed{best_val_seed}_1200g"))
+            _, pw_5s_ll = compare_pairwise_cluster_metrics(
+                raw_xai_ll_df,
+                "match_id",
+                "explainer",
+                xai_metrics_ll,
+                lower_is_better={"fidelity_minus", "deletion_auc"},
+                id_cols=["match_id", "possession_id"],
+                seed_col="ckpt_seed",
+                n_boot=2000,
+                seed=42,
+            )
+            if not pw_5s_ll.empty:
+                pw_frames_ll.append(pw_5s_ll.assign(scope="5seed_common"))
+            if pw_frames_ll:
+                pw_all_ll = pd.concat(pw_frames_ll, ignore_index=True)
+                save_atomic_csv(pw_all_ll, out_dir / "xai_transfer_pairwise_significance.csv")
+                d17_rows_ll = pw_all_ll[
+                    (pw_all_ll["metric"] == "delta_fidelity")
+                    & ((pw_all_ll["method_a"] == "random") | (pw_all_ll["method_b"] == "random"))
+                ].copy()
+                if not d17_rows_ll.empty:
+                    save_atomic_csv(d17_rows_ll, out_dir / "xai_transfer_gate_d17_significance.csv")
+
+        raw_adb_ll_df = pd.DataFrame(raw_adb_ll_rows)
+        if not raw_adb_ll_df.empty:
+            raw_adb_ll_df.to_parquet(rq2_cache_dir / "xai_adebayo_per_graph.parquet", index=False)
+            adb_ci_ll, adb_pw_ll = compare_pairwise_cluster_metrics(
+                raw_adb_ll_df,
+                "match_id",
+                "explainer",
+                ("mask_cosine_sim", "mask_spearman_sim", "mask_jaccard_topk", "delta_fid_drop"),
+                lower_is_better={"mask_cosine_sim", "mask_spearman_sim", "mask_jaccard_topk"},
+                id_cols=["match_id", "possession_id"],
+                seed_col="ckpt_seed",
+                n_boot=2000,
+                seed=42,
+            )
+            if not adb_pw_ll.empty:
+                save_atomic_csv(adb_pw_ll, out_dir / "xai_transfer_adebayo_significance.csv")
+            if not adb_ci_ll.empty:
+                save_atomic_csv(adb_ci_ll, out_dir / "xai_transfer_adebayo_ci.csv")
+
+        if not raw_pert_ll.empty:
+            raw_pert_ll.to_parquet(
+                rq2_cache_dir / "xai_perturbation_per_graph.parquet", index=False
+            )
+            pert_agg_g = raw_pert_ll.groupby(
+                ["scope", "match_id", "possession_id", "explainer", "perturbation_mode"],
+                as_index=False,
+            )[["cosine_sim", "jaccard_topk", "spearman_rho", "abs_pred_prob_shift"]].mean()
+            pert_ci_frames, pert_pw_frames = [], []
+            for (sc_val, md_val), sub_pm in pert_agg_g.groupby(["scope", "perturbation_mode"]):
+                p_ci_m, p_pw_m = compare_pairwise_cluster_metrics(
+                    sub_pm,
+                    "match_id",
+                    "explainer",
+                    ("cosine_sim", "jaccard_topk", "spearman_rho"),
+                    id_cols=["match_id", "possession_id"],
+                    n_boot=1500,
+                    seed=42,
+                )
+                if not p_ci_m.empty:
+                    pert_ci_frames.append(p_ci_m.assign(scope=sc_val, perturbation_mode=md_val))
+                if not p_pw_m.empty:
+                    pert_pw_frames.append(p_pw_m.assign(scope=sc_val, perturbation_mode=md_val))
+            if pert_ci_frames:
+                save_atomic_csv(
+                    pd.concat(pert_ci_frames, ignore_index=True),
+                    out_dir / "xai_transfer_perturbation_ci.csv",
+                )
+            if pert_pw_frames:
+                save_atomic_csv(
+                    pd.concat(pert_pw_frames, ignore_index=True),
+                    out_dir / "xai_transfer_perturbation_significance.csv",
+                )
 
         save_atomic_json(
             {
@@ -1576,7 +1776,11 @@ def main() -> int:
                 "n_laliga_eval_graphs": len(eval_graphs),
                 "n_gnn_seed_graphs": len(eval_gnn_sub),
                 "n_adebayo_graphs": len(adebayo_graphs),
-                "n_pert_graphs": len(pert_graphs),
+                "n_pert_graphs": (
+                    len(pert_graphs)
+                    if not args.skip_perturbation
+                    else min(args.n_pert_samples, len(eval_graphs))
+                ),
                 "canonical_laliga_sample_path": (
                     str((out_dir / "canonical_laliga_1200.csv").relative_to(PROJECT_ROOT)).replace(
                         "\\", "/"
@@ -1611,6 +1815,8 @@ def main() -> int:
         print(xai_summary_df.to_string(index=False))
 
     if args.rq2_only:
+        if args.sync_cross_league_root and out_dir.name == "script14":
+            _sync_cross_league_root(out_dir)
         return 0
 
     # ==========================================================================
@@ -1726,11 +1932,25 @@ def main() -> int:
         events_df, minutes_df=mins_ll_b, match_ids=ll_half_b_mids
     )
     ref_ll_a = pd.merge(
-        mins_ll_a, xt_ll_a[["player_id", "xt_per_90"]], on="player_id", how="left"
+        compute_player_reference_stats(
+            events_df=events_df, minutes_df=mins_ll_a, match_ids=ll_half_a_mids
+        ),
+        xt_ll_a[["player_id", "xt_per_90"]],
+        on="player_id",
+        how="left",
     ).fillna(0.0)
     ref_ll_b = pd.merge(
-        mins_ll_b, xt_ll_b[["player_id", "xt_per_90"]], on="player_id", how="left"
+        compute_player_reference_stats(
+            events_df=events_df, minutes_df=mins_ll_b, match_ids=ll_half_b_mids
+        ),
+        xt_ll_b[["player_id", "xt_per_90"]],
+        on="player_id",
+        how="left",
     ).fillna(0.0)
+    player_spatial_ll = compute_player_spatial_features(rq3_graphs, set(ll_mids_sorted))
+    ll_spatial_audit_rows: list[dict[str, Any]] = []
+    ll_spatial_sig_rows: list[dict[str, Any]] = []
+    ll_oos_all_rows: list[dict[str, Any]] = []
 
     rq3_cache_dir = out_dir / "rq3_player_cache"
     rq3_cache_dir.mkdir(parents=True, exist_ok=True)
@@ -1869,6 +2089,68 @@ def main() -> int:
             xai_col="rank_xai",
             cluster_col="team_name",
         )
+        # OOS Split A -> B trên CẢ 4 chỉ số La Liga
+        for y_m in metrics_to_correlate:
+            if y_m not in m_ll_a.columns or y_m not in m_ll_b.columns:
+                continue
+            r_ab = compute_oos_ols_delta_r2(
+                df_train=m_ll_a,
+                df_test=m_ll_b,
+                y_col=y_m,
+                cent_col="rank_centrality",
+                xai_col="rank_xai",
+                cluster_col="team_name",
+                n_boot=1000,
+            )
+            ll_oos_all_rows.append(
+                {
+                    "explainer": expl_name,
+                    "scope": "laliga_oos_split_ab",
+                    "metric": y_m,
+                    "n_train_players": int(len(m_ll_a)),
+                    "n_test_players": int(len(m_ll_b)),
+                    **r_ab,
+                }
+            )
+
+        # Spatial Bias Audit trên La Liga (shrunk m=20 & unshrunk m=0)
+        xai_unshrunk_ll = apply_xai_shrinkage(xai_raw_df, shrinkage_m=0.0, min_possessions=30)
+        for sh_label, x_src, x_col in (
+            ("shrunk_m20", merged_df, "mean_importance"),
+            (
+                "unshrunk_m0",
+                pd.merge(xai_unshrunk_ll, ref_df, on="player_id", how="inner").drop_duplicates(
+                    "player_id"
+                ),
+                "raw_mean_importance",
+            ),
+        ):
+            sp_df_ll = pd.merge(x_src, player_spatial_ll, on="player_id", how="inner")
+            if "team_name" not in sp_df_ll.columns and "team_name" in merged_df.columns:
+                sp_df_ll = sp_df_ll.merge(
+                    merged_df[["player_id", "team_name"]], on="player_id", how="left"
+                )
+            x_col_eff = (
+                x_col
+                if x_col in sp_df_ll.columns
+                else ("mean_importance" if "mean_importance" in sp_df_ll.columns else x_col)
+            )
+            sp_audit_ll = compute_spatial_bias_audit(
+                sp_df_ll, xai_col=x_col_eff, spatial_col="player_mean_x"
+            )
+            ll_spatial_audit_rows.append(
+                {"explainer": expl_name, "shrinkage_mode": sh_label, **sp_audit_ll}
+            )
+            for s_row in compute_spatial_bias_significance(
+                sp_df_ll,
+                xai_col=x_col_eff,
+                spatial_col="player_mean_x",
+                cluster_col="team_name",
+                n_boot=1000,
+            ):
+                ll_spatial_sig_rows.append(
+                    {"explainer": expl_name, "shrinkage_mode": sh_label, **s_row}
+                )
 
         corr_rows = []
         corr_map: dict[str, dict[str, float]] = {}
@@ -2052,6 +2334,89 @@ def main() -> int:
             pd.DataFrame(base_ll_rows), out_dir / "hybrid_centrality_baselines_comparison.csv"
         )
 
+        # Kiểm định Spearman & Baselines + Position Stratification + Spatial Bias Audit trên La Liga
+        ll_baseline_tuples = [
+            (
+                (
+                    "Hybrid Centrality (Learned GNNExplainer)"
+                    if not gnn_merged.empty
+                    else "Hybrid Centrality (Last-edge)"
+                ),
+                ll_ext,
+                "hybrid_centrality",
+            ),
+            ("Pure Centrality (Betweenness)", ll_ext, "rank_centrality"),
+            ("Pure XAI", ll_ext, "rank_xai"),
+            ("Pure Centrality (PageRank)", ll_ext, "rank_pagerank"),
+            ("Pure Centrality (Eigenvector)", ll_ext, "rank_eigenvector"),
+            ("Pure Centrality (Closeness)", ll_ext, "rank_closeness"),
+            ("Pure Centrality (Degree Out)", ll_ext, "rank_degree_out"),
+            ("Pure Centrality (Degree In)", ll_ext, "rank_degree_in"),
+            ("Tactical Count (Progressive Passes/90)", ll_ext, "rank_progressive_passes_per_90"),
+            ("Tactical Count (Final-Third Passes/90)", ll_ext, "rank_final_third_passes_per_90"),
+            (
+                "Simple Hybrid (Betweenness + ProgressivePasses/90, alpha=0.70)",
+                ll_ext,
+                "sh_betw_prog",
+            ),
+            ("Simple Hybrid (Betweenness + FinalThirdPasses/90, alpha=0.70)", ll_ext, "sh_betw_f3"),
+        ]
+        ll_sp_sig, ll_base_sig = compute_hybrid_spearman_and_baseline_significance(
+            base_ll_src,
+            ll_baseline_tuples,
+            metrics=metrics_to_correlate,
+            cluster_col="team_name",
+            n_boot=1000,
+        )
+        if not ll_sp_sig.empty:
+            save_atomic_csv(ll_sp_sig, out_dir / "laliga_hybrid_spearman_significance.csv")
+        if not ll_base_sig.empty:
+            save_atomic_csv(ll_base_sig, out_dir / "laliga_hybrid_baselines_significance.csv")
+
+    if not gnn_merged.empty and not pos_ll.empty:
+        ll_pos_sig = compute_position_stratification_significance(
+            gnn_merged, pos_ll, metrics=metrics_to_correlate, cluster_col="team_name", n_boot=1000
+        )
+        if not ll_pos_sig.empty:
+            save_atomic_csv(ll_pos_sig, out_dir / "laliga_position_stratification_significance.csv")
+
+    if ll_oos_all_rows:
+        for expl_k in {r["explainer"] for r in ll_oos_all_rows}:
+            idx_e = [i for i, r in enumerate(ll_oos_all_rows) if r["explainer"] == expl_k]
+            for p_col, h_col in (
+                ("player_boot_p", "player_boot_p_holm"),
+                ("cluster_boot_p", "cluster_boot_p_holm"),
+            ):
+                for i, ph in zip(
+                    idx_e, holm_adjust([ll_oos_all_rows[k][p_col] for k in idx_e]), strict=True
+                ):
+                    ll_oos_all_rows[i][h_col] = round(float(ph), 4)
+        save_atomic_csv(
+            pd.DataFrame(ll_oos_all_rows), out_dir / "laliga_hybrid_oos_all_metrics.csv"
+        )
+
+    if ll_spatial_audit_rows:
+        save_atomic_csv(
+            pd.DataFrame(ll_spatial_audit_rows), out_dir / "xai_spatial_bias_audit_laliga.csv"
+        )
+    if ll_spatial_sig_rows:
+        for tgt_k in {r["target"] for r in ll_spatial_sig_rows}:
+            idx_t = [i for i, r in enumerate(ll_spatial_sig_rows) if r["target"] == tgt_k]
+            for p_col, h_col in (
+                ("steiger_p", "steiger_p_holm"),
+                ("player_boot_p", "player_boot_p_holm"),
+            ):
+                for i, ph in zip(
+                    idx_t, holm_adjust([ll_spatial_sig_rows[k][p_col] for k in idx_t]), strict=True
+                ):
+                    ll_spatial_sig_rows[i][h_col] = (
+                        round(float(ph), 4) if not np.isnan(ph) else float("nan")
+                    )
+        save_atomic_csv(
+            pd.DataFrame(ll_spatial_sig_rows),
+            out_dir / "xai_spatial_bias_audit_laliga_significance.csv",
+        )
+
     corr_df = last_edge_corr_df if not last_edge_corr_df.empty else gnn_corr_df
     top_players = last_edge_top_players if not last_edge_top_players.empty else gnn_top_players
     merged_df = last_edge_merged if not last_edge_merged.empty else gnn_merged
@@ -2152,32 +2517,7 @@ def main() -> int:
     )
 
     if args.sync_cross_league_root and out_dir.name == "script14":
-        import shutil
-
-        root_cl = PROJECT_ROOT / "results" / "cross_league"
-        root_cl.mkdir(parents=True, exist_ok=True)
-        sync_files = [
-            "canonical_laliga_1200.csv",
-            "model_transfer_metrics.csv",
-            "xai_transfer_metrics.csv",
-            "xai_transfer_by_checkpoint.csv",
-            "xai_transfer_adebayo.csv",
-            "xai_transfer_reliability.csv",
-            "xai_transfer_manifest.json",
-            "hybrid_centrality_metrics.csv",
-            "hybrid_centrality_top_players.csv",
-            "hybrid_centrality_gnn_explainer_metrics.csv",
-            "hybrid_centrality_gnn_explainer_top_players.csv",
-            "hybrid_centrality_gnn_position_stratification.csv",
-            "hybrid_centrality_by_explainer.csv",
-            "hybrid_centrality_baselines_comparison.csv",
-            "cross_league_manifest.json",
-        ]
-        for fname in sync_files:
-            src_f = out_dir / fname
-            if src_f.is_file():
-                shutil.copy2(src_f, root_cl / fname)
-        logger.info("Đã đồng bộ các bảng/manifest RQ1-RQ3 La Liga lên %s", root_cl)
+        _sync_cross_league_root(out_dir)
 
     return 0
 

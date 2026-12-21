@@ -1,0 +1,121 @@
+﻿metric,model_a,model_b,diff_a_minus_b,ci95_low,ci95_high,p_value,p_value_holm,significant_holm_0.05,verdict,scope
+auc_pr,mpnn,mpnn_max,0.0204,0.0084,0.0338,0.001,0.006,True,mpnn tốt hơn,val_full
+auc_pr,mpnn,mpnn_attn,0.0208,0.0104,0.0321,0.001,0.006,True,mpnn tốt hơn,val_full
+auc_pr,mpnn,mpnn_lastedge,-0.0093,-0.0211,0.004,0.1759,0.3518,False,không khác biệt có ý nghĩa,val_full
+auc_pr,mpnn_max,mpnn_attn,0.0004,-0.0077,0.0081,0.9095,0.9095,False,không khác biệt có ý nghĩa,val_full
+auc_pr,mpnn_max,mpnn_lastedge,-0.0297,-0.0416,-0.0182,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+auc_pr,mpnn_attn,mpnn_lastedge,-0.0301,-0.0417,-0.0186,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+auc_roc,mpnn,mpnn_max,-0.0044,-0.008,-0.0009,0.017,0.051,False,không khác biệt có ý nghĩa,val_full
+auc_roc,mpnn,mpnn_attn,-0.0033,-0.0071,0.0006,0.1009,0.2019,False,không khác biệt có ý nghĩa,val_full
+auc_roc,mpnn,mpnn_lastedge,-0.0114,-0.0152,-0.0072,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+auc_roc,mpnn_max,mpnn_attn,0.0011,-0.0009,0.0033,0.2889,0.2889,False,không khác biệt có ý nghĩa,val_full
+auc_roc,mpnn_max,mpnn_lastedge,-0.007,-0.0101,-0.0042,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+auc_roc,mpnn_attn,mpnn_lastedge,-0.0081,-0.0112,-0.0054,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+brier_score,mpnn,mpnn_max,-0.0172,-0.0191,-0.0151,0.001,0.006,True,mpnn tốt hơn,val_full
+brier_score,mpnn,mpnn_attn,-0.0086,-0.0106,-0.0066,0.001,0.006,True,mpnn tốt hơn,val_full
+brier_score,mpnn,mpnn_lastedge,-0.0011,-0.003,0.0007,0.2559,0.2559,False,không khác biệt có ý nghĩa,val_full
+brier_score,mpnn_max,mpnn_attn,0.0085,0.0074,0.0098,0.001,0.006,True,mpnn_attn tốt hơn,val_full
+brier_score,mpnn_max,mpnn_lastedge,0.016,0.0144,0.0177,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+brier_score,mpnn_attn,mpnn_lastedge,0.0075,0.0061,0.0089,0.001,0.006,True,mpnn_lastedge tốt hơn,val_full
+auc_pr,mpnn,mpnn_max,0.0092,-0.0046,0.0218,0.1889,0.5667,False,không khác biệt có ý nghĩa,test_full
+auc_pr,mpnn,mpnn_attn,0.0125,-0.0007,0.0246,0.061,0.2439,False,không khác biệt có ý nghĩa,test_full
+auc_pr,mpnn,mpnn_lastedge,-0.0029,-0.0176,0.0126,0.6867,0.6867,False,không khác biệt có ý nghĩa,test_full
+auc_pr,mpnn_max,mpnn_attn,0.0033,-0.0027,0.01,0.2799,0.5667,False,không khác biệt có ý nghĩa,test_full
+auc_pr,mpnn_max,mpnn_lastedge,-0.012,-0.0222,-0.0018,0.016,0.08,False,không khác biệt có ý nghĩa,test_full
+auc_pr,mpnn_attn,mpnn_lastedge,-0.0153,-0.0258,-0.0045,0.008,0.048,True,mpnn_lastedge tốt hơn,test_full
+auc_roc,mpnn,mpnn_max,-0.0085,-0.0128,-0.0043,0.001,0.006,True,mpnn_max tốt hơn,test_full
+auc_roc,mpnn,mpnn_attn,-0.0061,-0.0103,-0.0019,0.007,0.014,True,mpnn_attn tốt hơn,test_full
+auc_roc,mpnn,mpnn_lastedge,-0.0126,-0.0173,-0.008,0.001,0.006,True,mpnn_lastedge tốt hơn,test_full
+auc_roc,mpnn_max,mpnn_attn,0.0025,0.0003,0.0047,0.024,0.024,True,mpnn_max tốt hơn,test_full
+auc_roc,mpnn_max,mpnn_lastedge,-0.0041,-0.0071,-0.0012,0.002,0.006,True,mpnn_lastedge tốt hơn,test_full
+auc_roc,mpnn_attn,mpnn_lastedge,-0.0065,-0.0098,-0.0034,0.001,0.006,True,mpnn_lastedge tốt hơn,test_full
+brier_score,mpnn,mpnn_max,-0.016,-0.0181,-0.0139,0.001,0.006,True,mpnn tốt hơn,test_full
+brier_score,mpnn,mpnn_attn,-0.0072,-0.0092,-0.0052,0.001,0.006,True,mpnn tốt hơn,test_full
+brier_score,mpnn,mpnn_lastedge,0.0008,-0.0013,0.003,0.4738,0.4738,False,không khác biệt có ý nghĩa,test_full
+brier_score,mpnn_max,mpnn_attn,0.0088,0.0075,0.0101,0.001,0.006,True,mpnn_attn tốt hơn,test_full
+brier_score,mpnn_max,mpnn_lastedge,0.0168,0.0149,0.0186,0.001,0.006,True,mpnn_lastedge tốt hơn,test_full
+brier_score,mpnn_attn,mpnn_lastedge,0.008,0.0064,0.0096,0.001,0.006,True,mpnn_lastedge tốt hơn,test_full
+accuracy,mpnn,mpnn_max,0.0037,-0.0002,0.0076,0.065,0.1679,False,không khác biệt có ý nghĩa,test_full
+accuracy,mpnn,mpnn_attn,-0.0011,-0.0047,0.0028,0.6067,0.6067,False,không khác biệt có ý nghĩa,test_full
+accuracy,mpnn,mpnn_lastedge,-0.0042,-0.0081,-0.0002,0.042,0.1679,False,không khác biệt có ý nghĩa,test_full
+accuracy,mpnn_max,mpnn_attn,-0.0048,-0.0074,-0.002,0.002,0.01,True,mpnn_attn tốt hơn,test_full
+accuracy,mpnn_max,mpnn_lastedge,-0.0079,-0.0116,-0.0044,0.001,0.006,True,mpnn_lastedge tốt hơn,test_full
+accuracy,mpnn_attn,mpnn_lastedge,-0.0032,-0.0063,0.0001,0.053,0.1679,False,không khác biệt có ý nghĩa,test_full
+f1,mpnn,mpnn_max,0.0065,-0.0039,0.0172,0.2099,0.4198,False,không khác biệt có ý nghĩa,test_full
+f1,mpnn,mpnn_attn,0.0144,0.0042,0.0254,0.008,0.04,True,mpnn tốt hơn,test_full
+f1,mpnn,mpnn_lastedge,-0.0034,-0.0154,0.0087,0.5777,0.5777,False,không khác biệt có ý nghĩa,test_full
+f1,mpnn_max,mpnn_attn,0.0079,0.0013,0.015,0.021,0.084,False,không khác biệt có ý nghĩa,test_full
+f1,mpnn_max,mpnn_lastedge,-0.0098,-0.0206,0.0007,0.071,0.2129,False,không khác biệt có ý nghĩa,test_full
+f1,mpnn_attn,mpnn_lastedge,-0.0177,-0.028,-0.007,0.002,0.012,True,mpnn_lastedge tốt hơn,test_full
+auc_pr,mpnn,mpnn_max,-0.0118,-0.0331,0.009,0.2619,1.0,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_pr,mpnn,mpnn_attn,-0.0129,-0.0319,0.0043,0.1439,0.7196,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_pr,mpnn,mpnn_lastedge,-0.0169,-0.0397,0.0046,0.1099,0.6597,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_pr,mpnn_max,mpnn_attn,-0.0011,-0.0117,0.0092,0.8606,1.0,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_pr,mpnn_max,mpnn_lastedge,-0.005,-0.0168,0.005,0.3158,1.0,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_pr,mpnn_attn,mpnn_lastedge,-0.004,-0.0186,0.0084,0.5137,1.0,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_roc,mpnn,mpnn_max,-0.0169,-0.0248,-0.009,0.001,0.006,True,mpnn_max tốt hơn,test_edges_2_3
+auc_roc,mpnn,mpnn_attn,-0.0175,-0.0249,-0.0103,0.001,0.006,True,mpnn_attn tốt hơn,test_edges_2_3
+auc_roc,mpnn,mpnn_lastedge,-0.0212,-0.0287,-0.0138,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_2_3
+auc_roc,mpnn_max,mpnn_attn,-0.0006,-0.0036,0.0023,0.6667,0.6667,False,không khác biệt có ý nghĩa,test_edges_2_3
+auc_roc,mpnn_max,mpnn_lastedge,-0.0042,-0.0066,-0.002,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_2_3
+auc_roc,mpnn_attn,mpnn_lastedge,-0.0036,-0.0062,-0.001,0.01,0.02,True,mpnn_lastedge tốt hơn,test_edges_2_3
+brier_score,mpnn,mpnn_max,-0.0071,-0.0097,-0.0046,0.001,0.006,True,mpnn tốt hơn,test_edges_2_3
+brier_score,mpnn,mpnn_attn,-0.0014,-0.0039,0.0011,0.2899,0.2899,False,không khác biệt có ý nghĩa,test_edges_2_3
+brier_score,mpnn,mpnn_lastedge,0.0057,0.0033,0.0081,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_2_3
+brier_score,mpnn_max,mpnn_attn,0.0058,0.0048,0.0068,0.001,0.006,True,mpnn_attn tốt hơn,test_edges_2_3
+brier_score,mpnn_max,mpnn_lastedge,0.0128,0.0116,0.0141,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_2_3
+brier_score,mpnn_attn,mpnn_lastedge,0.0071,0.006,0.0082,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_2_3
+auc_pr,mpnn,mpnn_max,0.0309,0.0029,0.0583,0.031,0.093,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_pr,mpnn,mpnn_attn,0.0336,0.0054,0.0613,0.017,0.08,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_pr,mpnn,mpnn_lastedge,0.0142,-0.0135,0.0409,0.3398,0.6797,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_pr,mpnn_max,mpnn_attn,0.0027,-0.0094,0.0148,0.6417,0.6797,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_pr,mpnn_max,mpnn_lastedge,-0.0168,-0.0299,-0.0039,0.013,0.078,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_pr,mpnn_attn,mpnn_lastedge,-0.0194,-0.0355,-0.0031,0.016,0.08,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_roc,mpnn,mpnn_max,-0.0078,-0.0163,0.0018,0.093,0.3718,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_roc,mpnn,mpnn_attn,-0.0086,-0.0173,0.0004,0.06,0.2999,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_roc,mpnn,mpnn_lastedge,-0.0115,-0.0186,-0.0043,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_4_5
+auc_roc,mpnn_max,mpnn_attn,-0.0008,-0.0058,0.0033,0.7166,0.7166,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_roc,mpnn_max,mpnn_lastedge,-0.0038,-0.0083,0.0007,0.1039,0.3718,False,không khác biệt có ý nghĩa,test_edges_4_5
+auc_roc,mpnn_attn,mpnn_lastedge,-0.0029,-0.0086,0.0032,0.3418,0.6837,False,không khác biệt có ý nghĩa,test_edges_4_5
+brier_score,mpnn,mpnn_max,-0.0214,-0.0266,-0.0163,0.001,0.006,True,mpnn tốt hơn,test_edges_4_5
+brier_score,mpnn,mpnn_attn,-0.0101,-0.0141,-0.0061,0.001,0.006,True,mpnn tốt hơn,test_edges_4_5
+brier_score,mpnn,mpnn_lastedge,-0.0046,-0.0088,-0.0002,0.035,0.035,True,mpnn tốt hơn,test_edges_4_5
+brier_score,mpnn_max,mpnn_attn,0.0113,0.0082,0.0145,0.001,0.006,True,mpnn_attn tốt hơn,test_edges_4_5
+brier_score,mpnn_max,mpnn_lastedge,0.0168,0.0136,0.0199,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_4_5
+brier_score,mpnn_attn,mpnn_lastedge,0.0055,0.0029,0.0079,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_4_5
+auc_pr,mpnn,mpnn_max,0.0147,-0.0055,0.0345,0.1749,0.5597,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_pr,mpnn,mpnn_attn,0.0216,0.0007,0.0421,0.047,0.2349,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_pr,mpnn,mpnn_lastedge,-0.0001,-0.0239,0.025,0.9925,0.9925,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_pr,mpnn_max,mpnn_attn,0.0069,-0.004,0.0184,0.2139,0.5597,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_pr,mpnn_max,mpnn_lastedge,-0.0147,-0.0335,0.0043,0.1399,0.5597,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_pr,mpnn_attn,mpnn_lastedge,-0.0216,-0.0419,-0.0016,0.038,0.2279,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_roc,mpnn,mpnn_max,-0.0001,-0.0069,0.0069,0.9195,0.9195,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_roc,mpnn,mpnn_attn,0.0077,0.0004,0.0149,0.043,0.1719,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_roc,mpnn,mpnn_lastedge,-0.0052,-0.0141,0.0036,0.2619,0.7046,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_roc,mpnn_max,mpnn_attn,0.0078,0.0036,0.0121,0.001,0.006,True,mpnn_max tốt hơn,test_edges_6_plus
+auc_roc,mpnn_max,mpnn_lastedge,-0.0051,-0.0138,0.0031,0.2349,0.7046,False,không khác biệt có ý nghĩa,test_edges_6_plus
+auc_roc,mpnn_attn,mpnn_lastedge,-0.0129,-0.0219,-0.0047,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_6_plus
+brier_score,mpnn,mpnn_max,-0.023,-0.0268,-0.019,0.001,0.006,True,mpnn tốt hơn,test_edges_6_plus
+brier_score,mpnn,mpnn_attn,-0.0122,-0.0157,-0.0086,0.001,0.006,True,mpnn tốt hơn,test_edges_6_plus
+brier_score,mpnn,mpnn_lastedge,-0.0017,-0.0061,0.0028,0.4358,0.4358,False,không khác biệt có ý nghĩa,test_edges_6_plus
+brier_score,mpnn_max,mpnn_attn,0.0109,0.0084,0.013,0.001,0.006,True,mpnn_attn tốt hơn,test_edges_6_plus
+brier_score,mpnn_max,mpnn_lastedge,0.0213,0.017,0.0253,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_6_plus
+brier_score,mpnn_attn,mpnn_lastedge,0.0104,0.0066,0.014,0.001,0.006,True,mpnn_lastedge tốt hơn,test_edges_6_plus
+auc_pr,mpnn,mpnn_max,0.0053,-0.0184,0.0265,0.6997,1.0,False,không khác biệt có ý nghĩa,test_open_play
+auc_pr,mpnn,mpnn_attn,0.0128,-0.0117,0.0338,0.2999,0.9475,False,không khác biệt có ý nghĩa,test_open_play
+auc_pr,mpnn,mpnn_lastedge,-0.0046,-0.0242,0.0134,0.6157,1.0,False,không khác biệt có ý nghĩa,test_open_play
+auc_pr,mpnn_max,mpnn_attn,0.0075,-0.0024,0.0171,0.1289,0.6447,False,không khác biệt có ý nghĩa,test_open_play
+auc_pr,mpnn_max,mpnn_lastedge,-0.0099,-0.0242,0.0058,0.2369,0.9475,False,không khác biệt có ý nghĩa,test_open_play
+auc_pr,mpnn_attn,mpnn_lastedge,-0.0174,-0.0307,-0.0024,0.026,0.1559,False,không khác biệt có ý nghĩa,test_open_play
+auc_roc,mpnn,mpnn_max,-0.007,-0.0139,-0.0007,0.027,0.1079,False,không khác biệt có ý nghĩa,test_open_play
+auc_roc,mpnn,mpnn_attn,-0.0043,-0.0109,0.0014,0.1449,0.2699,False,không khác biệt có ý nghĩa,test_open_play
+auc_roc,mpnn,mpnn_lastedge,-0.0114,-0.0182,-0.005,0.001,0.006,True,mpnn_lastedge tốt hơn,test_open_play
+auc_roc,mpnn_max,mpnn_attn,0.0027,-0.0007,0.0059,0.1349,0.2699,False,không khác biệt có ý nghĩa,test_open_play
+auc_roc,mpnn_max,mpnn_lastedge,-0.0044,-0.0092,0.0005,0.077,0.2309,False,không khác biệt có ý nghĩa,test_open_play
+auc_roc,mpnn_attn,mpnn_lastedge,-0.0071,-0.0116,-0.0022,0.005,0.025,True,mpnn_lastedge tốt hơn,test_open_play
+brier_score,mpnn,mpnn_max,-0.0138,-0.0171,-0.0106,0.001,0.006,True,mpnn tốt hơn,test_open_play
+brier_score,mpnn,mpnn_attn,-0.0047,-0.0076,-0.0019,0.002,0.006,True,mpnn tốt hơn,test_open_play
+brier_score,mpnn,mpnn_lastedge,0.0017,-0.0013,0.0046,0.2549,0.2549,False,không khác biệt có ý nghĩa,test_open_play
+brier_score,mpnn_max,mpnn_attn,0.0091,0.0074,0.0108,0.001,0.006,True,mpnn_attn tốt hơn,test_open_play
+brier_score,mpnn_max,mpnn_lastedge,0.0155,0.0133,0.0178,0.001,0.006,True,mpnn_lastedge tốt hơn,test_open_play
+brier_score,mpnn_attn,mpnn_lastedge,0.0064,0.0044,0.0084,0.001,0.006,True,mpnn_lastedge tốt hơn,test_open_play

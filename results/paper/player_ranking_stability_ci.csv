@@ -1,0 +1,7 @@
+﻿explainer,mode,n_players,n_seeds,n_boot,icc_2_1,icc_2_1_ci95_low,icc_2_1_ci95_high,spearman_rho_mean,spearman_rho_mean_ci95_low,spearman_rho_mean_ci95_high,kendall_tau_mean,kendall_tau_mean_ci95_low,kendall_tau_mean_ci95_high,rbo_p0.9_mean,rbo_p0.9_mean_ci95_low,rbo_p0.9_mean_ci95_high,top_10_overlap_mean,top_10_overlap_mean_ci95_low,top_10_overlap_mean_ci95_high,top_20_overlap_mean,top_20_overlap_mean_ci95_low,top_20_overlap_mean_ci95_high,top_50_overlap_mean,top_50_overlap_mean_ci95_low,top_50_overlap_mean_ci95_high
+gnn_explainer,shrunk_m20,336,5,400,0.733,0.6909,0.7648,0.695,0.6444,0.736,0.5124,0.4716,0.5495,0.4089,0.2792,0.5294,0.5,0.31,0.66,0.5,0.3999,0.6251,0.576,0.496,0.6461
+gnn_explainer,unshrunk_m0,336,5,400,0.7257,0.6783,0.7609,0.6856,0.635,0.727,0.5076,0.4661,0.5467,0.4122,0.3108,0.5076,0.56,0.3798,0.72,0.545,0.3998,0.69,0.586,0.506,0.646
+gnn_explainer,hybrid_shrunk,314,5,400,0.9657,0.9602,0.9702,0.967,0.959,0.9709,0.8424,0.8281,0.8542,0.4701,0.3572,0.5649,0.6,0.42,0.73,0.58,0.5,0.7151,0.864,0.812,0.916
+pg_explainer,shrunk_m20,336,5,400,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+pg_explainer,unshrunk_m0,336,5,400,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+pg_explainer,hybrid_shrunk,314,5,400,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0

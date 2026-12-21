@@ -257,6 +257,85 @@ def compute_spatial_bias_audit(
     return out
 
 
+def compute_player_spatial_features(
+    graphs: Sequence[Any], match_ids: set[int] | None = None
+) -> pd.DataFrame:
+    """Tính tọa độ tấn công trung bình `player_mean_x` (m), `player_mean_y` từ node features x."""
+    sums_x: dict[int, float] = {}
+    sums_y: dict[int, float] = {}
+    weights: dict[int, float] = {}
+    poss_cnt: dict[int, int] = {}
+    fw_cnt: dict[int, int] = {}
+
+    for g in graphs:
+        mid = int(getattr(g, "match_id", 0))
+        if match_ids is not None and mid not in match_ids:
+            continue
+        if not hasattr(g, "player_ids"):
+            continue
+        pids = g.player_ids.detach().cpu().numpy()
+        x_np = g.x.detach().cpu().numpy()
+        for i, pid in enumerate(pids):
+            p = int(pid)
+            w = max(1.0, float(x_np[i, 6] + x_np[i, 7])) if x_np.shape[1] >= 8 else 1.0
+            sums_x[p] = sums_x.get(p, 0.0) + float(x_np[i, 4]) * 120.0 * w
+            sums_y[p] = sums_y.get(p, 0.0) + float(x_np[i, 5]) * 80.0 * w
+            weights[p] = weights.get(p, 0.0) + w
+            poss_cnt[p] = poss_cnt.get(p, 0) + 1
+            if x_np.shape[1] >= 4 and x_np[i, 3] > 0.5:
+                fw_cnt[p] = fw_cnt.get(p, 0) + 1
+
+    return pd.DataFrame(
+        [
+            {
+                "player_id": p,
+                "player_mean_x": round(sums_x[p] / max(1e-9, w), 3),
+                "player_mean_y": round(sums_y[p] / max(1e-9, w), 3),
+                "fw_role_share": round(fw_cnt.get(p, 0) / max(1, poss_cnt[p]), 3),
+            }
+            for p, w in weights.items()
+        ]
+    )
+
+
+def compute_spatial_bias_significance(
+    player_df: pd.DataFrame,
+    xai_col: str,
+    *,
+    spatial_col: str = "player_mean_x",
+    targets: Sequence[str] = ("xA_per_90", "key_passes_per_90", "xt_per_90"),
+    cluster_col: str | None = "team_name",
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> list[dict[str, Any]]:
+    """Kiểm định ý nghĩa thống kê suy giảm tương quan `raw - residual` sau khử nhiễu không gian."""
+    from xai_football.evaluation.significance import test_correlation_attenuation
+
+    need = [xai_col, spatial_col] + [t for t in targets if t in player_df.columns]
+    extra = [cluster_col] if cluster_col and cluster_col in player_df.columns else []
+    sub = player_df[list(dict.fromkeys(need + extra))].dropna(subset=[xai_col, spatial_col]).copy()
+    if len(sub) < 15:
+        return []
+
+    xai = sub[xai_col].to_numpy(dtype=float)
+    spat = sub[spatial_col].to_numpy(dtype=float)
+    if np.ptp(xai) < 1e-12 or np.ptp(spat) < 1e-12:
+        return []
+    slope, intercept = np.polyfit(spat, xai, deg=1)
+    sub["__xai_residual"] = xai - (slope * spat + intercept)
+    c_use = cluster_col if cluster_col and cluster_col in sub.columns else None
+
+    rows: list[dict[str, Any]] = []
+    for tgt in targets:
+        if tgt not in sub.columns:
+            continue
+        res = test_correlation_attenuation(
+            sub, xai_col, "__xai_residual", tgt, cluster_col=c_use, n_boot=n_boot, seed=seed
+        )
+        rows.append({"target": tgt, **res})
+    return rows
+
+
 PERTURBATION_MODES: tuple[str, ...] = (
     "node_gaussian_noise",
     "pass_coord_perturbation",

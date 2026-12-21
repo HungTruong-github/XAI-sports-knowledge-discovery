@@ -51,6 +51,12 @@ from torch_geometric.loader import DataLoader
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from xai_football.evaluation.significance import (  # noqa: E402
+    compare_models,
+    compare_models_thresholded,
+    holm_adjust,
+    two_sided_bootstrap_p,
+)
 from xai_football.graphs.dataset import load_graphs  # noqa: E402
 from xai_football.modeling.gnn import build_gnn_model  # noqa: E402
 from xai_football.utils.io import load_yaml  # noqa: E402
@@ -253,6 +259,7 @@ def main() -> int:
     y_ll = ll_frame["y_true"].to_numpy()
     probs_epl: dict[str, np.ndarray] = {}
     probs_ll: dict[str, np.ndarray] = {}
+    thresholds_by_model: dict[str, list[float]] = {}
     verify_rows, seed_rows, ckpt_info = [], [], []
 
     for m in MODELS:
@@ -269,6 +276,7 @@ def main() -> int:
                     f"Số đồ thị test EPL khác manifest ({manifest['n_test_graphs']} vs {len(epl_frame)})"
                 )
             threshold = float(manifest["threshold"])
+            thresholds_by_model.setdefault(m, []).append(threshold)
 
             ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
             state = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
@@ -415,6 +423,64 @@ def main() -> int:
     summary_df = pd.DataFrame(summary_rows)
     summary_df.to_csv(out_dir / "model_transfer_summary.csv", index=False)
 
+    # Kiểm định paired cluster bootstrap (380 trận La Liga) giữa 4 GNN + Holm–Bonferroni
+    ll_probs_list = {m: [probs_ll[m][i] for i in range(len(SEEDS))] for m in MODELS}
+    ll_ci_cont, ll_pairs_cont = compare_models(
+        y_true=y_ll.astype(int),
+        groups=ll_frame["match_id"].to_numpy(),
+        model_probs=ll_probs_list,
+        metrics=("auc_pr", "auc_roc", "brier_score"),
+        n_boot=max(2000, int(args.n_bootstraps)),
+        seed=int(args.bootstrap_seed),
+    )
+    ll_ci_thr, ll_pairs_thr = compare_models_thresholded(
+        y_true=y_ll.astype(int),
+        groups=ll_frame["match_id"].to_numpy(),
+        model_probs=ll_probs_list,
+        model_thresholds=thresholds_by_model,
+        metrics=("accuracy", "precision", "recall", "f1"),
+        n_boot=max(2000, int(args.n_bootstraps)),
+        seed=int(args.bootstrap_seed),
+    )
+    ll_ci_cont.to_csv(out_dir / "laliga_model_metric_ci.csv", index=False)
+    ll_pairs_cont.to_csv(out_dir / "laliga_model_significance.csv", index=False)
+    ll_ci_thr.to_csv(out_dir / "laliga_threshold_metric_ci.csv", index=False)
+    ll_pairs_thr.to_csv(out_dir / "laliga_threshold_significance.csv", index=False)
+
+    # Kiểm định EPL vs La Liga (p-value hai phía + Holm) cho từng mô hình & metric
+    transfer_rows = []
+    for metric in ("auc_pr", "auc_roc", "brier_score"):
+        p_raw = []
+        sub_rows = []
+        for m in MODELS:
+            n = min(len(boot_ll[m][metric]), len(boot_epl[m][metric]))
+            diff = boot_ll[m][metric][:n] - boot_epl[m][metric][:n]
+            e_mean = float(
+                seed_df[(seed_df.model == m) & (seed_df.domain == "epl_test")][metric].mean()
+            )
+            ll_mean = float(
+                seed_df[(seed_df.model == m) & (seed_df.domain == "laliga")][metric].mean()
+            )
+            p_val = two_sided_bootstrap_p(diff)
+            p_raw.append(p_val)
+            sub_rows.append(
+                {
+                    "model": m,
+                    "metric": metric,
+                    "epl_mean": round(e_mean, 4),
+                    "laliga_mean": round(ll_mean, 4),
+                    "delta_laliga_minus_epl": round(ll_mean - e_mean, 4),
+                    "ci95_low": round(float(np.percentile(diff, 2.5)), 4),
+                    "ci95_high": round(float(np.percentile(diff, 97.5)), 4),
+                    "p_value": round(float(p_val), 4),
+                }
+            )
+        for r, ph in zip(sub_rows, holm_adjust(p_raw), strict=True):
+            r["p_value_holm"] = round(float(ph), 4)
+            r["significant_holm_0.05"] = bool(ph < 0.05)
+            transfer_rows.append(r)
+    pd.DataFrame(transfer_rows).to_csv(out_dir / "transfer_significance.csv", index=False)
+
     # ------------------------------------------------- theo đội + đường cong + dự đoán
     team_rows = []
     for tid, idx in ll_frame.groupby("team_id").indices.items():
@@ -496,6 +562,13 @@ def main() -> int:
             "statistic": "mean over 5 seeds of the per-seed metric",
         },
         "checkpoints": ckpt_info,
+        "significance_outputs": [
+            "laliga_model_metric_ci.csv",
+            "laliga_model_significance.csv",
+            "laliga_threshold_metric_ci.csv",
+            "laliga_threshold_significance.csv",
+            "transfer_significance.csv",
+        ],
     }
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest_out, indent=2, ensure_ascii=False), encoding="utf-8"

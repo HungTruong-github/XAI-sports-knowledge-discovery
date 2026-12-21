@@ -1,6 +1,6 @@
 {
   "generated_by": "scripts/06e_graph_ablation.py",
-  "generated_at": "2026-12-07T09:45:38.142077+00:00",
+  "generated_at": "2026-12-19T19:42:12.270589+00:00",
   "run_name": "official",
   "seeds": [
     42,
@@ -10,9 +10,9 @@
     1024
   ],
   "training_params": {
-    "epochs_cap": 50,
-    "early_stopping_patience": 15,
-    "lr_scheduler_patience": 7,
+    "epochs_cap": 200,
+    "early_stopping_patience": 20,
+    "lr_scheduler_patience": 10,
     "batch_size": 64,
     "optimizer": {
       "name": "adamw",
@@ -35,7 +35,7 @@
     "nodes_total": 220591,
     "pct_nodes_changed": 0.9565
   },
-  "n_boot": 10000,
+  "n_boot": 2000,
   "variants_run": [
     "mpnn_full",
     "gatv2_with_edge_attr",
@@ -50,7 +50,7 @@
   ],
   "git": {
     "branch": "paper-test",
-    "commit_sha": "633a96d7f1ea1d01a251936758e69e76571a7a06",
+    "commit_sha": "ab613fd63806cb97698ff9cf49239f0126d34963",
     "clean_working_tree": false,
     "is_git_repo": true
   }

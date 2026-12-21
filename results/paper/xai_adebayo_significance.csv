@@ -1,0 +1,41 @@
+﻿metric,method_a,method_b,diff_a_minus_b,ci95_low,ci95_high,p_value,n_clusters,p_value_holm,significant_holm_0.05,verdict
+mask_cosine_sim,gnn_explainer,pg_explainer,0.243284,0.217399,0.267988,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_cosine_sim,gnn_explainer,edge_gradient,0.294048,0.281785,0.30544,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_cosine_sim,gnn_explainer,progressive_pass,-0.169973,-0.177888,-0.162436,0.001,57,0.01,True,gnn_explainer tốt hơn
+mask_cosine_sim,gnn_explainer,last_edge,-0.169973,-0.177888,-0.162436,0.001,57,0.01,True,gnn_explainer tốt hơn
+mask_cosine_sim,pg_explainer,edge_gradient,0.050764,0.029001,0.073909,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_cosine_sim,pg_explainer,progressive_pass,-0.413257,-0.435593,-0.389794,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_cosine_sim,pg_explainer,last_edge,-0.413257,-0.435593,-0.389794,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_cosine_sim,edge_gradient,progressive_pass,-0.464021,-0.472869,-0.454933,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_cosine_sim,edge_gradient,last_edge,-0.464021,-0.472869,-0.454933,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_cosine_sim,progressive_pass,last_edge,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa
+mask_spearman_sim,gnn_explainer,pg_explainer,0.157871,0.128718,0.185511,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_spearman_sim,gnn_explainer,edge_gradient,0.631372,0.607262,0.654237,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_spearman_sim,gnn_explainer,progressive_pass,-0.25113,-0.264672,-0.238806,0.001,57,0.01,True,gnn_explainer tốt hơn
+mask_spearman_sim,gnn_explainer,last_edge,-0.25113,-0.264672,-0.238806,0.001,57,0.01,True,gnn_explainer tốt hơn
+mask_spearman_sim,pg_explainer,edge_gradient,0.473501,0.44787,0.500326,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_spearman_sim,pg_explainer,progressive_pass,-0.409002,-0.430499,-0.386303,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_spearman_sim,pg_explainer,last_edge,-0.409002,-0.430499,-0.386303,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_spearman_sim,edge_gradient,progressive_pass,-0.882502,-0.900169,-0.864579,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_spearman_sim,edge_gradient,last_edge,-0.882502,-0.900169,-0.864579,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_spearman_sim,progressive_pass,last_edge,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa
+mask_jaccard_topk,gnn_explainer,pg_explainer,0.326322,0.305072,0.34832,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_jaccard_topk,gnn_explainer,edge_gradient,0.381598,0.363546,0.39842,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_jaccard_topk,gnn_explainer,progressive_pass,-0.339249,-0.35483,-0.323241,0.001,57,0.01,True,gnn_explainer tốt hơn
+mask_jaccard_topk,gnn_explainer,last_edge,-0.339249,-0.35483,-0.323241,0.001,57,0.01,True,gnn_explainer tốt hơn
+mask_jaccard_topk,pg_explainer,edge_gradient,0.055276,0.036376,0.072471,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_jaccard_topk,pg_explainer,progressive_pass,-0.66557,-0.679984,-0.651469,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_jaccard_topk,pg_explainer,last_edge,-0.66557,-0.679984,-0.651469,0.001,57,0.01,True,pg_explainer tốt hơn
+mask_jaccard_topk,edge_gradient,progressive_pass,-0.720846,-0.729306,-0.711896,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_jaccard_topk,edge_gradient,last_edge,-0.720846,-0.729306,-0.711896,0.001,57,0.01,True,edge_gradient tốt hơn
+mask_jaccard_topk,progressive_pass,last_edge,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa
+delta_fid_drop,gnn_explainer,pg_explainer,-0.050088,-0.073214,-0.025661,0.001,57,0.01,True,pg_explainer tốt hơn
+delta_fid_drop,gnn_explainer,edge_gradient,-0.061891,-0.083599,-0.039699,0.001,57,0.01,True,edge_gradient tốt hơn
+delta_fid_drop,gnn_explainer,progressive_pass,0.16717,0.14597,0.189217,0.001,57,0.01,True,gnn_explainer tốt hơn
+delta_fid_drop,gnn_explainer,last_edge,-0.086181,-0.111148,-0.060038,0.001,57,0.01,True,last_edge tốt hơn
+delta_fid_drop,pg_explainer,edge_gradient,-0.011803,-0.019491,-0.003545,0.007,57,0.01,True,edge_gradient tốt hơn
+delta_fid_drop,pg_explainer,progressive_pass,0.217258,0.18919,0.245123,0.001,57,0.01,True,pg_explainer tốt hơn
+delta_fid_drop,pg_explainer,last_edge,-0.036093,-0.043427,-0.028811,0.001,57,0.01,True,last_edge tốt hơn
+delta_fid_drop,edge_gradient,progressive_pass,0.229061,0.202176,0.255292,0.001,57,0.01,True,edge_gradient tốt hơn
+delta_fid_drop,edge_gradient,last_edge,-0.024291,-0.034144,-0.015151,0.001,57,0.01,True,last_edge tốt hơn
+delta_fid_drop,progressive_pass,last_edge,-0.253351,-0.283744,-0.22295,0.001,57,0.01,True,last_edge tốt hơn

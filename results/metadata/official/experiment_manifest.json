@@ -1,9 +1,9 @@
 {
   "generated_by": "scripts/07_evaluate.py",
-  "generated_at": "2026-12-15T20:33:40.591457+00:00",
+  "generated_at": "2026-12-19T19:28:56.918103+00:00",
   "git": {
     "branch": "paper-test",
-    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+    "commit_sha": "ab613fd63806cb97698ff9cf49239f0126d34963",
     "clean_working_tree": false,
     "is_git_repo": true
   },

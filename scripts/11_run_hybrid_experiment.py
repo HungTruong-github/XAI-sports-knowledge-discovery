@@ -43,12 +43,19 @@ from xai_football.centrality.calculator import (
     apply_xai_shrinkage,
     compute_2d_alpha_m_sensitivity,
     compute_hybrid_centrality,
+    compute_hybrid_spearman_and_baseline_significance,
     compute_match_centrality_records,
     compute_oos_ols_delta_r2,
     compute_position_stratification,
+    compute_position_stratification_significance,
     compute_repeated_split_half_reliability,
     optimize_alpha_on_set_a,
     percentile_rank,
+)
+from xai_football.evaluation.significance import (
+    compare_dependent_correlations,
+    holm_adjust,
+    summarize_spearman_with_ci,
 )
 from xai_football.reference.expected_threat import ExpectedThreatModel
 from xai_football.reference.player_stats import (
@@ -615,6 +622,10 @@ def _evaluate_single_explainer(
         .drop_duplicates(subset=["player_id"])
         .reset_index(drop=True)
     )
+    if "team_name" not in eval_merged.columns and "team_name_x" in eval_merged.columns:
+        eval_merged["team_name"] = eval_merged["team_name_x"]
+    if "player_name" not in eval_merged.columns and "player_name_x" in eval_merged.columns:
+        eval_merged["player_name"] = eval_merged["player_name_x"]
 
     # Tính tương quan Spearman
     metrics = ["xt_per_90", "xA_per_90", "key_passes_per_90", "assists_per_90"]
@@ -678,7 +689,11 @@ def _evaluate_single_explainer(
     # Lập bảng đối sánh đa biến thể kiểm chứng (Baselines, Đa độ đo Centrality & Simple Hybrid Baselines)
     # Lưu ý: giữ dòng đầu tiên (index 0) là Pure Centrality (Betweenness, alpha=1.0) để đồng bộ hoàn toàn với paper/make_tables.py
     eval_no_last_aligned = pd.merge(
-        eval_merged[["player_id"] + [m for m in metrics if m in eval_merged.columns]],
+        eval_merged[
+            ["player_id"]
+            + (["team_name"] if "team_name" in eval_merged.columns else [])
+            + [m for m in metrics if m in eval_merged.columns]
+        ],
         eval_no_last[["player_id", "rank_xai", "hybrid_centrality"]].rename(
             columns={"rank_xai": "rank_xai_no_last", "hybrid_centrality": "hc_no_last"}
         ),
@@ -795,6 +810,12 @@ def _evaluate_single_explainer(
     base_comp_df = pd.DataFrame(base_comp_rows)
     save_atomic_csv(base_comp_df, out_dir / "hybrid_centrality_baselines_comparison.csv")
 
+    hybrid_sp_sig_df, hybrid_base_sig_df = compute_hybrid_spearman_and_baseline_significance(
+        eval_merged, baseline_variants, metrics=metrics, cluster_col="team_name", n_boot=1000
+    )
+    save_atomic_csv(hybrid_sp_sig_df, out_dir / "hybrid_spearman_significance.csv")
+    save_atomic_csv(hybrid_base_sig_df, out_dir / "hybrid_baselines_significance.csv")
+
     # 9. Out-of-sample OLS Regression: Fit trên Set A, Evaluate trên Set B (kèm Cluster Bootstrap theo CLB)
     hc_a = compute_hybrid_centrality(
         centrality_df=cent_a,
@@ -834,6 +855,41 @@ def _evaluate_single_explainer(
         xai_col="rank_xai",
         cluster_col="team_name",
     )
+
+    # Kiểm định Out-of-sample OLS Delta R^2 cho CẢ 4 chỉ số (kèm player & team-cluster p-value + Holm)
+    oos_all_rows: list[dict[str, Any]] = []
+    for y_m in metrics:
+        if y_m not in train_a_merged.columns or y_m not in eval_ols_df.columns:
+            continue
+        r_m = compute_oos_ols_delta_r2(
+            df_train=train_a_merged,
+            df_test=eval_ols_df,
+            y_col=y_m,
+            cent_col="rank_centrality",
+            xai_col="rank_xai",
+            cluster_col="team_name",
+            n_boot=2000,
+        )
+        oos_all_rows.append(
+            {
+                "explainer": explainer_name,
+                "metric": y_m,
+                "n_train_players": int(len(train_a_merged)),
+                "n_test_players": int(len(eval_ols_df)),
+                **r_m,
+                "sig_player_0.05": bool(r_m["ci_lower"] > 0.0),
+                "sig_team_cluster_0.05": bool(r_m["cluster_ci_lower"] > 0.0),
+            }
+        )
+    if oos_all_rows:
+        p_pl_h = holm_adjust([r["player_boot_p"] for r in oos_all_rows])
+        p_tm_h = holm_adjust([r["cluster_boot_p"] for r in oos_all_rows])
+        for r_o, ph1, ph2 in zip(oos_all_rows, p_pl_h, p_tm_h, strict=True):
+            r_o["player_boot_p_holm"] = round(float(ph1), 4)
+            r_o["cluster_boot_p_holm"] = round(float(ph2), 4)
+            r_o["sig_team_holm_0.05"] = bool(ph2 < 0.05)
+    oos_all_df = pd.DataFrame(oos_all_rows)
+    save_atomic_csv(oos_all_df, out_dir / "hybrid_oos_all_metrics.csv")
 
     # Đối chiếu OOS OLS cho Simple Hybrid (Betweenness + ProgressivePasses/90) trên cùng Set A -> Set B
     ols_simple_prog = compute_oos_ols_delta_r2(
@@ -930,6 +986,7 @@ def _evaluate_single_explainer(
     # 12. Phân tích độ nhạy theo thời lượng thi đấu (Sensitivity Analysis: 90m, 450m, 900m)
     logger.info("Thực hiện phân tích độ nhạy thời lượng thi đấu (90m, 450m, 900m)...")
     sens_rows = []
+    sens_sig_rows = []
     sens_summary_manifest = {}
     for th in [90.0, 450.0, 900.0]:
         hc_th = compute_hybrid_centrality(
@@ -952,6 +1009,8 @@ def _evaluate_single_explainer(
             .drop_duplicates(subset=["player_id"])
             .reset_index(drop=True)
         )
+        if "team_name" not in merged_th.columns and "team_name_x" in merged_th.columns:
+            merged_th["team_name"] = merged_th["team_name_x"]
         p_name = "player_name" if "player_name" in merged_th.columns else "player_id"
         top5_str = ", ".join(
             merged_th.sort_values(by="hybrid_centrality", ascending=False)[p_name]
@@ -965,6 +1024,35 @@ def _evaluate_single_explainer(
         sp_xa, _ = spearmanr(merged_th["hybrid_centrality"], merged_th["xA_per_90"])
         sp_kp, _ = spearmanr(merged_th["hybrid_centrality"], merged_th["key_passes_per_90"])
         sp_ast, _ = spearmanr(merged_th["hybrid_centrality"], merged_th["assists_per_90"])
+
+        for m_s in metrics:
+            if m_s not in merged_th.columns:
+                continue
+            ci_s = summarize_spearman_with_ci(
+                merged_th, "hybrid_centrality", m_s, cluster_col="team_name", n_boot=1000
+            )
+            cmp_s = compare_dependent_correlations(
+                merged_th,
+                m_s,
+                "hybrid_centrality",
+                "rank_centrality",
+                cluster_col="team_name",
+                n_boot=1000,
+            )
+            sens_sig_rows.append(
+                {
+                    "min_minutes": int(th),
+                    "metric": m_s,
+                    **ci_s,
+                    "gain_vs_centrality": cmp_s["delta_rho"],
+                    "gain_steiger_z": cmp_s["steiger_z"],
+                    "gain_steiger_p": cmp_s["steiger_p"],
+                    "gain_player_ci95_low": cmp_s["player_ci95_low"],
+                    "gain_player_ci95_high": cmp_s["player_ci95_high"],
+                    "gain_player_boot_p": cmp_s["player_boot_p"],
+                    "gain_team_boot_p": cmp_s["team_boot_p"],
+                }
+            )
 
         sens_rows.append(
             {
@@ -991,6 +1079,18 @@ def _evaluate_single_explainer(
 
     sens_df = pd.DataFrame(sens_rows)
     save_atomic_csv(sens_df, out_dir / "ranking_sensitivity_by_minutes.csv")
+    if sens_sig_rows:
+        for m_s in metrics:
+            idx_m = [i for i, r in enumerate(sens_sig_rows) if r["metric"] == m_s]
+            for pc, hc in (
+                ("gain_steiger_p", "gain_steiger_p_holm"),
+                ("gain_player_boot_p", "gain_player_boot_p_holm"),
+            ):
+                adj = holm_adjust([sens_sig_rows[i][pc] for i in idx_m])
+                for i, ph in zip(idx_m, adj, strict=True):
+                    sens_sig_rows[i][hc] = round(float(ph), 4) if not np.isnan(ph) else float("nan")
+    sens_sig_df = pd.DataFrame(sens_sig_rows)
+    save_atomic_csv(sens_sig_df, out_dir / "ranking_sensitivity_significance.csv")
 
     # 12b. Phân tích độ nhạy 2 chiều (alpha, shrinkage_m) & phân tầng theo vị trí DF / MF / FW
     logger.info(
@@ -1010,9 +1110,29 @@ def _evaluate_single_explainer(
         lineups_dir=args.lineups_dir,
     )
     save_atomic_csv(sens_2d_df, out_dir / "sensitivity_2d_alpha_m.csv")
+    sens_2d_sig_df = compute_2d_alpha_m_sensitivity(
+        cent_b=cent_b,
+        xai_raw_a=xai_raw_a,
+        xai_raw_b=xai_raw_b,
+        ref_b=ref_b,
+        minutes_b=minutes_b,
+        alphas=tuple(sorted({0.3, 0.5, 0.7, 0.75, 0.9, round(best_alpha, 2)})),
+        shrinkage_ms=(0.0, 10.0, 20.0, 40.0),
+        min_possessions=min_possessions,
+        min_minutes=90.0,
+        exclude_goalkeepers=exclude_gks,
+        lineups_dir=args.lineups_dir,
+        include_significance=True,
+        n_boot=500,
+    )
+    save_atomic_csv(sens_2d_sig_df, out_dir / "sensitivity_2d_alpha_m_significance.csv")
 
     pos_strat_df = compute_position_stratification(eval_merged, pos_b)
     save_atomic_csv(pos_strat_df, out_dir / "position_stratification.csv")
+    pos_strat_sig_df = compute_position_stratification_significance(
+        eval_merged, pos_b, metrics=metrics, cluster_col="team_name", n_boot=1000
+    )
+    save_atomic_csv(pos_strat_sig_df, out_dir / "position_stratification_significance.csv")
 
     # 13. Manifest lưu trữ cấu hình, kết quả và nguồn gốc dữ liệu (Provenance)
     pids_a_qualified = set(train_a_merged["player_id"].tolist())
@@ -1068,6 +1188,7 @@ def _evaluate_single_explainer(
             "statistically_significant": ols_res["ci_lower"] > 0.0,
             "statistically_significant_team_clustered": ols_res["cluster_ci_lower"] > 0.0,
         },
+        "out_of_sample_ols_all_metrics": oos_all_rows,
         "simple_hybrid_progressive_pass_ols": ols_simple_prog,
         "position_stratification": pos_strat_df.to_dict(orient="records"),
         "sensitivity_analysis": sens_summary_manifest,
@@ -1076,10 +1197,16 @@ def _evaluate_single_explainer(
         "tables": {
             "comparison": "results/tables/official/hybrid_centrality_comparison.csv",
             "baselines_comparison": "results/tables/official/hybrid_centrality_baselines_comparison.csv",
+            "hybrid_spearman_significance": "results/tables/official/hybrid_spearman_significance.csv",
+            "hybrid_baselines_significance": "results/tables/official/hybrid_baselines_significance.csv",
+            "hybrid_oos_all_metrics": "results/tables/official/hybrid_oos_all_metrics.csv",
             "top_players": "results/tables/official/hybrid_centrality_top_players.csv",
             "sensitivity": "results/tables/official/ranking_sensitivity_by_minutes.csv",
+            "sensitivity_significance": "results/tables/official/ranking_sensitivity_significance.csv",
             "sensitivity_2d": "results/tables/official/sensitivity_2d_alpha_m.csv",
+            "sensitivity_2d_significance": "results/tables/official/sensitivity_2d_alpha_m_significance.csv",
             "position_stratification": "results/tables/official/position_stratification.csv",
+            "position_stratification_significance": "results/tables/official/position_stratification_significance.csv",
             "creative_contribution": "results/tables/official/creative_contribution_top_players.csv",
         },
     }
@@ -1092,10 +1219,16 @@ def _evaluate_single_explainer(
         save_atomic_csv(alpha_curve_df, official_dir / "alpha_curve.csv")
         save_atomic_csv(comp_df, official_dir / "hybrid_centrality_comparison.csv")
         save_atomic_csv(base_comp_df, official_dir / "hybrid_centrality_baselines_comparison.csv")
+        save_atomic_csv(hybrid_sp_sig_df, official_dir / "hybrid_spearman_significance.csv")
+        save_atomic_csv(hybrid_base_sig_df, official_dir / "hybrid_baselines_significance.csv")
+        save_atomic_csv(oos_all_df, official_dir / "hybrid_oos_all_metrics.csv")
         save_atomic_csv(player_rankings, official_dir / "hybrid_centrality_top_players.csv")
         save_atomic_csv(sens_df, official_dir / "ranking_sensitivity_by_minutes.csv")
+        save_atomic_csv(sens_sig_df, official_dir / "ranking_sensitivity_significance.csv")
         save_atomic_csv(sens_2d_df, official_dir / "sensitivity_2d_alpha_m.csv")
+        save_atomic_csv(sens_2d_sig_df, official_dir / "sensitivity_2d_alpha_m_significance.csv")
         save_atomic_csv(pos_strat_df, official_dir / "position_stratification.csv")
+        save_atomic_csv(pos_strat_sig_df, official_dir / "position_stratification_significance.csv")
         save_atomic_csv(creative_top, official_dir / "creative_contribution_top_players.csv")
         save_atomic_json(manifest, official_dir / "hybrid_centrality_manifest.json")
         logger.info("Đã đồng bộ kết quả chính thức (%s) sang %s", explainer_name, official_dir)

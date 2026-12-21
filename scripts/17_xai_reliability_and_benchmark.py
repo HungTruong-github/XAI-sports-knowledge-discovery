@@ -2102,6 +2102,8 @@ def run_module_m5_official_5seed(
     # 2. Chạy đủ 6 explainers & Adebayo trên từng checkpoint trong 5 seeds
     per_ckpt_rows: list[dict[str, Any]] = []
     adebayo_seed_rows: list[dict[str, Any]] = []
+    raw_eval_cache_rows: list[dict[str, Any]] = []
+    raw_adb_cache_rows: list[dict[str, Any]] = []
     masks_by_expl_seed: dict[str, dict[int, list[np.ndarray]]] = {
         e: {} for e in CANONICAL_EXPLAINERS
     }
@@ -2149,6 +2151,7 @@ def run_module_m5_official_5seed(
             ref_masks = {expl: masks_by_expl_seed[expl][s] for expl in CANONICAL_EXPLAINERS}
 
         df_seed = pd.DataFrame(seed_eval_rows)
+        raw_eval_cache_rows.extend(df_seed.assign(ckpt_seed=s).to_dict("records"))
         gate_s = compute_gate_d17_cluster_bootstrap(df_seed, n_bootstraps=1000, seed=42)
 
         # Adebayo cho checkpoint s (tái sử dụng kết quả trained khi adebayo_graphs == eval_1222)
@@ -2215,6 +2218,23 @@ def run_module_m5_official_5seed(
                 compute_mask_pair_similarity(a["edge_mask"], b["edge_mask"])
                 for a, b in zip(res_tr, res_rd, strict=True)
             ]
+            for a_r, b_r, sm in zip(res_tr, res_rd, sims, strict=True):
+                df_tr_i = float(a_r["fidelity_plus"] - a_r["fidelity_minus"])
+                df_rd_i = float(b_r["fidelity_plus"] - b_r["fidelity_minus"])
+                raw_adb_cache_rows.append(
+                    {
+                        "ckpt_seed": s,
+                        "explainer": expl,
+                        "match_id": int(a_r["match_id"]),
+                        "possession_id": int(a_r["possession_id"]),
+                        "mask_cosine_sim": float(sm["cosine"]),
+                        "mask_spearman_sim": float(sm["spearman"]),
+                        "mask_jaccard_topk": float(sm["jaccard"]),
+                        "trained_delta_fid": df_tr_i,
+                        "randomized_delta_fid": df_rd_i,
+                        "delta_fid_drop": df_tr_i - df_rd_i,
+                    }
+                )
             tr_fp = float(np.mean([r["fidelity_plus"] for r in res_tr]))
             rd_fp = float(np.mean([r["fidelity_plus"] for r in res_rd]))
             tr_dfid = float(np.mean([r["fidelity_plus"] - r["fidelity_minus"] for r in res_tr]))
@@ -2381,6 +2401,17 @@ def run_module_m5_official_5seed(
     d17_5seed_df = pd.DataFrame(agg_rows)
     save_atomic_csv(d17_5seed_df, out_dir / "xai_gate_d17_extended.csv")
     save_atomic_csv(d17_5seed_df, out_dir / "xai_5seed_summary.csv")
+
+    cache_dir = out_dir / "xai_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    if raw_eval_cache_rows:
+        ev_c = pd.DataFrame(raw_eval_cache_rows)
+        ev_c["delta_fidelity"] = ev_c["fidelity_plus"] - ev_c["fidelity_minus"]
+        ev_c.to_parquet(cache_dir / "epl_5seed_per_graph.parquet", index=False)
+    if raw_adb_cache_rows:
+        pd.DataFrame(raw_adb_cache_rows).to_parquet(
+            cache_dir / "epl_adebayo_per_graph.parquet", index=False
+        )
 
     # 6. Làm mới bộ artifact official_test từ checkpoint đại diện Validation (seed 456)
     out_summary = _export_official_test_bundle(
@@ -2994,6 +3025,10 @@ def run_module_p_multi_perturbation(
         ].copy()
         ref_for_5seed["scope"] = seed_scope_name
         raw_df = pd.concat([raw_df, ref_for_5seed], ignore_index=True)
+
+    pert_cache_dir = PROJECT_ROOT / "results" / "paper" / "xai_cache"
+    pert_cache_dir.mkdir(parents=True, exist_ok=True)
+    raw_df.to_parquet(pert_cache_dir / "epl_perturbation_per_graph.parquet", index=False)
 
     # Tổng hợp theo (scope, checkpoint_seed, explainer, perturbation_mode)
     by_seed_df = raw_df.groupby(

@@ -1613,6 +1613,83 @@ def run_comprehensive_audit(
             evidence=[cal_file, cal_man_file],
         )
 
+    # Kiểm tra đồng bộ bộ bảng kiểm định ý nghĩa thống kê & CI (Bước 1–10)
+    sig_suite_rels = [
+        "results/tables/official/data_significance.csv",
+        "results/tables/official/final_x_significance.csv",
+        "results/tables/official/rf_permutation_significance.csv",
+        "results/tables/official/graph_sensitivity_ci.csv",
+        "results/tables/official/graph_sensitivity_significance.csv",
+        "results/tables/official/model_threshold_metric_ci.csv",
+        "results/tables/official/significance_tests_threshold.csv",
+        "results/tables/official/baseline_feature_ablation_ci.csv",
+        "results/tables/official/baseline_feature_ablation_significance.csv",
+        "results/tables/official/readout_metric_ci.csv",
+        "results/tables/official/readout_significance.csv",
+        "results/tables/official/calibration_ci.csv",
+        "results/tables/official/calibration_significance.csv",
+        "results/xai/official/mpnn/official_test/xai_pairwise_significance.csv",
+        "results/xai/official/mpnn/official_test/xai_gate_d17_significance.csv",
+        "results/paper/xai_epl_pairwise_significance.csv",
+        "results/paper/xai_epl_gate_d17_significance.csv",
+        "results/paper/xai_adebayo_significance.csv",
+        "results/paper/xai_perturbation_significance.csv",
+        "results/paper/player_ranking_stability_ci.csv",
+        "results/paper/player_ranking_stability_comparison.csv",
+        "results/paper/micro_macro_stratification_significance.csv",
+        "results/paper/xai_spatial_bias_significance.csv",
+        "results/tables/official/hybrid_spearman_significance.csv",
+        "results/tables/official/hybrid_baselines_significance.csv",
+        "results/tables/official/hybrid_oos_all_metrics.csv",
+        "results/tables/official/ranking_sensitivity_significance.csv",
+        "results/tables/official/sensitivity_2d_alpha_m_significance.csv",
+        "results/tables/official/position_stratification_significance.csv",
+        "results/cross_league/official_5seed/laliga_model_significance.csv",
+        "results/cross_league/official_5seed/laliga_threshold_significance.csv",
+        "results/cross_league/official_5seed/transfer_significance.csv",
+        "results/cross_league/xai_transfer_pairwise_significance.csv",
+        "results/cross_league/xai_transfer_gate_d17_significance.csv",
+        "results/cross_league/xai_transfer_adebayo_significance.csv",
+        "results/cross_league/xai_transfer_perturbation_significance.csv",
+        "results/cross_league/xai_epl_vs_laliga_transfer_significance.csv",
+        "results/cross_league/laliga_hybrid_spearman_significance.csv",
+        "results/cross_league/laliga_hybrid_baselines_significance.csv",
+        "results/cross_league/laliga_position_stratification_significance.csv",
+        "results/cross_league/laliga_hybrid_oos_all_metrics.csv",
+        "results/cross_league/xai_spatial_bias_audit_laliga_significance.csv",
+    ]
+    missing_sig = []
+    invalid_sig = []
+    sig_ev_paths = []
+    for rel in sig_suite_rels:
+        sp = root / rel
+        if not sp.is_file():
+            missing_sig.append(rel)
+            continue
+        sig_ev_paths.append(sp)
+        sdf = pd.read_csv(sp)
+        if len(sdf) == 0:
+            invalid_sig.append(f"{rel}:empty")
+            continue
+        if "p_value" in sdf.columns and "p_value_holm" in sdf.columns:
+            both = sdf[["p_value", "p_value_holm"]].dropna()
+            if len(both) > 0 and not (both["p_value_holm"] >= both["p_value"] - 1e-9).all():
+                invalid_sig.append(f"{rel}:holm<raw")
+    ok_sig_suite = (len(missing_sig) == 0) and (len(invalid_sig) == 0)
+    collector.record_check(
+        "statistical_significance_suite_verified",
+        step=6,
+        status="PASS" if ok_sig_suite else "FAIL",
+        details=(
+            f"Đủ {len(sig_suite_rels)} bảng kiểm định ý nghĩa thống kê & CI (Holm-Bonferroni) hợp lệ."
+            if ok_sig_suite
+            else f"Thiếu={missing_sig[:3]}, lỗi={invalid_sig[:3]}"
+        ),
+        expected=f"{len(sig_suite_rels)} valid tables",
+        observed=f"present={len(sig_ev_paths)}/{len(sig_suite_rels)}, invalid={len(invalid_sig)}",
+        evidence=sig_ev_paths[:8],
+    )
+
     steps_output = []
     for step_num in range(11):
         info = step_scores[step_num]

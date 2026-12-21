@@ -43,7 +43,11 @@ from xai_football.evaluation.metrics import (
     fit_platt_scaling,
     fit_temperature_scaling,
 )
-from xai_football.evaluation.significance import align_predictions, compare_models
+from xai_football.evaluation.significance import (
+    align_predictions,
+    compare_calibration_models,
+    compare_models,
+)
 from xai_football.graphs.dataset import load_graphs
 from xai_football.modeling.baselines.path_features import graphs_to_tabular_dataset
 from xai_football.modeling.baselines.tabular import (
@@ -452,6 +456,8 @@ def main() -> None:
         if not variant_dir.exists():
             continue
         per_seed_gnn: list[dict[str, float]] = []
+        vp_list: list[np.ndarray] = []
+        tp_list: list[np.ndarray] = []
         for seed in seeds:
             vp_path = variant_dir / str(seed) / "val_predictions.parquet"
             tp_path = variant_dir / str(seed) / "test_predictions.parquet"
@@ -459,10 +465,14 @@ def main() -> None:
                 continue
             vp = align_predictions(val_ref, pd.read_parquet(vp_path), "y_prob")
             tp = align_predictions(test_ref, pd.read_parquet(tp_path), "y_prob")
+            vp_list.append(vp)
+            tp_list.append(tp)
             per_seed_gnn.append(
                 _evaluate_calibration_seed(y_val, vp, y_test, tp, n_bins=args.n_bins)
             )
         if per_seed_gnn:
+            prob_store_val[variant] = vp_list
+            prob_store_test[variant] = tp_list
             cal_summary_rows.append(
                 _aggregate_calibration_rows(variant, scope_tag, "weighted_bce", per_seed_gnn)
             )
@@ -499,6 +509,54 @@ def main() -> None:
     cal_df = pd.DataFrame(cal_summary_rows)
     cal_path = tables_dir / "calibration_comparison.csv"
     cal_df.to_csv(cal_path, index=False)
+
+    # Kiểm định ý nghĩa thống kê Calibration (within-model Raw vs Temp/Platt + between-model Platt/Temp/Raw)
+    official_7 = [
+        m
+        for m in (
+            "mpnn",
+            "gcn",
+            "gatv2",
+            "graphsage",
+            "random_forest",
+            "ann_sklearn_official",
+            "logistic_regression",
+        )
+        if m in prob_store_val and m in prob_store_test
+    ]
+    cal_ci_all, cal_within_all, _ = compare_calibration_models(
+        y_val=y_val,
+        y_test=y_test,
+        groups_test=test_ref["match_id"].to_numpy(int),
+        raw_val_probs=prob_store_val,
+        raw_test_probs=prob_store_test,
+        metrics=("brier_score", "ece"),
+        n_bins=args.n_bins,
+        n_boot=int(args.n_boot),
+        seed=int(args.seed),
+    )
+    _, _, cal_between_off7 = compare_calibration_models(
+        y_val=y_val,
+        y_test=y_test,
+        groups_test=test_ref["match_id"].to_numpy(int),
+        raw_val_probs={k: prob_store_val[k] for k in official_7},
+        raw_test_probs={k: prob_store_test[k] for k in official_7},
+        metrics=("brier_score", "ece"),
+        n_bins=args.n_bins,
+        n_boot=int(args.n_boot),
+        seed=int(args.seed),
+    )
+    cal_ci_path = tables_dir / "calibration_ci.csv"
+    cal_sig_path = tables_dir / "calibration_significance.csv"
+    cal_ci_all.to_csv(cal_ci_path, index=False)
+    cal_sig_df = pd.concat(
+        [
+            cal_within_all.assign(model_group="all_models"),
+            cal_between_off7.assign(model="cross_model", model_group="official_7models"),
+        ],
+        ignore_index=True,
+    )
+    cal_sig_df.to_csv(cal_sig_path, index=False)
 
     manifest = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -537,6 +595,8 @@ def main() -> None:
             "training_fairness_audit": str(fairness_path.name),
             "training_fairness_significance": str(fairness_sig_path.name),
             "calibration_comparison": str(cal_path.name),
+            "calibration_ci": str(cal_ci_path.name),
+            "calibration_significance": str(cal_sig_path.name),
         },
     }
     manifest_path = metadata_dir / "training_audit_calibration_manifest.json"
@@ -545,6 +605,8 @@ def main() -> None:
     logger.info("Đã lưu: %s", fairness_path)
     logger.info("Đã lưu: %s", fairness_sig_path)
     logger.info("Đã lưu: %s", cal_path)
+    logger.info("Đã lưu: %s", cal_ci_path)
+    logger.info("Đã lưu: %s", cal_sig_path)
     logger.info("Đã lưu: %s", manifest_path)
 
 

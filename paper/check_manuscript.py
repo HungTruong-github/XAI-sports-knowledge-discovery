@@ -31,6 +31,8 @@ SOURCES = [
     "results/metadata/official",
     "results/tables/cross_league_laliga",
     "results/cross_league/official_5seed",
+    "results/cross_league",
+    "results/xai/official/mpnn/official_test",
 ]
 
 # Numbers that are settings or derived quantities, not results. Each needs a reason.

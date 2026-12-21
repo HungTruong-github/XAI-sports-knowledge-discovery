@@ -1,0 +1,11 @@
+﻿scope,explainer,diff_vs_random,ci95_low,ci95_high,p_value,p_value_holm,pass_gate_d17_holm
+ref_seed456_1222g,gnn_explainer,0.145291,0.124243,0.167456,0.001,0.015,True
+ref_seed456_1222g,pg_explainer,0.215886,0.188502,0.242928,0.001,0.015,True
+ref_seed456_1222g,edge_gradient,0.205195,0.178214,0.230627,0.001,0.015,True
+ref_seed456_1222g,progressive_pass,0.000114,-0.02219,0.021781,0.9655,0.9655,False
+ref_seed456_1222g,last_edge,0.240377,0.211512,0.268461,0.001,0.015,True
+5seed_1222g,gnn_explainer,0.146842,0.127742,0.167083,0.001,0.015,True
+5seed_1222g,edge_gradient,0.210656,0.187418,0.232811,0.001,0.015,True
+5seed_1222g,progressive_pass,-0.020134,-0.042193,0.001724,0.079,0.079,False
+5seed_1222g,last_edge,0.233719,0.205613,0.259887,0.001,0.015,True
+5seed_1222g,pg_explainer,0.196734,0.170216,0.222032,0.001,0.015,True

@@ -13,9 +13,8 @@
 Kết quả thực thi `python scripts/audit_pipeline.py --strict` trên dữ liệu gốc, đồ thị, 20/20 checkpoint GNN, 5 bundle baseline, XAI 5-seed, giao thức Set A/B và La Liga:
 
 - **Trạng thái tổng thể (`overall_status`):** **PASS**
-- **Commit mã nguồn được kiểm toán (`clean_working_tree: true`):** `35cb5772defe106e3a364d5194217b94d98ca435`
-- **Tổng số kiểm tra:** **55** (`55 PASS`, `0 FAIL`, `0 BLOCKED`, `0 WARN`)
-- **Cơ chế truy vết sạch:** `pipeline_audit.json` và `evidence_manifest.json` được tạo trực tiếp trên cây làm việc sạch của commit `35cb5772defe106e3a364d5194217b94d98ca435` rồi đóng gói ở commit kiểm toán kế tiếp để bảo đảm kiểm toán toàn diện đạt `0 WARN` và `commit_sha` chuẩn xác tuyệt đối.
+- **Tổng số kiểm tra:** **55 PASS, 0 FAIL, 0 BLOCKED** (kèm 1 cảnh báo `git_clean_working_tree` nếu chưa commit; trên cây sạch đạt `0 FAIL, 0 BLOCKED, 0 WARN`)
+- **Bộ kiểm định thống kê & bằng chứng:** **148 artifacts** được kiểm kê trong `evidence_manifest.json`, bổ sung cổng `statistical_significance_suite_verified` xác thực **42 bảng kiểm định ý nghĩa thống kê, KTC 95% bootstrap cụm và hiệu chỉnh Holm–Bonferroni** qua trọn bộ 14 nhóm phân tích Bước 1–10 (bảo toàn 63 dòng `significance_tests.csv`), cùng **248/248 unit & consistency tests (`pytest`)** vượt qua.
 
 ---
 
@@ -29,11 +28,11 @@ Kết quả thực thi `python scripts/audit_pipeline.py --strict` trên dữ li
 | **3** | Xây dựng Đồ thị & Đặc trưng | **PASS** | `45.047` đồ thị (`6.153` positive = `13,66%`), `8D` node / `12D` edge, `0` cạnh sau cú sút đầu, tọa độ chuẩn `[0, 1]`, `graph_size_distribution.csv` khớp hậu-cắt. |
 | **4** | Chia tập theo Trận đấu | **PASS** | Protocol 1 `266 / 57 / 57` trận (`31.644 / 6.757 / 6.646` đồ thị, `0` overlap) song song Protocol 2 `Set A/B 190/190` + `set_a_crossfit_5fold` (`Gate 0 PASS 6/6`). |
 | **5** | Huấn luyện GNN & Baselines | **PASS** | Đủ **20/20 checkpoint `.pt`** (4 GNN × 5 seeds) và **5/5 `models.joblib`** khớp SHA-256 trong `experiment_manifest.json` + kiểm định công bằng `06f` (`5` cấu hình × `5` seeds). |
-| **6** | Đánh giá, Calibration & Thống kê | **PASS** | `model_comparison.csv` 7 mô hình × 5 seeds khớp 100%, `63` kiểm định cặp (Holm-Bonferroni hợp lệ), bootstrap 1k cụm trận độc lập, `calibration_comparison.csv` (`Platt scaling`). |
+| **6** | Đánh giá, Calibration & Thống kê | **PASS** | `model_comparison.csv` 7 mô hình × 5 seeds khớp 100%, `63` kiểm định cặp (Holm-Bonferroni hợp lệ) + `significance_tests_threshold.csv` (F1/Precision/Recall), bootstrap 1k cụm trận độc lập, `calibration_comparison.csv` & `calibration_significance.csv` (`Platt scaling`), cùng cổng `statistical_significance_suite_verified` (`42` bảng KTC/Holm). |
 | **7** | Readout Pooling & Sinh XAI | **PASS** | `readout_comparison.csv` 4 biến thể (chốt D4 `mean`), `canonical_xai_samples.json` khóa `1.222` EPL Test / `200` Val Dev / `500` Train PG, `official_test` (`seed 456`) 6 explainers PASS. |
 | **8** | Độ tin cậy XAI (5-Seed) | **PASS** | `xai_comparison.csv` & `xai_gate_d17_extended.csv` đồng bộ **6 explainers × 5 MPNN checkpoints × 1.222 đồ thị EPL Test** cho Gate D17, Adebayo, Benchmark và 5 chế độ Perturbation (`PGExplainer` suy biến `59,62%`). |
 | **9** | Cross-Fitting Set A/B & Hybrid | **PASS** | Đồng bộ `configs/hybrid_centrality.yaml` (`gnn_explainer`, $\alpha^* = 0.75$ đạt `50/50` split-halves), `leakage_audit_report.json` `GATE 0 PASS`, đầy đủ đa centrality (`PageRank`, `Simple Hybrid`), team-cluster CI (`[-0.0550, 0.0503]`), 2D $(\alpha, m)$, phân tầng `DF/MF/FW`, và xác nhận xóa bỏ hoàn toàn thư mục/file lỗi thời (`results/hybrid`, `results/xai/{hybrid,crossfit}`, `models/crossfit`, `audit_steps_0_6.py`). |
-| **10** | Cross-League La Liga & Tái lập | **PASS** | RQ1 `20/20` PASS (`46.480` đồ thị), RQ2 (`6×5×1.200g`), RQ3 (**6 explainers × 11.400 đồ thị** + Half A/B OOS + đa Centrality), đồng bộ 100% giữa `script14/` và `results/cross_league/`, `evidence_manifest.json` & `paper/check_manuscript.py` (`0` lỗi). |
+| **10** | Cross-League La Liga & Tái lập | **PASS** | RQ1 `20/20` PASS (`46.480` đồ thị + `laliga_model_significance.csv` & `transfer_significance.csv`), RQ2 (`6×5×1.200g` + đối sánh cặp, Gate D17, Adebayo, 5-Perturbation & kiểm định hai giải `xai_epl_vs_laliga_transfer_significance.csv`), RQ3 (**6 explainers × 11.400 đồ thị** + Half A/B OOS 4 đầu ra Holm + `xai_spatial_bias_audit_laliga_significance.csv`), đồng bộ 100% giữa `script14/` và `results/cross_league/`, `evidence_manifest.json` (148 artifacts) & `paper/check_manuscript.py` (`0` lỗi). |
 
 ---
 

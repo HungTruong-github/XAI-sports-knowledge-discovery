@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-15T21:13:26.596654+00:00",
+  "generated_at_utc": "2026-12-19T20:02:27.962012+00:00",
   "run_name": "official",
   "seeds": [
     42,
@@ -11,7 +11,7 @@
   "n_train_graphs": 31644,
   "n_val_graphs": 6757,
   "n_test_graphs": 6646,
-  "n_boot": 5000,
+  "n_boot": 2000,
   "n_bins": 10,
   "protocol_audit": {
     "gnn_vs_ablation_epochs": {
@@ -721,6 +721,8 @@
   "outputs": {
     "training_fairness_audit": "training_fairness_audit.csv",
     "training_fairness_significance": "training_fairness_significance.csv",
-    "calibration_comparison": "calibration_comparison.csv"
+    "calibration_comparison": "calibration_comparison.csv",
+    "calibration_ci": "calibration_ci.csv",
+    "calibration_significance": "calibration_significance.csv"
   }
 }

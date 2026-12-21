@@ -1,0 +1,151 @@
+﻿metric,method_a,method_b,diff_a_minus_b,ci95_low,ci95_high,p_value,n_clusters,p_value_holm,significant_holm_0.05,verdict,scope,perturbation_mode
+cosine_sim,edge_gradient,gnn_explainer,0.009941,0.006827,0.013041,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,edge_gradient,last_edge,-0.010045,-0.01132,-0.008897,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,edge_gradient,pg_explainer,0.019786,0.013796,0.026237,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,edge_gradient,progressive_pass,0.005821,0.003706,0.007833,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,gnn_explainer,last_edge,-0.019986,-0.022781,-0.017247,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,gnn_explainer,pg_explainer,0.009846,0.003358,0.016866,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,gnn_explainer,progressive_pass,-0.004119,-0.007203,-0.000926,0.0093,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,last_edge,pg_explainer,0.029831,0.023776,0.036582,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,last_edge,progressive_pass,0.015866,0.014413,0.017432,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,pg_explainer,progressive_pass,-0.013965,-0.020893,-0.007698,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,edge_gradient,gnn_explainer,0.00228,-0.012505,0.01704,0.7249,57,0.7249,False,không khác biệt có ý nghĩa,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,edge_gradient,last_edge,-0.080209,-0.088889,-0.072301,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,edge_gradient,pg_explainer,-0.064894,-0.074257,-0.055806,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,edge_gradient,progressive_pass,0.095696,0.082052,0.109008,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,gnn_explainer,last_edge,-0.08249,-0.094701,-0.071824,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,gnn_explainer,pg_explainer,-0.067174,-0.078773,-0.056275,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,gnn_explainer,progressive_pass,0.093415,0.078332,0.109106,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,last_edge,pg_explainer,0.015315,0.011952,0.01899,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,last_edge,progressive_pass,0.175905,0.165979,0.186773,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+jaccard_topk,pg_explainer,progressive_pass,0.16059,0.149106,0.172479,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,edge_gradient,gnn_explainer,-0.007278,-0.013977,-0.00021,0.048,57,0.048,True,gnn_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,edge_gradient,last_edge,-0.049531,-0.052969,-0.046265,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,edge_gradient,pg_explainer,-0.023542,-0.02977,-0.017219,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,edge_gradient,progressive_pass,0.038172,0.03111,0.045039,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,gnn_explainer,last_edge,-0.042252,-0.048599,-0.036461,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,gnn_explainer,pg_explainer,-0.016264,-0.024739,-0.008042,0.0027,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,gnn_explainer,progressive_pass,0.045451,0.036135,0.054124,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,last_edge,pg_explainer,0.025989,0.020644,0.03178,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,last_edge,progressive_pass,0.087703,0.081398,0.094142,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+spearman_rho,pg_explainer,progressive_pass,0.061714,0.053406,0.069868,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_attr_gaussian_noise
+cosine_sim,edge_gradient,gnn_explainer,0.133711,0.1216,0.146588,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,edge_gradient,last_edge,0.108213,0.095773,0.120701,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,edge_gradient,pg_explainer,-0.000308,-0.008492,0.008233,0.9474,57,0.9474,False,không khác biệt có ý nghĩa,ref_seed456_1222g,edge_removal
+cosine_sim,edge_gradient,progressive_pass,-0.04765,-0.052567,-0.042965,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,gnn_explainer,last_edge,-0.025498,-0.042377,-0.008011,0.0027,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,gnn_explainer,pg_explainer,-0.134019,-0.14879,-0.119688,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,gnn_explainer,progressive_pass,-0.181361,-0.193291,-0.169468,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,last_edge,pg_explainer,-0.108521,-0.121537,-0.094555,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,last_edge,progressive_pass,-0.155863,-0.168789,-0.143163,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,pg_explainer,progressive_pass,-0.047342,-0.056722,-0.038982,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,edge_gradient,gnn_explainer,0.290034,0.262868,0.315099,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,edge_gradient,last_edge,-0.158239,-0.170749,-0.146175,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,edge_gradient,pg_explainer,-0.119028,-0.131312,-0.107021,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,edge_gradient,progressive_pass,-0.158239,-0.170749,-0.146175,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,gnn_explainer,last_edge,-0.448274,-0.470247,-0.424005,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,gnn_explainer,pg_explainer,-0.409062,-0.432825,-0.382102,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,gnn_explainer,progressive_pass,-0.448274,-0.470247,-0.424005,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,last_edge,pg_explainer,0.039211,0.033867,0.045037,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_removal
+jaccard_topk,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,edge_removal
+jaccard_topk,pg_explainer,progressive_pass,-0.039211,-0.045037,-0.033867,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,edge_gradient,gnn_explainer,0.336566,0.302586,0.371167,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,edge_gradient,last_edge,0.004,-0.012826,0.020777,0.6476,57,0.6476,False,không khác biệt có ý nghĩa,ref_seed456_1222g,edge_removal
+spearman_rho,edge_gradient,pg_explainer,-0.100006,-0.113901,-0.086453,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,edge_gradient,progressive_pass,-0.158029,-0.170611,-0.145507,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,gnn_explainer,last_edge,-0.332566,-0.365028,-0.297216,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,gnn_explainer,pg_explainer,-0.436572,-0.469629,-0.402514,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,gnn_explainer,progressive_pass,-0.494595,-0.526401,-0.464224,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,last_edge,pg_explainer,-0.104006,-0.116846,-0.090594,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,last_edge,progressive_pass,-0.162029,-0.174493,-0.149497,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+spearman_rho,pg_explainer,progressive_pass,-0.058024,-0.067721,-0.049441,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,edge_removal
+cosine_sim,edge_gradient,gnn_explainer,0.001847,0.000813,0.003143,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,edge_gradient,last_edge,-0.000556,-0.000672,-0.000452,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,edge_gradient,pg_explainer,0.000645,-0.00024,0.001618,0.1892,57,0.3784,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,edge_gradient,progressive_pass,-0.000556,-0.000672,-0.000452,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,gnn_explainer,last_edge,-0.002403,-0.003706,-0.001396,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,gnn_explainer,pg_explainer,-0.001202,-0.002691,0.000218,0.0933,57,0.2798,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,gnn_explainer,progressive_pass,-0.002403,-0.003706,-0.001396,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,last_edge,pg_explainer,0.001201,0.000338,0.002187,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,pg_explainer,progressive_pass,-0.001201,-0.002187,-0.000338,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,edge_gradient,gnn_explainer,0.000834,-0.006845,0.008187,0.8141,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,edge_gradient,last_edge,-0.015855,-0.019797,-0.012177,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,edge_gradient,pg_explainer,-0.014655,-0.018903,-0.010784,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,edge_gradient,progressive_pass,-0.015855,-0.019797,-0.012177,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,gnn_explainer,last_edge,-0.016688,-0.022879,-0.010705,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,gnn_explainer,pg_explainer,-0.015488,-0.02191,-0.009731,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,gnn_explainer,progressive_pass,-0.016688,-0.022879,-0.010705,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,last_edge,pg_explainer,0.0012,0.000293,0.002244,0.0027,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+jaccard_topk,pg_explainer,progressive_pass,-0.0012,-0.002244,-0.000293,0.0027,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,edge_gradient,gnn_explainer,-0.001292,-0.004375,0.001899,0.4171,57,0.8341,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,edge_gradient,last_edge,-0.009521,-0.010975,-0.008128,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,edge_gradient,pg_explainer,-0.008362,-0.010133,-0.006648,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,edge_gradient,progressive_pass,-0.009521,-0.010975,-0.008128,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,gnn_explainer,last_edge,-0.008229,-0.011165,-0.005756,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,gnn_explainer,pg_explainer,-0.00707,-0.009818,-0.004624,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,gnn_explainer,progressive_pass,-0.008229,-0.011165,-0.005756,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,last_edge,pg_explainer,0.001159,0.000434,0.002079,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,node_gaussian_noise
+spearman_rho,pg_explainer,progressive_pass,-0.001159,-0.002079,-0.000434,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,node_gaussian_noise
+cosine_sim,edge_gradient,gnn_explainer,0.013256,0.009034,0.017577,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,edge_gradient,last_edge,-0.018475,-0.020676,-0.016543,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,edge_gradient,pg_explainer,0.02805,0.021511,0.036075,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,edge_gradient,progressive_pass,-0.003263,-0.005474,-0.001374,0.0067,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,gnn_explainer,last_edge,-0.031731,-0.035748,-0.027836,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,gnn_explainer,pg_explainer,0.014795,0.0069,0.023545,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,gnn_explainer,progressive_pass,-0.016518,-0.02074,-0.01238,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,last_edge,pg_explainer,0.046525,0.039841,0.054784,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,last_edge,progressive_pass,0.015212,0.013691,0.017139,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,pg_explainer,progressive_pass,-0.031313,-0.039265,-0.024636,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,edge_gradient,gnn_explainer,-0.000303,-0.016055,0.015755,0.994,57,0.994,False,không khác biệt có ý nghĩa,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,edge_gradient,last_edge,-0.109853,-0.119153,-0.100324,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,edge_gradient,pg_explainer,-0.085115,-0.095387,-0.074291,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,edge_gradient,progressive_pass,0.063862,0.048494,0.07931,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,gnn_explainer,last_edge,-0.10955,-0.125825,-0.094964,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,gnn_explainer,pg_explainer,-0.084812,-0.100963,-0.06955,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,gnn_explainer,progressive_pass,0.064165,0.04173,0.084247,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,last_edge,pg_explainer,0.024738,0.019993,0.029914,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,last_edge,progressive_pass,0.173715,0.161228,0.185929,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+jaccard_topk,pg_explainer,progressive_pass,0.148976,0.134216,0.162241,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,edge_gradient,gnn_explainer,-0.012707,-0.021571,-0.003241,0.0093,57,0.0187,True,gnn_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,edge_gradient,last_edge,-0.077765,-0.083453,-0.072335,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,edge_gradient,pg_explainer,-0.032449,-0.040577,-0.023897,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,edge_gradient,progressive_pass,0.005462,-0.001903,0.012347,0.1332,57,0.1332,False,không khác biệt có ý nghĩa,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,gnn_explainer,last_edge,-0.065058,-0.073422,-0.058077,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,gnn_explainer,pg_explainer,-0.019742,-0.030122,-0.009302,0.0027,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,gnn_explainer,progressive_pass,0.018169,0.008426,0.027708,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,last_edge,pg_explainer,0.045316,0.038742,0.053434,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,last_edge,progressive_pass,0.083227,0.077477,0.089188,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+spearman_rho,pg_explainer,progressive_pass,0.037911,0.02837,0.046624,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,pass_coord_perturbation
+cosine_sim,edge_gradient,gnn_explainer,-0.112893,-0.124512,-0.10132,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,edge_gradient,last_edge,-0.255286,-0.265019,-0.24613,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,edge_gradient,pg_explainer,0.071782,0.048761,0.094217,0.0013,57,0.0133,True,edge_gradient tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,edge_gradient,progressive_pass,-0.255286,-0.265019,-0.24613,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,gnn_explainer,last_edge,-0.142394,-0.150264,-0.134623,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,gnn_explainer,pg_explainer,0.184675,0.162184,0.206462,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,gnn_explainer,progressive_pass,-0.142394,-0.150264,-0.134623,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,last_edge,pg_explainer,0.327069,0.305865,0.348165,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+cosine_sim,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,structure_rewiring
+cosine_sim,pg_explainer,progressive_pass,-0.327069,-0.348165,-0.305865,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,edge_gradient,gnn_explainer,-0.095739,-0.119225,-0.07173,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,edge_gradient,last_edge,-0.465674,-0.479104,-0.452628,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,edge_gradient,pg_explainer,-0.309542,-0.326562,-0.292168,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,edge_gradient,progressive_pass,-0.465674,-0.479104,-0.452628,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,gnn_explainer,last_edge,-0.369935,-0.391812,-0.349167,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,gnn_explainer,pg_explainer,-0.213803,-0.241601,-0.189064,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,gnn_explainer,progressive_pass,-0.369935,-0.391812,-0.349167,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,last_edge,pg_explainer,0.156132,0.141847,0.171046,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+jaccard_topk,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,structure_rewiring
+jaccard_topk,pg_explainer,progressive_pass,-0.156132,-0.171046,-0.141847,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,edge_gradient,gnn_explainer,-0.232866,-0.25299,-0.211772,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,edge_gradient,last_edge,-0.51212,-0.525799,-0.499456,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,edge_gradient,pg_explainer,-0.162677,-0.186106,-0.140104,0.0013,57,0.0133,True,pg_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,edge_gradient,progressive_pass,-0.51212,-0.525799,-0.499456,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,gnn_explainer,last_edge,-0.279254,-0.298151,-0.261052,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,gnn_explainer,pg_explainer,0.070189,0.041217,0.098753,0.0013,57,0.0133,True,gnn_explainer tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,gnn_explainer,progressive_pass,-0.279254,-0.298151,-0.261052,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,last_edge,pg_explainer,0.349443,0.326565,0.372452,0.0013,57,0.0133,True,last_edge tốt hơn,ref_seed456_1222g,structure_rewiring
+spearman_rho,last_edge,progressive_pass,0.0,0.0,0.0,1.0,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g,structure_rewiring
+spearman_rho,pg_explainer,progressive_pass,-0.349443,-0.372452,-0.326565,0.0013,57,0.0133,True,progressive_pass tốt hơn,ref_seed456_1222g,structure_rewiring

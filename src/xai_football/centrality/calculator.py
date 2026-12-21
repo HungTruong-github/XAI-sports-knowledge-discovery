@@ -17,6 +17,7 @@ Trong đó:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -827,8 +828,10 @@ def compute_oos_ols_delta_r2(
         "delta_r2": 0.0,
         "ci_lower": 0.0,
         "ci_upper": 0.0,
+        "player_boot_p": 1.0,
         "cluster_ci_lower": 0.0,
         "cluster_ci_upper": 0.0,
+        "cluster_boot_p": 1.0,
         "n_clusters": 0,
     }
     if len(sub_tr) < 15 or len(sub_te) < 15:
@@ -894,8 +897,16 @@ def compute_oos_ols_delta_r2(
                 r2_b_full = 1.0 - float(np.sum((y_b - y_pred_full[idx]) ** 2)) / tot_b
                 cluster_deltas.append(r2_b_full - r2_b_base)
 
+    from xai_football.evaluation.significance import two_sided_bootstrap_p
+
     c_ci_l = float(np.percentile(cluster_deltas, 2.5)) if cluster_deltas else ci_l
     c_ci_u = float(np.percentile(cluster_deltas, 97.5)) if cluster_deltas else ci_u
+    p_player = two_sided_bootstrap_p(np.asarray(deltas, dtype=float)) if deltas else 1.0
+    p_cluster = (
+        two_sided_bootstrap_p(np.asarray(cluster_deltas, dtype=float))
+        if cluster_deltas
+        else p_player
+    )
 
     return {
         "r2_pure_centrality": round(r2_base_oos, 4),
@@ -903,8 +914,10 @@ def compute_oos_ols_delta_r2(
         "delta_r2": round(delta_r2, 4),
         "ci_lower": round(ci_l, 4),
         "ci_upper": round(ci_u, 4),
+        "player_boot_p": round(float(p_player), 4),
         "cluster_ci_lower": round(c_ci_l, 4),
         "cluster_ci_upper": round(c_ci_u, 4),
+        "cluster_boot_p": round(float(p_cluster), 4),
         "n_clusters": int(n_clusters),
     }
 
@@ -921,13 +934,27 @@ def compute_2d_alpha_m_sensitivity(
     min_minutes: float = 90.0,
     exclude_goalkeepers: bool = True,
     lineups_dir: str | Path | None = None,
+    include_significance: bool = False,
+    n_boot: int = 500,
+    seed: int = 42,
 ) -> pd.DataFrame:
     """Đánh giá độ nhạy 2 chiều theo (alpha, shrinkage_m) trên Set B với mu_global đóng băng từ Set A."""
+    from xai_football.evaluation.significance import (
+        compare_dependent_correlations,
+        holm_adjust,
+        summarize_spearman_with_ci,
+    )
+
     rows = []
     ref_cols_drop = [
         c for c in ["player_name", "team_name", "minutes_played"] if c in ref_b.columns
     ]
     ref_clean = ref_b.drop(columns=ref_cols_drop)
+    team_lookup = (
+        ref_b[["player_id", "team_name"]].drop_duplicates("player_id")
+        if "team_name" in ref_b.columns
+        else None
+    )
 
     for m_val in shrinkage_ms:
         xa = apply_xai_shrinkage(xai_raw_a, shrinkage_m=m_val, min_possessions=min_possessions)
@@ -980,22 +1007,63 @@ def compute_2d_alpha_m_sensitivity(
                 if "assists_per_90" in merged
                 else (np.nan, np.nan)
             )
-            rows.append(
-                {
-                    "alpha": round(float(alpha_val), 2),
-                    "shrinkage_m": round(float(m_val), 1),
-                    "n_players": int(len(merged)),
-                    "mu_global_set_a": (
-                        round(float(mu_freeze), 6) if mu_freeze is not None else None
-                    ),
-                    "spearman_xt90": round(float(rho_xt), 4),
-                    "gain_xt90": round(float(rho_xt - rho_xt_c), 4),
-                    "spearman_xa90": round(float(rho_xa), 4),
-                    "spearman_kp90": round(float(rho_kp), 4),
-                    "spearman_assists90": round(float(rho_ast), 4),
-                }
-            )
-    return pd.DataFrame(rows)
+            row_2d = {
+                "alpha": round(float(alpha_val), 2),
+                "shrinkage_m": round(float(m_val), 1),
+                "n_players": int(len(merged)),
+                "mu_global_set_a": (round(float(mu_freeze), 6) if mu_freeze is not None else None),
+                "spearman_xt90": round(float(rho_xt), 4),
+                "gain_xt90": round(float(rho_xt - rho_xt_c), 4),
+                "spearman_xa90": round(float(rho_xa), 4),
+                "spearman_kp90": round(float(rho_kp), 4),
+                "spearman_assists90": round(float(rho_ast), 4),
+            }
+            if include_significance:
+                if "team_name" not in merged.columns and team_lookup is not None:
+                    merged = pd.merge(merged, team_lookup, on="player_id", how="left")
+                c_col = "team_name" if "team_name" in merged.columns else None
+                if "xt_per_90" in merged.columns:
+                    ci_xt = summarize_spearman_with_ci(
+                        merged,
+                        "hybrid_centrality",
+                        "xt_per_90",
+                        cluster_col=c_col,
+                        n_boot=n_boot,
+                        seed=seed,
+                    )
+                    cmp_xt = compare_dependent_correlations(
+                        merged,
+                        "xt_per_90",
+                        "hybrid_centrality",
+                        "rank_centrality",
+                        cluster_col=c_col,
+                        n_boot=n_boot,
+                        seed=seed,
+                    )
+                    row_2d.update(
+                        {
+                            "xt90_fisher_ci95_low": ci_xt["fisher_ci95_low"],
+                            "xt90_fisher_ci95_high": ci_xt["fisher_ci95_high"],
+                            "xt90_team_ci95_low": ci_xt["team_ci95_low"],
+                            "xt90_team_ci95_high": ci_xt["team_ci95_high"],
+                            "gain_xt90_steiger_z": cmp_xt["steiger_z"],
+                            "gain_xt90_steiger_p": cmp_xt["steiger_p"],
+                            "gain_xt90_player_boot_p": cmp_xt["player_boot_p"],
+                            "gain_xt90_team_boot_p": cmp_xt["team_boot_p"],
+                        }
+                    )
+            rows.append(row_2d)
+    df_2d = pd.DataFrame(rows)
+    if include_significance and not df_2d.empty and "gain_xt90_steiger_p" in df_2d.columns:
+        df_2d["gain_xt90_steiger_p_holm"] = [
+            round(float(v), 4) if not np.isnan(v) else float("nan")
+            for v in holm_adjust(df_2d["gain_xt90_steiger_p"].tolist())
+        ]
+        df_2d["gain_xt90_player_boot_p_holm"] = [
+            round(float(v), 4) if not np.isnan(v) else float("nan")
+            for v in holm_adjust(df_2d["gain_xt90_player_boot_p"].tolist())
+        ]
+    return df_2d
 
 
 def compute_position_stratification(eval_df: pd.DataFrame, pos_df: pd.DataFrame) -> pd.DataFrame:
@@ -1053,4 +1121,218 @@ def compute_position_stratification(eval_df: pd.DataFrame, pos_df: pd.DataFrame)
                 "pure_xai_spearman_kp90": round(float(rho_xai_kp), 4),
             }
         )
+    return pd.DataFrame(rows)
+
+
+def compute_hybrid_spearman_and_baseline_significance(
+    eval_df: pd.DataFrame,
+    baseline_variants: Sequence[tuple[str, pd.DataFrame, str]],
+    metrics: Sequence[str] = ("xt_per_90", "xA_per_90", "key_passes_per_90", "assists_per_90"),
+    *,
+    cluster_col: str | None = "team_name",
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Kiểm định tương quan phụ thuộc (Steiger Z + bootstrap) cho Hybrid và toàn bộ baseline."""
+    from xai_football.evaluation.significance import (
+        compare_dependent_correlations,
+        holm_adjust,
+        summarize_spearman_with_ci,
+    )
+
+    # 1. Cặp chính: Hybrid vs Pure Centrality vs Pure XAI trên tất cả target
+    pairs = [
+        ("hybrid_vs_centrality", "hybrid_centrality", "rank_centrality"),
+        ("hybrid_vs_pure_xai", "hybrid_centrality", "rank_xai"),
+        ("centrality_vs_pure_xai", "rank_centrality", "rank_xai"),
+    ]
+    main_rows: list[dict[str, Any]] = []
+    for m in metrics:
+        if m not in eval_df.columns:
+            continue
+        for p_name, col_a, col_b in pairs:
+            if col_a not in eval_df.columns or col_b not in eval_df.columns:
+                continue
+            res = compare_dependent_correlations(
+                eval_df,
+                m,
+                col_a,
+                col_b,
+                cluster_col=cluster_col,
+                n_boot=n_boot,
+                seed=seed,
+            )
+            main_rows.append({"comparison": p_name, "metric": m, **res})
+
+    if main_rows:
+        for pair_key in {r["comparison"] for r in main_rows}:
+            idx_list = [i for i, r in enumerate(main_rows) if r["comparison"] == pair_key]
+            st_h = holm_adjust([main_rows[i]["steiger_p"] for i in idx_list])
+            pl_h = holm_adjust([main_rows[i]["player_boot_p"] for i in idx_list])
+            tm_h = holm_adjust([main_rows[i]["team_boot_p"] for i in idx_list])
+            for i, sh, ph, th in zip(idx_list, st_h, pl_h, tm_h, strict=True):
+                main_rows[i]["steiger_p_holm"] = (
+                    round(float(sh), 4) if not np.isnan(sh) else float("nan")
+                )
+                main_rows[i]["player_boot_p_holm"] = (
+                    round(float(ph), 4) if not np.isnan(ph) else float("nan")
+                )
+                main_rows[i]["team_boot_p_holm"] = (
+                    round(float(th), 4) if not np.isnan(th) else float("nan")
+                )
+                main_rows[i]["significant_steiger_holm"] = bool(not np.isnan(sh) and sh < 0.05)
+
+    # 2. Tất cả các baseline trong baseline_variants: single CI + so sánh với Betweenness & Hybrid
+    base_rows: list[dict[str, Any]] = []
+    ref_cols = [c for c in ("rank_centrality", "hybrid_centrality") if c in eval_df.columns]
+    ref_rename = {c: f"__ref_{c}" for c in ref_cols}
+    if cluster_col and cluster_col in eval_df.columns:
+        ref_rename[cluster_col] = f"__ref_{cluster_col}"
+    ref_src = eval_df[["player_id", *ref_rename]].rename(columns=ref_rename)
+
+    for var_name, df_src, col_val in baseline_variants:
+        if col_val not in df_src.columns or "player_id" not in df_src.columns:
+            continue
+        merged = df_src.merge(ref_src, on="player_id", how="inner")
+        c_use = (
+            f"__ref_{cluster_col}"
+            if cluster_col and f"__ref_{cluster_col}" in merged.columns
+            else (cluster_col if cluster_col and cluster_col in merged.columns else None)
+        )
+        for m in metrics:
+            if m not in merged.columns:
+                continue
+            ci_res = summarize_spearman_with_ci(
+                merged, col_val, m, cluster_col=c_use, n_boot=n_boot, seed=seed
+            )
+            row_b: dict[str, Any] = {"variant": var_name, "metric": m, **ci_res}
+            for r_col in ref_cols:
+                tag = "vs_betweenness" if r_col == "rank_centrality" else "vs_hybrid"
+                if col_val == r_col and len(merged) == len(eval_df):
+                    row_b[f"diff_{tag}"] = 0.0
+                    row_b[f"steiger_p_{tag}"] = 1.0
+                    row_b[f"player_boot_p_{tag}"] = 1.0
+                    row_b[f"team_boot_p_{tag}"] = 1.0
+                else:
+                    cmp_r = compare_dependent_correlations(
+                        merged,
+                        m,
+                        col_val,
+                        f"__ref_{r_col}",
+                        cluster_col=c_use,
+                        n_boot=n_boot,
+                        seed=seed,
+                    )
+                    row_b[f"diff_{tag}"] = cmp_r["delta_rho"]
+                    row_b[f"steiger_z_{tag}"] = cmp_r["steiger_z"]
+                    row_b[f"steiger_p_{tag}"] = cmp_r["steiger_p"]
+                    row_b[f"player_ci95_low_{tag}"] = cmp_r["player_ci95_low"]
+                    row_b[f"player_ci95_high_{tag}"] = cmp_r["player_ci95_high"]
+                    row_b[f"player_boot_p_{tag}"] = cmp_r["player_boot_p"]
+                    row_b[f"team_boot_p_{tag}"] = cmp_r["team_boot_p"]
+            base_rows.append(row_b)
+
+    if base_rows:
+        for m in metrics:
+            idx_m = [i for i, r in enumerate(base_rows) if r["metric"] == m]
+            if not idx_m:
+                continue
+            for tag in ("vs_betweenness", "vs_hybrid"):
+                p_col = f"steiger_p_{tag}"
+                if all(p_col in base_rows[i] for i in idx_m):
+                    adj = holm_adjust([base_rows[i][p_col] for i in idx_m])
+                    for i, ph in zip(idx_m, adj, strict=True):
+                        base_rows[i][f"steiger_p_holm_{tag}"] = (
+                            round(float(ph), 4) if not np.isnan(ph) else float("nan")
+                        )
+
+    return pd.DataFrame(main_rows), pd.DataFrame(base_rows)
+
+
+def compute_position_stratification_significance(
+    eval_df: pd.DataFrame,
+    pos_df: pd.DataFrame,
+    metrics: Sequence[str] = ("xt_per_90", "xA_per_90", "key_passes_per_90", "assists_per_90"),
+    *,
+    cluster_col: str | None = "team_name",
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """Kiểm định 95% CI + Steiger Z + bootstrap cho phân tầng vị trí (DF/MF/FW)."""
+    from xai_football.evaluation.significance import (
+        compare_dependent_correlations,
+        holm_adjust,
+        summarize_spearman_with_ci,
+    )
+
+    if eval_df.empty or pos_df.empty or "position_group" not in pos_df.columns:
+        return pd.DataFrame()
+    merged = pd.merge(
+        eval_df,
+        pos_df[["player_id", "dominant_position", "position_group"]].drop_duplicates("player_id"),
+        on="player_id",
+        how="inner",
+    )
+    rows: list[dict[str, Any]] = []
+    for grp_name in ("DF", "MF", "FW"):
+        sub = merged[merged["position_group"] == grp_name]
+        if len(sub) < 10:
+            continue
+        c_use = cluster_col if cluster_col and cluster_col in sub.columns else None
+        for m in metrics:
+            if m not in sub.columns:
+                continue
+            s_hc = summarize_spearman_with_ci(
+                sub, "hybrid_centrality", m, cluster_col=c_use, n_boot=n_boot, seed=seed
+            )
+            s_c = summarize_spearman_with_ci(
+                sub, "rank_centrality", m, cluster_col=c_use, n_boot=n_boot, seed=seed
+            )
+            s_x = summarize_spearman_with_ci(
+                sub, "rank_xai", m, cluster_col=c_use, n_boot=n_boot, seed=seed
+            )
+            d_hc = compare_dependent_correlations(
+                sub,
+                m,
+                "hybrid_centrality",
+                "rank_centrality",
+                cluster_col=c_use,
+                n_boot=n_boot,
+                seed=seed,
+            )
+            d_hx = compare_dependent_correlations(
+                sub, m, "hybrid_centrality", "rank_xai", cluster_col=c_use, n_boot=n_boot, seed=seed
+            )
+            rows.append(
+                {
+                    "position_group": grp_name,
+                    "metric": m,
+                    "n_players": int(len(sub)),
+                    "hc_rho": s_hc["spearman_rho"],
+                    "hc_fisher_ci95_low": s_hc["fisher_ci95_low"],
+                    "hc_fisher_ci95_high": s_hc["fisher_ci95_high"],
+                    "hc_team_ci95_low": s_hc["team_ci95_low"],
+                    "hc_team_ci95_high": s_hc["team_ci95_high"],
+                    "cent_rho": s_c["spearman_rho"],
+                    "pure_xai_rho": s_x["spearman_rho"],
+                    "gain_vs_centrality": d_hc["delta_rho"],
+                    "gain_steiger_z": d_hc["steiger_z"],
+                    "gain_steiger_p": d_hc["steiger_p"],
+                    "gain_player_boot_p": d_hc["player_boot_p"],
+                    "gain_team_boot_p": d_hc["team_boot_p"],
+                    "diff_vs_pure_xai": d_hx["delta_rho"],
+                    "diff_xai_steiger_p": d_hx["steiger_p"],
+                    "diff_xai_player_boot_p": d_hx["player_boot_p"],
+                }
+            )
+    if rows:
+        for m in metrics:
+            idx_m = [i for i, r in enumerate(rows) if r["metric"] == m]
+            for p_col, h_col in (
+                ("gain_steiger_p", "gain_steiger_p_holm"),
+                ("gain_player_boot_p", "gain_player_boot_p_holm"),
+            ):
+                adj = holm_adjust([rows[i][p_col] for i in idx_m])
+                for i, ph in zip(idx_m, adj, strict=True):
+                    rows[i][h_col] = round(float(ph), 4) if not np.isnan(ph) else float("nan")
     return pd.DataFrame(rows)

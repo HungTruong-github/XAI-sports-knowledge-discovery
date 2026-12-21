@@ -175,3 +175,99 @@ def test_laliga_uniform_1200_and_20_checkpoint_provenance() -> None:
         xpert = pd.read_csv(subdir / "xai_transfer_reliability.csv")
         assert (xpert["n_graphs_per_ckpt"] == 1200).all()
         assert set(xpert["scope"].unique()) == {"5seed_1200g", "ref_seed456_1200g"}
+
+
+def test_statistical_significance_suite_outputs_valid() -> None:
+    """Toàn bộ 14 nhóm bảng kiểm định ý nghĩa thống kê & CI (Bước 1–10) tồn tại và hợp lệ."""
+    # Bảo toàn bất biến 63 dòng cho significance_tests.csv
+    main_sig = pd.read_csv(REPO_ROOT / "results" / "tables" / "official" / "significance_tests.csv")
+    assert len(main_sig) == 63
+
+    expected_tables = [
+        # Bước 1-2 & Data descriptive + Step 5 RF permutation
+        "results/tables/official/data_significance.csv",
+        "results/tables/official/final_x_significance.csv",
+        "results/tables/official/rf_permutation_significance.csv",
+        # Bước 3-6 Prediction / Graph / Readout / Calibration / Baseline ablation
+        "results/tables/official/graph_sensitivity_ci.csv",
+        "results/tables/official/graph_sensitivity_significance.csv",
+        "results/tables/official/model_threshold_metric_ci.csv",
+        "results/tables/official/significance_tests_threshold.csv",
+        "results/tables/official/baseline_feature_ablation_ci.csv",
+        "results/tables/official/baseline_feature_ablation_significance.csv",
+        "results/tables/official/readout_metric_ci.csv",
+        "results/tables/official/readout_significance.csv",
+        "results/tables/official/calibration_ci.csv",
+        "results/tables/official/calibration_significance.csv",
+        # Bước 7-8 EPL XAI
+        "results/xai/official/mpnn/official_test/xai_pairwise_ci.csv",
+        "results/xai/official/mpnn/official_test/xai_pairwise_significance.csv",
+        "results/xai/official/mpnn/official_test/xai_gate_d17_significance.csv",
+        "results/paper/xai_epl_pairwise_significance.csv",
+        "results/paper/xai_epl_gate_d17_significance.csv",
+        "results/paper/xai_adebayo_ci.csv",
+        "results/paper/xai_adebayo_significance.csv",
+        "results/paper/xai_perturbation_ci.csv",
+        "results/paper/xai_perturbation_significance.csv",
+        # Bước 9 EPL Player XAI & Hybrid Centrality
+        "results/paper/player_ranking_stability_ci.csv",
+        "results/paper/player_ranking_stability_comparison.csv",
+        "results/paper/micro_macro_stratification_significance.csv",
+        "results/paper/xai_spatial_bias_significance.csv",
+        "results/tables/official/hybrid_spearman_significance.csv",
+        "results/tables/official/hybrid_baselines_significance.csv",
+        "results/tables/official/hybrid_oos_all_metrics.csv",
+        "results/tables/official/ranking_sensitivity_significance.csv",
+        "results/tables/official/sensitivity_2d_alpha_m_significance.csv",
+        "results/tables/official/position_stratification_significance.csv",
+        # Bước 10 La Liga RQ1-RQ3 & Cross-League Transfer
+        "results/cross_league/official_5seed/laliga_model_metric_ci.csv",
+        "results/cross_league/official_5seed/laliga_model_significance.csv",
+        "results/cross_league/official_5seed/laliga_threshold_metric_ci.csv",
+        "results/cross_league/official_5seed/laliga_threshold_significance.csv",
+        "results/cross_league/official_5seed/transfer_significance.csv",
+    ]
+    laliga_synced_tables = [
+        "xai_transfer_pairwise_significance.csv",
+        "xai_transfer_gate_d17_significance.csv",
+        "xai_transfer_adebayo_ci.csv",
+        "xai_transfer_adebayo_significance.csv",
+        "xai_transfer_perturbation_ci.csv",
+        "xai_transfer_perturbation_significance.csv",
+        "xai_epl_vs_laliga_transfer_significance.csv",
+        "laliga_hybrid_spearman_significance.csv",
+        "laliga_hybrid_baselines_significance.csv",
+        "laliga_position_stratification_significance.csv",
+        "laliga_hybrid_oos_all_metrics.csv",
+        "xai_spatial_bias_audit_laliga.csv",
+        "xai_spatial_bias_audit_laliga_significance.csv",
+    ]
+    for name in laliga_synced_tables:
+        expected_tables.append(f"results/cross_league/official_5seed/script14/{name}")
+        expected_tables.append(f"results/cross_league/{name}")
+
+    for rel in expected_tables:
+        p = REPO_ROOT / rel
+        assert p.is_file(), f"Thiếu bảng thống kê {rel}"
+        df = pd.read_csv(p)
+        assert len(df) > 0, f"Bảng rỗng: {rel}"
+
+        pcols = [
+            c
+            for c in df.columns
+            if c.startswith("p_val") or c.endswith("_p") or "bootstrap_p" in c or "holm" in c
+        ]
+        for c in pcols:
+            if df[c].dtype.kind in "fi":
+                vals = df[c].dropna()
+                if len(vals) > 0:
+                    assert (vals >= -1e-9).all() and (
+                        vals <= 1.0 + 1e-9
+                    ).all(), f"Giá trị p ngoài [0, 1] ở {rel}:{c}"
+
+        if "p_value" in df.columns and "p_value_holm" in df.columns:
+            both = df[["p_value", "p_value_holm"]].dropna()
+            if len(both) > 0:
+                assert (
+                    both["p_value_holm"] >= both["p_value"] - 1e-9
+                ).all(), f"Holm < p_raw ở {rel}"

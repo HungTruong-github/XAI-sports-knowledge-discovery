@@ -1,0 +1,13 @@
+model,metric,n_seeds,value,ci95_low,ci95_high,n_boot_valid
+gcn,auc_pr,5,0.4625,0.4489,0.4767,2000
+gatv2,auc_pr,5,0.4795,0.4666,0.4933,2000
+graphsage,auc_pr,5,0.523,0.5094,0.5378,2000
+mpnn,auc_pr,5,0.5901,0.5778,0.6023,2000
+gcn,auc_roc,5,0.8491,0.8441,0.8541,2000
+gatv2,auc_roc,5,0.8557,0.8506,0.8608,2000
+graphsage,auc_roc,5,0.8658,0.8608,0.8709,2000
+mpnn,auc_roc,5,0.8819,0.8775,0.8864,2000
+gcn,brier_score,5,0.1568,0.1542,0.1595,2000
+gatv2,brier_score,5,0.1442,0.1419,0.1465,2000
+graphsage,brier_score,5,0.1346,0.132,0.1371,2000
+mpnn,brier_score,5,0.1169,0.1142,0.1196,2000
