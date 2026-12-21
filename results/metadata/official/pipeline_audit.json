@@ -1,8 +1,8 @@
 {
   "repository": "HungTruong-github/XAI-sports-knowledge-discovery",
   "branch": "paper-test",
-  "commit_sha": "ab613fd63806cb97698ff9cf49239f0126d34963",
-  "audit_timestamp": "2026-12-21T10:48:27.223334+00:00",
+  "commit_sha": "9b88710978a4ecda9d77fddf7ee389a3e35c39ba",
+  "audit_timestamp": "2026-12-21T10:53:20.554283+00:00",
   "environment": {
     "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.12.0",
@@ -27,7 +27,7 @@
     "cuda_device_name": "CPU only",
     "git": {
       "branch": "paper-test",
-      "commit_sha": "ab613fd63806cb97698ff9cf49239f0126d34963",
+      "commit_sha": "9b88710978a4ecda9d77fddf7ee389a3e35c39ba",
       "clean_working_tree": false,
       "is_git_repo": true
     },
@@ -313,7 +313,7 @@
         "requirements.lock.txt"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:11.048450+00:00"
+      "timestamp": "2026-12-21T10:51:40.210136+00:00"
     },
     {
       "name": "config_hashes_posix_compatible",
@@ -326,18 +326,18 @@
         "configs"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:11.049956+00:00"
+      "timestamp": "2026-12-21T10:51:40.210136+00:00"
     },
     {
       "name": "git_provenance_recorded",
       "step": 0,
       "status": "PASS",
-      "details": "Branch: paper-test | Commit: ab613fd6",
+      "details": "Branch: paper-test | Commit: 9b887109",
       "expected": true,
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:11.049956+00:00"
+      "timestamp": "2026-12-21T10:51:40.210136+00:00"
     },
     {
       "name": "git_clean_working_tree_verified",
@@ -348,7 +348,7 @@
       "observed": false,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:11.049956+00:00"
+      "timestamp": "2026-12-21T10:51:40.210136+00:00"
     },
     {
       "name": "collection_summary_tables_exist",
@@ -362,7 +362,7 @@
         "results/tables/official/dataset_inventory.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:11.051962+00:00"
+      "timestamp": "2026-12-21T10:51:40.211136+00:00"
     },
     {
       "name": "data_provenance_manifest_verified",
@@ -375,7 +375,7 @@
         "results/metadata/official/data_provenance_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:46.539081+00:00"
+      "timestamp": "2026-12-21T10:51:46.748945+00:00"
     },
     {
       "name": "raw_match_and_lineup_counts_verified",
@@ -388,7 +388,7 @@
         "data/raw/2/27"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:46:46.565131+00:00"
+      "timestamp": "2026-12-21T10:51:46.782481+00:00"
     },
     {
       "name": "raw_event_count_matches_report",
@@ -401,7 +401,7 @@
         "results/tables/official/collection_report.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:27.349591+00:00"
+      "timestamp": "2026-12-21T10:52:24.223328+00:00"
     },
     {
       "name": "preprocessing_summary_tables_exist",
@@ -415,7 +415,7 @@
         "results/tables/official/sanity_checks.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:27.350577+00:00"
+      "timestamp": "2026-12-21T10:52:24.225328+00:00"
     },
     {
       "name": "sanity_checks_all_pass",
@@ -428,7 +428,7 @@
         "results/tables/official/sanity_checks.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:27.356579+00:00"
+      "timestamp": "2026-12-21T10:52:24.237216+00:00"
     },
     {
       "name": "clean_possessions_count_verified",
@@ -441,7 +441,7 @@
         "data/interim/official/possessions.parquet"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.136937+00:00"
+      "timestamp": "2026-12-21T10:52:24.417787+00:00"
     },
     {
       "name": "possession_unique_keys_verified",
@@ -454,7 +454,7 @@
         "data/interim/official/possessions.parquet"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.150938+00:00"
+      "timestamp": "2026-12-21T10:52:24.424201+00:00"
     },
     {
       "name": "min_passes_filter_verified",
@@ -465,7 +465,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.151941+00:00"
+      "timestamp": "2026-12-21T10:52:24.424201+00:00"
     },
     {
       "name": "regular_periods_only_verified",
@@ -476,7 +476,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.152936+00:00"
+      "timestamp": "2026-12-21T10:52:24.425225+00:00"
     },
     {
       "name": "pass_coordinates_and_players_non_null",
@@ -487,7 +487,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.158938+00:00"
+      "timestamp": "2026-12-21T10:52:24.431999+00:00"
     },
     {
       "name": "decision_0001_research_approval_status",
@@ -500,7 +500,7 @@
         "docs/decisions/0001-quy-tac-gan-nhan.md"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.159937+00:00"
+      "timestamp": "2026-12-21T10:52:24.432991+00:00"
     },
     {
       "name": "feature_names_json_dimensions_verified",
@@ -514,7 +514,7 @@
         "results/tables/official/graph_checks.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:28.162937+00:00"
+      "timestamp": "2026-12-21T10:52:24.433993+00:00"
     },
     {
       "name": "total_graphs_count_verified",
@@ -527,7 +527,7 @@
         "data/processed/official/graphs.pt"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:58.112865+00:00"
+      "timestamp": "2026-12-21T10:52:53.631509+00:00"
     },
     {
       "name": "positive_graphs_count_verified",
@@ -538,7 +538,7 @@
       "observed": 6153,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:58.352378+00:00"
+      "timestamp": "2026-12-21T10:52:53.813518+00:00"
     },
     {
       "name": "graph_tensors_dimensions_match_schema",
@@ -549,7 +549,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:47:58.484049+00:00"
+      "timestamp": "2026-12-21T10:52:53.953740+00:00"
     },
     {
       "name": "no_edges_after_first_shot_verified",
@@ -560,7 +560,7 @@
       "observed": 0,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:00.039168+00:00"
+      "timestamp": "2026-12-21T10:52:55.766105+00:00"
     },
     {
       "name": "normalized_coordinates_strictly_in_unit_interval",
@@ -571,7 +571,7 @@
       "observed": "[0.0000, 1.0000]",
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.408596+00:00"
+      "timestamp": "2026-12-21T10:52:57.319183+00:00"
     },
     {
       "name": "player_role_temporal_assumption_documented",
@@ -582,7 +582,7 @@
       "observed": "Documented",
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.408596+00:00"
+      "timestamp": "2026-12-21T10:52:57.319183+00:00"
     },
     {
       "name": "graph_size_distribution_consistent_with_post_truncation",
@@ -595,7 +595,7 @@
         "results/tables/official/graph_size_distribution.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.414442+00:00"
+      "timestamp": "2026-12-21T10:52:57.327178+00:00"
     },
     {
       "name": "matches_disjoint_and_counts_verified",
@@ -610,7 +610,7 @@
         "data/splits/test_matches.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.499640+00:00"
+      "timestamp": "2026-12-21T10:52:57.343184+00:00"
     },
     {
       "name": "graph_split_counts_verified",
@@ -623,7 +623,7 @@
         "results/tables/official/graph_split_summary.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.695360+00:00"
+      "timestamp": "2026-12-21T10:52:57.517626+00:00"
     },
     {
       "name": "dual_split_protocol_and_gate0_verified",
@@ -637,7 +637,7 @@
         "results/paper/leakage_audit_report.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.704455+00:00"
+      "timestamp": "2026-12-21T10:52:57.524624+00:00"
     },
     {
       "name": "multi_seed_metrics_artifact_present",
@@ -650,7 +650,7 @@
         "results/reproducibility/all_models_test_metrics_all_seeds.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.805842+00:00"
+      "timestamp": "2026-12-21T10:52:57.639477+00:00"
     },
     {
       "name": "b5_gcn_multi_seed_and_checkpoint_verified",
@@ -663,7 +663,7 @@
         "models/official/gcn_best.pt"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.853188+00:00"
+      "timestamp": "2026-12-21T10:52:57.646491+00:00"
     },
     {
       "name": "b5_mpnn_multi_seed_and_checkpoint_verified",
@@ -676,7 +676,7 @@
         "models/official/mpnn_best.pt"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.889197+00:00"
+      "timestamp": "2026-12-21T10:52:57.657479+00:00"
     },
     {
       "name": "b5_gatv2_multi_seed_and_checkpoint_verified",
@@ -689,7 +689,7 @@
         "models/official/gatv2_best.pt"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.914958+00:00"
+      "timestamp": "2026-12-21T10:52:57.666500+00:00"
     },
     {
       "name": "b5_graphsage_multi_seed_and_checkpoint_verified",
@@ -702,7 +702,7 @@
         "models/official/graphsage_best.pt"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.943063+00:00"
+      "timestamp": "2026-12-21T10:52:57.673481+00:00"
     },
     {
       "name": "b5_baselines_multi_seed_complete",
@@ -715,7 +715,7 @@
         "results/reproducibility/baselines_aggregate_summary.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.943063+00:00"
+      "timestamp": "2026-12-21T10:52:57.674489+00:00"
     },
     {
       "name": "model_comparison_has_all_7_models_5_seeds",
@@ -728,7 +728,7 @@
         "results/tables/official/model_comparison.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:01.958973+00:00"
+      "timestamp": "2026-12-21T10:52:57.684488+00:00"
     },
     {
       "name": "model_comparison_means_and_std_verified_from_all_seeds_metrics",
@@ -742,7 +742,7 @@
         "results/reproducibility/all_models_test_metrics_all_seeds.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:02.009473+00:00"
+      "timestamp": "2026-12-21T10:52:57.722682+00:00"
     },
     {
       "name": "model_metric_ci_file_present",
@@ -755,7 +755,7 @@
         "results/tables/official/model_metric_ci.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:02.010588+00:00"
+      "timestamp": "2026-12-21T10:52:57.723686+00:00"
     },
     {
       "name": "significance_tests_has_21_pairs_across_3_metrics",
@@ -768,7 +768,7 @@
         "results/tables/official/significance_tests.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:02.016476+00:00"
+      "timestamp": "2026-12-21T10:52:57.730642+00:00"
     },
     {
       "name": "holm_bonferroni_adjustment_validity",
@@ -781,7 +781,7 @@
         "results/tables/official/significance_tests.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:02.024474+00:00"
+      "timestamp": "2026-12-21T10:52:57.738678+00:00"
     },
     {
       "name": "independent_cluster_bootstrap_verification",
@@ -795,7 +795,7 @@
         "results/tables/official/significance_tests.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.614228+00:00"
+      "timestamp": "2026-12-21T10:53:20.093098+00:00"
     },
     {
       "name": "experiment_manifest_checkpoint_shas_verified",
@@ -808,7 +808,7 @@
         "results/metadata/official/experiment_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.627289+00:00"
+      "timestamp": "2026-12-21T10:53:20.104113+00:00"
     },
     {
       "name": "b7_readout_pooling_study_verified",
@@ -822,7 +822,7 @@
         "results/tables/official/readout_comparison_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.640910+00:00"
+      "timestamp": "2026-12-21T10:53:20.119100+00:00"
     },
     {
       "name": "b7_canonical_xai_samples_locked",
@@ -835,7 +835,7 @@
         "results/metadata/official/canonical_xai_samples.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.643910+00:00"
+      "timestamp": "2026-12-21T10:53:20.121119+00:00"
     },
     {
       "name": "b7_official_test_xai_generation_verified",
@@ -850,7 +850,7 @@
         "results/xai/official/mpnn/official_test/sparsity_fidelity_curves.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.681383+00:00"
+      "timestamp": "2026-12-21T10:53:20.128108+00:00"
     },
     {
       "name": "b8_xai_comparison_official_verified",
@@ -864,7 +864,7 @@
         "results/tables/official/xai_comparison_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.695337+00:00"
+      "timestamp": "2026-12-21T10:53:20.139093+00:00"
     },
     {
       "name": "b8_5seed_gate_d17_adebayo_perturbation_verified",
@@ -882,7 +882,7 @@
         "results/paper/phase1_reliability_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.852098+00:00"
+      "timestamp": "2026-12-21T10:53:20.180921+00:00"
     },
     {
       "name": "b9_crossfit_set_ab_leakage_audit_pass",
@@ -895,7 +895,7 @@
         "results/paper/leakage_audit_report.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.855104+00:00"
+      "timestamp": "2026-12-21T10:53:20.183903+00:00"
     },
     {
       "name": "b9_official_hybrid_centrality_synced_and_clean",
@@ -909,7 +909,7 @@
         "results/tables/official/hybrid_centrality_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.870365+00:00"
+      "timestamp": "2026-12-21T10:53:20.196904+00:00"
     },
     {
       "name": "b9_all_hybrid_tables_and_sensitivity_present",
@@ -932,7 +932,7 @@
         "results/paper/micro_macro_stratification.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.881356+00:00"
+      "timestamp": "2026-12-21T10:53:20.204892+00:00"
     },
     {
       "name": "b9_no_obsolete_legacy_artifacts",
@@ -943,7 +943,7 @@
       "observed": "found=[]",
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.882353+00:00"
+      "timestamp": "2026-12-21T10:53:20.204892+00:00"
     },
     {
       "name": "b10_cross_league_rq1_20_checkpoints_verified",
@@ -958,7 +958,7 @@
         "results/cross_league/official_5seed/manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.900704+00:00"
+      "timestamp": "2026-12-21T10:53:20.216890+00:00"
     },
     {
       "name": "b10_cross_league_rq2_rq3_all_explainers_synced",
@@ -975,7 +975,7 @@
         "results/cross_league/official_5seed/script14/hybrid_centrality_metrics.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.926460+00:00"
+      "timestamp": "2026-12-21T10:53:20.234896+00:00"
     },
     {
       "name": "b10_laliga_processed_graphs_accessible",
@@ -986,7 +986,7 @@
       "observed": true,
       "evidence_paths": [],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.926460+00:00"
+      "timestamp": "2026-12-21T10:53:20.234896+00:00"
     },
     {
       "name": "b10_paper_and_evidence_manifest_present",
@@ -1000,7 +1000,7 @@
         "paper/main.tex"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.928449+00:00"
+      "timestamp": "2026-12-21T10:53:20.236898+00:00"
     },
     {
       "name": "training_fairness_protocol_audit_verified",
@@ -1014,7 +1014,7 @@
         "results/tables/official/training_fairness_significance.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.938017+00:00"
+      "timestamp": "2026-12-21T10:53:20.242915+00:00"
     },
     {
       "name": "calibration_and_recalibration_audit_verified",
@@ -1028,7 +1028,7 @@
         "results/metadata/official/training_audit_calibration_manifest.json"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:26.951279+00:00"
+      "timestamp": "2026-12-21T10:53:20.251010+00:00"
     },
     {
       "name": "statistical_significance_suite_verified",
@@ -1048,7 +1048,7 @@
         "results/tables/official/baseline_feature_ablation_ci.csv"
       ],
       "command_or_source": "audit_pipeline",
-      "timestamp": "2026-12-21T10:48:27.221324+00:00"
+      "timestamp": "2026-12-21T10:53:20.551280+00:00"
     }
   ],
   "evidence_paths": [
