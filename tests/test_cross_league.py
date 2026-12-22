@@ -49,9 +49,7 @@ def test_cross_league_player_reference_stats() -> None:
 
     df_ref = pd.read_parquet(ref_path)
     assert len(df_ref) >= 400
-    expected_cols = [
-        "player_id", "player_name", "team_name", "key_passes", "assists", "xA"
-    ]
+    expected_cols = ["player_id", "player_name", "team_name", "key_passes", "assists", "xA"]
     for col in expected_cols:
         assert col in df_ref.columns, f"Thiếu cột {col}"
 
@@ -83,7 +81,9 @@ def test_cross_league_model_transfer_metrics() -> None:
 
     assert abs(mpnn_deg) < abs(gcn_deg), f"MPNN ({mpnn_deg}) không bền vững hơn GCN ({gcn_deg})"
     assert abs(mpnn_deg) < abs(gat_deg), f"MPNN ({mpnn_deg}) không bền vững hơn GATv2 ({gat_deg})"
-    assert abs(mpnn_deg) < abs(sage_deg), f"MPNN ({mpnn_deg}) không bền vững hơn GraphSAGE ({sage_deg})"
+    assert abs(mpnn_deg) < abs(
+        sage_deg
+    ), f"MPNN ({mpnn_deg}) không bền vững hơn GraphSAGE ({sage_deg})"
 
 
 def test_cross_league_xai_metrics_and_gate_d17() -> None:

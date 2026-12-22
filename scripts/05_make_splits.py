@@ -145,9 +145,15 @@ def main() -> int:
         cf_path = out_split_dir / "set_a_crossfit_5fold.json"
         cf_meta = _json.loads(cf_path.read_text(encoding="utf-8")) if cf_path.exists() else None
         ev_path = interim_dir / "events.parquet"
-        ev_df = pd.read_parquet(ev_path, columns=["match_id", "team_id"]) if ev_path.exists() else None
-        proto_df, _ = compute_protocol_overlap(splits, ab_meta, set_a_crossfit=cf_meta, events_df=ev_df)
-        proto_df.to_csv(tables_dir / "split_protocols_overview.csv", index=False, encoding="utf-8-sig")
+        ev_df = (
+            pd.read_parquet(ev_path, columns=["match_id", "team_id"]) if ev_path.exists() else None
+        )
+        proto_df, _ = compute_protocol_overlap(
+            splits, ab_meta, set_a_crossfit=cf_meta, events_df=ev_df
+        )
+        proto_df.to_csv(
+            tables_dir / "split_protocols_overview.csv", index=False, encoding="utf-8-sig"
+        )
 
     print("\n=== KIỂM TRA TOÀN VẸN PHÂN CHIA (CHỐNG RÒ RỈ) ===")
     print(checks_df.to_string(index=False))

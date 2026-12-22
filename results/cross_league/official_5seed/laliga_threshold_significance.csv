@@ -1,0 +1,25 @@
+metric,model_a,model_b,diff_a_minus_b,ci95_low,ci95_high,p_value,p_value_holm,significant_holm_0.05,verdict
+accuracy,gcn,gatv2,-0.0138,-0.0162,-0.0114,0.001,0.006,True,gatv2 tốt hơn
+accuracy,gcn,graphsage,-0.0378,-0.04,-0.0355,0.001,0.006,True,graphsage tốt hơn
+accuracy,gcn,mpnn,-0.0563,-0.0592,-0.0535,0.001,0.006,True,mpnn tốt hơn
+accuracy,gatv2,graphsage,-0.024,-0.026,-0.022,0.001,0.006,True,graphsage tốt hơn
+accuracy,gatv2,mpnn,-0.0425,-0.0451,-0.0399,0.001,0.006,True,mpnn tốt hơn
+accuracy,graphsage,mpnn,-0.0185,-0.0207,-0.0164,0.001,0.006,True,mpnn tốt hơn
+precision,gcn,gatv2,-0.0263,-0.0315,-0.021,0.001,0.006,True,gatv2 tốt hơn
+precision,gcn,graphsage,-0.0784,-0.0841,-0.0726,0.001,0.006,True,graphsage tốt hơn
+precision,gcn,mpnn,-0.1355,-0.1425,-0.1284,0.001,0.006,True,mpnn tốt hơn
+precision,gatv2,graphsage,-0.0521,-0.0573,-0.0469,0.001,0.006,True,graphsage tốt hơn
+precision,gatv2,mpnn,-0.1091,-0.1162,-0.1024,0.001,0.006,True,mpnn tốt hơn
+precision,graphsage,mpnn,-0.0571,-0.0639,-0.0506,0.001,0.006,True,mpnn tốt hơn
+recall,gcn,gatv2,0.0079,-0.0007,0.0165,0.065,0.1769,False,không khác biệt có ý nghĩa
+recall,gcn,graphsage,0.0453,0.038,0.0533,0.001,0.006,True,gcn tốt hơn
+recall,gcn,mpnn,-0.0013,-0.0118,0.009,0.8196,0.8196,False,không khác biệt có ý nghĩa
+recall,gatv2,graphsage,0.0374,0.03,0.0451,0.001,0.006,True,gatv2 tốt hơn
+recall,gatv2,mpnn,-0.0092,-0.0191,0.0004,0.059,0.1769,False,không khác biệt có ý nghĩa
+recall,graphsage,mpnn,-0.0466,-0.0555,-0.038,0.001,0.006,True,mpnn tốt hơn
+f1,gcn,gatv2,-0.0175,-0.0233,-0.0116,0.001,0.006,True,gatv2 tốt hơn
+f1,gcn,graphsage,-0.0422,-0.0478,-0.0363,0.001,0.006,True,graphsage tốt hơn
+f1,gcn,mpnn,-0.0964,-0.1036,-0.0891,0.001,0.006,True,mpnn tốt hơn
+f1,gatv2,graphsage,-0.0247,-0.0301,-0.0191,0.001,0.006,True,graphsage tốt hơn
+f1,gatv2,mpnn,-0.0789,-0.0857,-0.0721,0.001,0.006,True,mpnn tốt hơn
+f1,graphsage,mpnn,-0.0542,-0.0608,-0.0479,0.001,0.006,True,mpnn tốt hơn

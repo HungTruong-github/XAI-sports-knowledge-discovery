@@ -1,0 +1,5 @@
+﻿explainer,metric,n_train_players,n_test_players,r2_pure_centrality,r2_full_model,delta_r2,ci_lower,ci_upper,player_boot_p,cluster_ci_lower,cluster_ci_upper,cluster_boot_p,n_clusters,sig_player_0.05,sig_team_cluster_0.05,player_boot_p_holm,cluster_boot_p_holm,sig_team_holm_0.05
+progressive_pass,xt_per_90,318,314,0.2455,0.3278,0.0822,0.0372,0.1266,0.003,0.0377,0.1194,0.002,20,True,True,0.004,0.004,True
+progressive_pass,xA_per_90,318,314,0.0007,0.2692,0.2685,0.2021,0.3293,0.001,0.2214,0.3112,0.001,20,True,True,0.004,0.004,True
+progressive_pass,key_passes_per_90,318,314,0.0037,0.2805,0.2768,0.2107,0.342,0.001,0.2179,0.3355,0.001,20,True,True,0.004,0.004,True
+progressive_pass,assists_per_90,318,314,0.0005,0.1628,0.1623,0.1108,0.2141,0.001,0.1199,0.2072,0.001,20,True,True,0.004,0.004,True

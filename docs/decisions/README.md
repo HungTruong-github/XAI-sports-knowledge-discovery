@@ -4,8 +4,7 @@ Thư mục này ghi lại **các quyết định nghiên cứu quan trọng** c�
 
 ## Vì sao cần thư mục này
 
-Cả `docs/XAI-Football_Project_Content.md` (mục 10, 18, 21) lẫn
-`docs/Quy_trinh_XAI_Football.md` (mục 12) đều nhấn mạnh: có những quyết định
+[`docs/Quy_trinh_XAI_Football.md`](../Quy_trinh_XAI_Football.md) (mục 12) nhấn mạnh rằng có những quyết định
 **phải chốt trước khi code** và **phải trình bày rõ căn cứ** trong khóa luận,
 nếu không hội đồng sẽ đặt câu hỏi về tính "thủ công, thiếu căn cứ".
 

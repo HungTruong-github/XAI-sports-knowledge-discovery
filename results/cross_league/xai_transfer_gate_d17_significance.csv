@@ -1,0 +1,11 @@
+﻿metric,method_a,method_b,diff_a_minus_b,ci95_low,ci95_high,p_value,n_clusters,p_value_holm,significant_holm_0.05,verdict,scope
+delta_fidelity,gnn_explainer,random,0.132779,0.106961,0.157889,0.001,225,0.015,True,gnn_explainer tốt hơn,ref_seed456_1200g
+delta_fidelity,edge_gradient,random,0.228899,0.203926,0.253373,0.001,225,0.015,True,edge_gradient tốt hơn,ref_seed456_1200g
+delta_fidelity,progressive_pass,random,-0.001504,-0.02353,0.020493,0.8966,225,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1200g
+delta_fidelity,last_edge,random,0.256848,0.232111,0.281062,0.001,225,0.015,True,last_edge tốt hơn,ref_seed456_1200g
+delta_fidelity,random,pg_explainer,-0.229096,-0.253069,-0.204869,0.001,225,0.015,True,pg_explainer tốt hơn,ref_seed456_1200g
+delta_fidelity,gnn_explainer,random,0.147787,0.123262,0.172484,0.001,225,0.015,True,gnn_explainer tốt hơn,5seed_common
+delta_fidelity,edge_gradient,random,0.23499,0.20976,0.260579,0.001,225,0.015,True,edge_gradient tốt hơn,5seed_common
+delta_fidelity,progressive_pass,random,-0.018165,-0.041088,0.006039,0.1379,225,0.1379,False,không khác biệt có ý nghĩa,5seed_common
+delta_fidelity,last_edge,random,0.25394,0.228256,0.28035,0.001,225,0.015,True,last_edge tốt hơn,5seed_common
+delta_fidelity,random,pg_explainer,-0.219303,-0.245053,-0.194333,0.001,225,0.015,True,pg_explainer tốt hơn,5seed_common

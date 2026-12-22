@@ -77,7 +77,9 @@ def test_select_fold_graphs_deterministic():
                     possession_id=pid,
                 )
             )
-    selected, n_m = mod._select_fold_graphs(graphs, target_mids={10, 20}, min_edges=4, max_graphs_per_match=2)
+    selected, n_m = mod._select_fold_graphs(
+        graphs, target_mids={10, 20}, min_edges=4, max_graphs_per_match=2
+    )
     assert n_m == 2
     assert [(int(g.match_id), int(g.possession_id)) for g in selected] == [
         (10, 1),

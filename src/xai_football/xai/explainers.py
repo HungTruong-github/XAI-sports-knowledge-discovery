@@ -138,7 +138,9 @@ class BaseGraphExplainer:
             target=self._extract_target(data),
             pred_prob=prob,
             edge_mask=np.zeros(0, dtype=float),
-            node_mask=np.zeros((num_nodes, data.x.shape[1]), dtype=float) if include_node_mask else None,
+            node_mask=(
+                np.zeros((num_nodes, data.x.shape[1]), dtype=float) if include_node_mask else None
+            ),
             explainer_name=explainer_name,
             num_nodes=num_nodes,
             num_edges=0,
@@ -185,7 +187,9 @@ class FootballGNNExplainer(BaseGraphExplainer):
         prob, num_nodes, num_edges = self._predict_prob(data)
 
         if num_edges == 0:
-            return self._empty_result(data, graph_index, prob, "GNNExplainer", include_node_mask=True)
+            return self._empty_result(
+                data, graph_index, prob, "GNNExplainer", include_node_mask=True
+            )
 
         kwargs: dict[str, Any] = {}
         if hasattr(data, "edge_attr") and data.edge_attr is not None:
@@ -250,7 +254,11 @@ class FootballPGExplainer(BaseGraphExplainer):
 
     def train_on_graphs(self, train_graphs: list[Data], max_graphs: int = 500) -> None:
         """Huấn luyện mạng giải thích PGExplainer theo quyết định D8."""
-        subset = [g for g in train_graphs[:max_graphs] if g.edge_index is not None and g.edge_index.shape[1] > 0]
+        subset = [
+            g
+            for g in train_graphs[:max_graphs]
+            if g.edge_index is not None and g.edge_index.shape[1] > 0
+        ]
         if not subset:
             logger.warning("Không có đồ thị hợp lệ (>0 cạnh) để huấn luyện PGExplainer.")
             return
@@ -303,7 +311,9 @@ class FootballPGExplainer(BaseGraphExplainer):
                 )
 
         if successful_steps == 0:
-            raise RuntimeError("PGExplainer không thực hiện được bất kỳ bước huấn luyện nào thành công.")
+            raise RuntimeError(
+                "PGExplainer không thực hiện được bất kỳ bước huấn luyện nào thành công."
+            )
 
         self.is_trained = True
         logger.info("PGExplainer đã huấn luyện thành công (%d bước tối ưu)", successful_steps)
@@ -449,8 +459,17 @@ class ProgressivePassExplainer(BaseGraphExplainer):
             return self._empty_result(data, graph_index, prob, "ProgressivePassExplainer")
 
         edge_attr = getattr(data, "edge_attr", None)
-        if edge_attr is not None and edge_attr.ndim == 2 and edge_attr.shape[1] > max(self.start_x_idx, self.end_x_idx):
-            delta_x = (edge_attr[:, self.end_x_idx] - edge_attr[:, self.start_x_idx]).detach().cpu().numpy()
+        if (
+            edge_attr is not None
+            and edge_attr.ndim == 2
+            and edge_attr.shape[1] > max(self.start_x_idx, self.end_x_idx)
+        ):
+            delta_x = (
+                (edge_attr[:, self.end_x_idx] - edge_attr[:, self.start_x_idx])
+                .detach()
+                .cpu()
+                .numpy()
+            )
             edge_mask = _normalize_mask(delta_x)
         else:
             edge_mask = np.zeros(num_edges, dtype=float)
@@ -501,7 +520,11 @@ class EdgeGradientExplainer(BaseGraphExplainer):
 
             if edge_in is not None:
                 grad = torch.autograd.grad(target_obj, edge_in, allow_unused=True)[0]
-                raw_scores = torch.norm(grad, p=2, dim=-1) if grad is not None else torch.zeros(num_edges, device=self.device)
+                raw_scores = (
+                    torch.norm(grad, p=2, dim=-1)
+                    if grad is not None
+                    else torch.zeros(num_edges, device=self.device)
+                )
             else:
                 grad_x = torch.autograd.grad(target_obj, x_in, allow_unused=True)[0]
                 if grad_x is not None:
@@ -556,9 +579,19 @@ def build_explainer(
         return RandomExplainer(model=model, seed=samp_seed, n_runs=n_runs, device=device)
     elif name_clean in ("last_edge_explainer", "lastedgeexplainer", "last_edge", "lastedge"):
         return LastEdgeExplainer(model=model, device=device)
-    elif name_clean in ("progressive_pass_explainer", "progressivepassexplainer", "progressive_pass", "progressivepass"):
+    elif name_clean in (
+        "progressive_pass_explainer",
+        "progressivepassexplainer",
+        "progressive_pass",
+        "progressivepass",
+    ):
         return ProgressivePassExplainer(model=model, device=device)
-    elif name_clean in ("edge_gradient_explainer", "edgegradientexplainer", "edge_gradient", "edgegradient"):
+    elif name_clean in (
+        "edge_gradient_explainer",
+        "edgegradientexplainer",
+        "edge_gradient",
+        "edgegradient",
+    ):
         return EdgeGradientExplainer(model=model, device=device)
     else:
         raise ValueError(

@@ -52,7 +52,15 @@ from xai_football.evaluation.metrics import (  # noqa: E402
     compute_binary_metrics,
     find_best_threshold,
 )
-from xai_football.evaluation.significance import compare_models  # noqa: E402
+from xai_football.evaluation.significance import (  # noqa: E402
+    _finalize_pairwise_holm,
+    align_predictions,
+    bootstrap_metric_matrix,
+    compare_models,
+    compare_models_thresholded,
+    point_metric,
+    two_sided_bootstrap_p,
+)
 from xai_football.graphs.ablation import (  # noqa: E402
     coalesce_weighted_graphs,
     disable_message_passing,
@@ -203,7 +211,11 @@ def _run_worker_job(job: dict[str, Any]) -> dict[str, Any]:
     device_str: str = job["device"]
 
     metrics_out_path: str = job["metrics_out_path"]
-    if not job.get("overwrite", False) and Path(metrics_out_path).exists() and Path(pred_out_path).exists():
+    if (
+        not job.get("overwrite", False)
+        and Path(metrics_out_path).exists()
+        and Path(pred_out_path).exists()
+    ):
         import json as _json
 
         return _json.loads(Path(metrics_out_path).read_text(encoding="utf-8"))
@@ -345,7 +357,9 @@ def _aggregate_seed_rows(
             "edge_in_dim": int(sub["edge_in_dim"].iloc[0]),
             "n_params": int(sub["n_params"].iloc[0]),
             "val_auc_pr_mean": round(float(sub["val_auc_pr"].mean()), 4),
-            "val_auc_pr_std": round(float(sub["val_auc_pr"].std(ddof=1)) if len(sub) > 1 else 0.0, 4),
+            "val_auc_pr_std": round(
+                float(sub["val_auc_pr"].std(ddof=1)) if len(sub) > 1 else 0.0, 4
+            ),
         }
         for m in METRICS:
             row[f"{m}_mean"] = round(float(sub[m].mean()), 4)
@@ -440,7 +454,12 @@ def main() -> int:
             "edges_after_coalesce": e_after,
             "reduction_pct": round(100.0 * (e_before - e_after) / max(1, e_before), 2),
         }
-        logger.info("Coalesce weighted: %d -> %d cạnh (-%.2f%%)", e_before, e_after, coal_stats["reduction_pct"])
+        logger.info(
+            "Coalesce weighted: %d -> %d cạnh (-%.2f%%)",
+            e_before,
+            e_after,
+            coal_stats["reduction_pct"],
+        )
         variant_meta["mpnn_coalesce_weighted"] = {
             "group": "structural",
             "description": "MPNN gộp đa cạnh cùng (u,v) + trọng số bội số (13D edge_attr)",
@@ -476,7 +495,12 @@ def main() -> int:
             "nodes_total": n_tot,
             "pct_nodes_changed": round(100.0 * n_chg / max(1, n_tot), 4),
         }
-        logger.info("Starting roles: %d/%d nút đổi vai trò (%.2f%%)", n_chg, n_tot, role_stats["pct_nodes_changed"])
+        logger.info(
+            "Starting roles: %d/%d nút đổi vai trò (%.2f%%)",
+            n_chg,
+            n_tot,
+            role_stats["pct_nodes_changed"],
+        )
         variant_meta["starting_roles"] = {
             "group": "sensitivity",
             "description": "Thay vai trò chủ đạo trận bằng vai trò xuất phát đầu trận",
@@ -508,7 +532,8 @@ def main() -> int:
         variant_graphs["open_play_only"] = (sub_op, mpnn_cfg)
 
     play_patterns_by_key: dict[tuple[int, int], str | None] = {
-        (int(g.match_id), int(g.possession_id)): getattr(g, "play_pattern", None) for g in raw_graphs
+        (int(g.match_id), int(g.possession_id)): getattr(g, "play_pattern", None)
+        for g in raw_graphs
     }
     edges_by_key: dict[tuple[int, int], int] = {
         (int(g.match_id), int(g.possession_id)): int(g.edge_index.size(1)) for g in raw_graphs
@@ -526,10 +551,20 @@ def main() -> int:
         threads_per_worker = 1 if n_workers > 1 else min(4, os.cpu_count() or 4)
 
         for variant in selected_variants:
-            v_graphs, v_cfg = variant_graphs[variant]
-            pack = _pack_dataset(v_graphs, splits)
+            needs_variant = bool(args.overwrite) or any(
+                not (
+                    (pred_dir / variant / f"seed_{seed}_test_predictions.parquet").exists()
+                    and (pred_dir / variant / f"seed_{seed}_metrics.json").exists()
+                )
+                for seed in seeds
+            )
             pack_file = tmp_path / f"{variant}.pt"
-            torch.save(pack, pack_file)
+            if needs_variant:
+                v_graphs, v_cfg = variant_graphs[variant]
+                pack = _pack_dataset(v_graphs, splits)
+                torch.save(pack, pack_file)
+            else:
+                _, v_cfg = variant_graphs[variant]
             for seed in seeds:
                 jobs.append(
                     {
@@ -538,7 +573,9 @@ def main() -> int:
                         "model_cfg": v_cfg,
                         "train_cfg": train_cfg,
                         "pack_path": str(pack_file),
-                        "pred_out_path": str(pred_dir / variant / f"seed_{seed}_test_predictions.parquet"),
+                        "pred_out_path": str(
+                            pred_dir / variant / f"seed_{seed}_test_predictions.parquet"
+                        ),
                         "metrics_out_path": str(pred_dir / variant / f"seed_{seed}_metrics.json"),
                         "overwrite": bool(args.overwrite),
                         "epochs": epochs,
@@ -552,19 +589,24 @@ def main() -> int:
         del variant_graphs  # Giải phóng RAM trước khi spawn workers
         gc.collect()
 
+        missing_jobs = sum(
+            bool(args.overwrite)
+            or not (Path(j["metrics_out_path"]).exists() and Path(j["pred_out_path"]).exists())
+            for j in jobs
+        )
+        run_workers = n_workers if missing_jobs > 0 else 1
+
         logger.info(
-            "Chạy %d tác vụ (%d biến thể x %d seeds) với workers=%d (threads/worker=%d, epochs<=%d, patience=%d)...",
+            "Chạy %d tác vụ (%d cần train, %d biến thể x %d seeds) với workers=%d...",
             len(jobs),
+            missing_jobs,
             len(selected_variants),
             len(seeds),
-            n_workers,
-            threads_per_worker,
-            epochs,
-            patience,
+            run_workers,
         )
 
         results: list[dict[str, Any]] = []
-        if n_workers == 1:
+        if run_workers == 1:
             for job in jobs:
                 res = _run_worker_job(job)
                 results.append(res)
@@ -609,12 +651,21 @@ def main() -> int:
     # Tách sensitivity riêng (nếu có mpnn_full thì đưa thêm dòng match_dominant_roles tham chiếu vào sensitivity)
     if not df_struct_all.empty:
         struct_agg = _aggregate_seed_rows(df_struct_all, variant_meta)
-        save_atomic_csv(df_struct_all.drop(columns=["pred_path"]), tables_dir / "graph_ablation_all_seeds.csv")
+        save_atomic_csv(
+            df_struct_all.drop(columns=["pred_path"]), tables_dir / "graph_ablation_all_seeds.csv"
+        )
         save_atomic_csv(struct_agg, tables_dir / "graph_ablation_comparison.csv")
         print("\n=== GRAPH STRUCTURAL ABLATION (TEST MEAN ± STD) ===")
         print(
             struct_agg[
-                ["variant", "n_test_graphs", "auc_pr_mean", "auc_pr_std", "auc_roc_mean", "brier_score_mean"]
+                [
+                    "variant",
+                    "n_test_graphs",
+                    "auc_pr_mean",
+                    "auc_pr_std",
+                    "auc_roc_mean",
+                    "brier_score_mean",
+                ]
             ].to_string(index=False)
         )
 
@@ -628,13 +679,27 @@ def main() -> int:
         sens_agg = _aggregate_seed_rows(df_sens_all, sens_meta)
         # Bổ sung lát cắt in-domain từ mpnn_full (không retrain) cho >=3, >=4 và Open-Play
         if "mpnn_full" in variant_meta:
-            mpnn_seed_files = df_all[df_all["variant"] == "mpnn_full"].sort_values("seed")[
-                ["seed", "threshold", "pred_path"]
-            ].to_dict("records")
+            mpnn_seed_files = (
+                df_all[df_all["variant"] == "mpnn_full"]
+                .sort_values("seed")[["seed", "threshold", "pred_path"]]
+                .to_dict("records")
+            )
             slice_specs = [
-                ("mpnn_full_slice_ge3", "Cắt test >= 3 cạnh trên MPNN chính thức (không retrain)", lambda k: edges_by_key.get(k, 0) >= 3),
-                ("mpnn_full_slice_ge4", "Cắt test >= 4 cạnh trên MPNN chính thức (không retrain)", lambda k: edges_by_key.get(k, 0) >= 4),
-                ("mpnn_full_slice_open_play", "Cắt test Regular Play trên MPNN chính thức (không retrain)", lambda k: play_patterns_by_key.get(k) == "Regular Play"),
+                (
+                    "mpnn_full_slice_ge3",
+                    "Cắt test >= 3 cạnh trên MPNN chính thức (không retrain)",
+                    lambda k: edges_by_key.get(k, 0) >= 3,
+                ),
+                (
+                    "mpnn_full_slice_ge4",
+                    "Cắt test >= 4 cạnh trên MPNN chính thức (không retrain)",
+                    lambda k: edges_by_key.get(k, 0) >= 4,
+                ),
+                (
+                    "mpnn_full_slice_open_play",
+                    "Cắt test Regular Play trên MPNN chính thức (không retrain)",
+                    lambda k: play_patterns_by_key.get(k) == "Regular Play",
+                ),
             ]
             slice_rows: list[dict[str, Any]] = []
             for s_name, s_desc, s_pred in slice_specs:
@@ -642,7 +707,10 @@ def main() -> int:
                 n_sub_test = 0
                 for rec in mpnn_seed_files:
                     pf = pd.read_parquet(rec["pred_path"])
-                    mask = [(s_pred((int(m), int(p)))) for m, p in zip(pf["match_id"], pf["possession_id"], strict=True)]
+                    mask = [
+                        (s_pred((int(m), int(p))))
+                        for m, p in zip(pf["match_id"], pf["possession_id"], strict=True)
+                    ]
                     sub_pf = pf[mask]
                     n_sub_test = len(sub_pf)
                     if n_sub_test:
@@ -660,27 +728,46 @@ def main() -> int:
                         "group": "sensitivity_slice",
                         "description": s_desc,
                         "n_seeds": len(sm_df),
-                        "n_train_graphs": int(sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_train_graphs"].iloc[0]),
-                        "n_val_graphs": int(sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_val_graphs"].iloc[0]),
+                        "n_train_graphs": int(
+                            sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_train_graphs"].iloc[
+                                0
+                            ]
+                        ),
+                        "n_val_graphs": int(
+                            sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_val_graphs"].iloc[0]
+                        ),
                         "n_test_graphs": n_sub_test,
                         "edge_in_dim": 12,
-                        "n_params": int(sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_params"].iloc[0]),
+                        "n_params": int(
+                            sens_agg.loc[sens_agg["variant"] == "mpnn_full", "n_params"].iloc[0]
+                        ),
                         "val_auc_pr_mean": None,
                         "val_auc_pr_std": None,
                     }
                     for m in METRICS:
                         s_row[f"{m}_mean"] = round(float(sm_df[m].mean()), 4)
-                        s_row[f"{m}_std"] = round(float(sm_df[m].std(ddof=1)) if len(sm_df) > 1 else 0.0, 4)
+                        s_row[f"{m}_std"] = round(
+                            float(sm_df[m].std(ddof=1)) if len(sm_df) > 1 else 0.0, 4
+                        )
                     s_row["best_epoch_mean"] = None
                     slice_rows.append(s_row)
             if slice_rows:
                 sens_agg = pd.concat([sens_agg, pd.DataFrame(slice_rows)], ignore_index=True)
-        save_atomic_csv(df_sens_all.drop(columns=["pred_path"]), tables_dir / "graph_sensitivity_all_seeds.csv")
+        save_atomic_csv(
+            df_sens_all.drop(columns=["pred_path"]), tables_dir / "graph_sensitivity_all_seeds.csv"
+        )
         save_atomic_csv(sens_agg, tables_dir / "graph_sensitivity_comparison.csv")
         print("\n=== GRAPH CONSTRUCTION SENSITIVITY (TEST MEAN ± STD) ===")
         print(
             sens_agg[
-                ["variant", "n_test_graphs", "auc_pr_mean", "auc_pr_std", "auc_roc_mean", "brier_score_mean"]
+                [
+                    "variant",
+                    "n_test_graphs",
+                    "auc_pr_mean",
+                    "auc_pr_std",
+                    "auc_roc_mean",
+                    "brier_score_mean",
+                ]
             ].to_string(index=False)
         )
 
@@ -716,6 +803,173 @@ def main() -> int:
         ]
         if not mpnn_rows.empty:
             print(mpnn_rows.to_string(index=False))
+
+    # Kiểm định 95% CI & significance cho các biến thể Graph Sensitivity (kèm matched subsets)
+    if not df_sens_all.empty and "mpnn_full" in variant_meta:
+        sens_ci_frames: list[pd.DataFrame] = []
+        sens_pair_rows: list[dict[str, Any]] = []
+
+        def _load_variant_preds(
+            var_name: str, key_filter=None
+        ) -> tuple[pd.DataFrame, list[np.ndarray], list[float]]:
+            sub_rows = df_all[df_all["variant"] == var_name].sort_values("seed")
+            dfs = [pd.read_parquet(p) for p in sub_rows["pred_path"].tolist()]
+            ths = [float(t) for t in sub_rows["threshold"].tolist()]
+            if key_filter is not None:
+                dfs = [
+                    d[
+                        [
+                            key_filter((int(m), int(p)))
+                            for m, p in zip(d["match_id"], d["possession_id"], strict=True)
+                        ]
+                    ].reset_index(drop=True)
+                    for d in dfs
+                ]
+            ref = dfs[0][["match_id", "possession_id", "y_true"]].reset_index(drop=True)
+            probs = [align_predictions(ref, d, "y_prob") for d in dfs]
+            return ref, probs, ths
+
+        slice_preds_map = {
+            "mpnn_full_slice_ge3": lambda k: edges_by_key.get(k, 0) >= 3,
+            "mpnn_full_slice_ge4": lambda k: edges_by_key.get(k, 0) >= 4,
+            "mpnn_full_slice_open_play": lambda k: play_patterns_by_key.get(k) == "Regular Play",
+        }
+        sens_bundles: dict[str, tuple[pd.DataFrame, list[np.ndarray], list[float]]] = {}
+        for v_name in sens_agg["variant"].tolist():
+            if v_name in slice_preds_map:
+                sens_bundles[v_name] = _load_variant_preds("mpnn_full", slice_preds_map[v_name])
+            elif v_name in df_all["variant"].values:
+                sens_bundles[v_name] = _load_variant_preds(v_name)
+
+        for v_name, (v_ref, v_probs, v_ths) in sens_bundles.items():
+            ci_c, _ = compare_models(
+                v_ref["y_true"].to_numpy(int),
+                v_ref["match_id"].to_numpy(),
+                {v_name: v_probs},
+                metrics=("auc_pr", "auc_roc", "brier_score"),
+                n_boot=int(args.n_boot),
+                seed=42,
+            )
+            ci_t, _ = compare_models_thresholded(
+                v_ref["y_true"].to_numpy(int),
+                v_ref["match_id"].to_numpy(),
+                {v_name: v_probs},
+                {v_name: v_ths},
+                metrics=("accuracy", "f1"),
+                n_boot=int(args.n_boot),
+                seed=42,
+            )
+            sens_ci_frames.extend([ci_c, ci_t])
+
+        # (A) Đối chiếu paired trên CÙNG tập possession
+        matched_pairs = [
+            ("starting_roles", "mpnn_full", "matched_all_6646"),
+            ("min_edges_ge_3", "mpnn_full_slice_ge3", "matched_subset"),
+            ("min_edges_ge_4", "mpnn_full_slice_ge4", "matched_subset"),
+            ("open_play_only", "mpnn_full_slice_open_play", "matched_subset"),
+        ]
+        for va, vb, scope_tag in matched_pairs:
+            if va not in sens_bundles or vb not in sens_bundles:
+                continue
+            ref_a, probs_a, _ = sens_bundles[va]
+            ref_b, probs_b, _ = sens_bundles[vb]
+            common = ref_a[["match_id", "possession_id", "y_true"]].merge(
+                ref_b[["match_id", "possession_id"]], on=["match_id", "possession_id"], how="inner"
+            )
+            idx_a = (
+                ref_a.reset_index()
+                .merge(common[["match_id", "possession_id"]], on=["match_id", "possession_id"])[
+                    "index"
+                ]
+                .to_numpy()
+            )
+            idx_b = (
+                ref_b.reset_index()
+                .merge(common[["match_id", "possession_id"]], on=["match_id", "possession_id"])[
+                    "index"
+                ]
+                .to_numpy()
+            )
+            _, p_df = compare_models(
+                common["y_true"].to_numpy(int),
+                common["match_id"].to_numpy(),
+                {va: [p[idx_a] for p in probs_a], vb: [p[idx_b] for p in probs_b]},
+                metrics=("auc_pr", "auc_roc", "brier_score"),
+                n_boot=int(args.n_boot),
+                seed=42,
+            )
+            p_df["contrast_scope"] = scope_tag
+            sens_pair_rows.extend(p_df.to_dict("records"))
+
+        # (B) Đối chiếu theo cùng 57 trận Test: biến thể lọc tập vs mpnn_full trên 6,646 đồ thị
+        if "mpnn_full" in sens_bundles:
+            ref_full, probs_full, _ = sens_bundles["mpnn_full"]
+            y_full = ref_full["y_true"].to_numpy(int)
+            g_full = ref_full["match_id"].to_numpy(int)
+            uniq_matches = np.sort(ref_full["match_id"].unique())
+            rng_m = np.random.default_rng(42)
+            picked_mids = [
+                rng_m.choice(uniq_matches, size=len(uniq_matches), replace=True)
+                for _ in range(int(args.n_boot))
+            ]
+            # Chuyển danh sách match thành hàng theo từng biến thể rồi ghép đối sánh theo từng cặp trận giống nhau
+            full_rows_by_m = {m: np.flatnonzero(g_full == m) for m in uniq_matches}
+            full_samples = [np.concatenate([full_rows_by_m[m] for m in pk]) for pk in picked_mids]
+            raw_domain_rows = []
+            for vf in ("min_edges_ge_3", "min_edges_ge_4", "open_play_only"):
+                if vf not in sens_bundles:
+                    continue
+                ref_f, probs_f, _ = sens_bundles[vf]
+                y_f = ref_f["y_true"].to_numpy(int)
+                g_f = ref_f["match_id"].to_numpy(int)
+                f_rows_by_m = {m: np.flatnonzero(g_f == m) for m in uniq_matches}
+                f_samples = [
+                    np.concatenate([f_rows_by_m[m] for m in pk if len(f_rows_by_m[m]) > 0])
+                    for pk in picked_mids
+                ]
+                for metric in ("auc_pr", "auc_roc", "brier_score"):
+                    pt_diff = point_metric(y_f, probs_f, metric) - point_metric(
+                        y_full, probs_full, metric
+                    )
+                    bt_f = bootstrap_metric_matrix(y_f, probs_f, f_samples, metric)
+                    bt_full = bootstrap_metric_matrix(y_full, probs_full, full_samples, metric)
+                    diffs = bt_f - bt_full
+                    raw_domain_rows.append(
+                        {
+                            "contrast_scope": "same_57_matches_vs_full_test",
+                            "metric": metric,
+                            "model_a": vf,
+                            "model_b": "mpnn_full",
+                            "diff_a_minus_b": round(pt_diff, 4),
+                            "ci95_low": round(float(np.nanpercentile(diffs, 2.5)), 4),
+                            "ci95_high": round(float(np.nanpercentile(diffs, 97.5)), 4),
+                            "p_value": two_sided_bootstrap_p(diffs),
+                            "_diff": pt_diff,
+                        }
+                    )
+            if raw_domain_rows:
+                sens_pair_rows.extend(
+                    _finalize_pairwise_holm(
+                        raw_domain_rows, group_cols=("contrast_scope",), alpha=0.05
+                    )
+                )
+
+        if sens_ci_frames:
+            save_atomic_csv(
+                pd.concat(sens_ci_frames, ignore_index=True),
+                tables_dir / "graph_sensitivity_ci.csv",
+            )
+        if sens_pair_rows:
+            sens_sig_df = pd.DataFrame(sens_pair_rows)
+            # Re-adjust Holm cleanly per (contrast_scope, metric) across matched sensitivity pairs
+            re_sens = []
+            for row in sens_sig_df.to_dict("records"):
+                row["_diff"] = float(row["diff_a_minus_b"])
+                re_sens.append(row)
+            sens_sig_df = pd.DataFrame(
+                _finalize_pairwise_holm(re_sens, group_cols=("contrast_scope",), alpha=0.05)
+            )
+            save_atomic_csv(sens_sig_df, tables_dir / "graph_sensitivity_significance.csv")
 
     manifest = {
         "generated_by": "scripts/06e_graph_ablation.py",

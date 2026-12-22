@@ -87,7 +87,11 @@ def main() -> int:
     logger.info("Đã lưu hybrid A/B split vào %s", hybrid_path)
 
     # 3. Tạo phân chia 5-fold cross-fitting NỘI BỘ tập Set A (D15, D16)
-    set_a_sub = match_stats[match_stats["match_id"].isin(set_a_matches)].sort_values(by="match_id").reset_index(drop=True)
+    set_a_sub = (
+        match_stats[match_stats["match_id"].isin(set_a_matches)]
+        .sort_values(by="match_id")
+        .reset_index(drop=True)
+    )
     a_mids = set_a_sub["match_id"].values
     a_strata = set_a_sub["strata"].values
 

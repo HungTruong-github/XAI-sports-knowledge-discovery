@@ -1,17 +1,142 @@
 {
   "step": "Phase 0/4: Hybrid Centrality Official Evaluation (Match-Disjoint Out-of-Sample Protocol)",
-  "run_id": "20261127_032643",
+  "explainer": "progressive_pass",
+  "run_id": "20261219_213550",
   "clean_working_tree": false,
-  "d17_note": "Gate D17 Note: PGExplainer achieved high cross-run stability (0.9872) for large-scale inference, but its Delta Fidelity (+0.0368) was lower than the Random baseline (+0.0496), failing strict Gate D17 criteria. Consequently, this player-level Hybrid Centrality evaluation serves as an exploratory methodological proof-of-concept demonstrating how GNN-XAI can be integrated with network centrality once a Gate D17-compliant explainer is available.",
+  "d17_validation": {
+    "explainer": "progressive_pass",
+    "gate_d17_status": "FAIL",
+    "gate_d17_delta_fid_diff": -0.0201,
+    "gate_d17_pass_rate": 0.0,
+    "zero_mask_fraction": 0.0,
+    "validation_tier": "EXPLORATORY_FAILED_D17",
+    "note": "progressive_pass KHÔNG đạt Gate D17 (Delta Fidelity vs Random = -0.0201, status = FAIL); kết quả chỉ mang tính đối chứng thăm dò.",
+    "source_table": "results/paper/xai_gate_d17_extended.csv"
+  },
+  "d17_note": "progressive_pass KHÔNG đạt Gate D17 (Delta Fidelity vs Random = -0.0201, status = FAIL); kết quả chỉ mang tính đối chứng thăm dò.",
   "decisions": {
     "D12": "unbiased player importance (mean per participation, global shrinkage m=20, min_possessions=30)",
-    "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure",
+    "D13": "match-to-season minute-weighted passing network, min 30 mins/match, betweenness primary measure (with pagerank, eigenvector, closeness, degree baselines)",
     "D14": "percentile rank normalization across qualified players (filtered min_minutes and goalkeepers pre-ranking)",
     "D15": "A/B match split (190 Set A, 190 Set B, disjoint halves), per-90 rates standardized by split minutes",
-    "D16": "Grid search alpha on Set A with split-half reliability constraint, evaluate Out-of-Sample on Set B",
-    "D17": "Gate D17 exploratory validation of PGExplainer in downstream metric formulation"
+    "D16": "Grid search alpha on Set A with split-half reliability constraint (verified over 50 random split-halves), evaluate Out-of-Sample on Set B",
+    "D17": "Dynamic Gate D17 status check for progressive_pass: EXPLORATORY_FAILED_D17"
   },
   "optimal_alpha": 0.65,
+  "repeated_split_half": {
+    "n_splits": 50,
+    "alpha_star_mode": 0.65,
+    "alpha_star_mode_freq": 1.0,
+    "alpha_star_mean": 0.65,
+    "alpha_star_std": 0.0
+  },
+  "repeated_split_half_curve": [
+    {
+      "alpha": 0.0,
+      "mean_split_half_rho": 0.6204,
+      "std_split_half_rho": 0.0268
+    },
+    {
+      "alpha": 0.05,
+      "mean_split_half_rho": 0.6129,
+      "std_split_half_rho": 0.0279
+    },
+    {
+      "alpha": 0.1,
+      "mean_split_half_rho": 0.6031,
+      "std_split_half_rho": 0.0291
+    },
+    {
+      "alpha": 0.15,
+      "mean_split_half_rho": 0.5898,
+      "std_split_half_rho": 0.0304
+    },
+    {
+      "alpha": 0.2,
+      "mean_split_half_rho": 0.5741,
+      "std_split_half_rho": 0.0313
+    },
+    {
+      "alpha": 0.25,
+      "mean_split_half_rho": 0.556,
+      "std_split_half_rho": 0.0331
+    },
+    {
+      "alpha": 0.3,
+      "mean_split_half_rho": 0.5388,
+      "std_split_half_rho": 0.0344
+    },
+    {
+      "alpha": 0.35,
+      "mean_split_half_rho": 0.5237,
+      "std_split_half_rho": 0.036
+    },
+    {
+      "alpha": 0.4,
+      "mean_split_half_rho": 0.5117,
+      "std_split_half_rho": 0.0369
+    },
+    {
+      "alpha": 0.45,
+      "mean_split_half_rho": 0.5077,
+      "std_split_half_rho": 0.0372
+    },
+    {
+      "alpha": 0.5,
+      "mean_split_half_rho": 0.5165,
+      "std_split_half_rho": 0.0371
+    },
+    {
+      "alpha": 0.55,
+      "mean_split_half_rho": 0.5381,
+      "std_split_half_rho": 0.0358
+    },
+    {
+      "alpha": 0.6,
+      "mean_split_half_rho": 0.5657,
+      "std_split_half_rho": 0.0341
+    },
+    {
+      "alpha": 0.65,
+      "mean_split_half_rho": 0.5921,
+      "std_split_half_rho": 0.0318
+    },
+    {
+      "alpha": 0.7,
+      "mean_split_half_rho": 0.6153,
+      "std_split_half_rho": 0.0303
+    },
+    {
+      "alpha": 0.75,
+      "mean_split_half_rho": 0.6356,
+      "std_split_half_rho": 0.0287
+    },
+    {
+      "alpha": 0.8,
+      "mean_split_half_rho": 0.6522,
+      "std_split_half_rho": 0.0285
+    },
+    {
+      "alpha": 0.85,
+      "mean_split_half_rho": 0.6664,
+      "std_split_half_rho": 0.0277
+    },
+    {
+      "alpha": 0.9,
+      "mean_split_half_rho": 0.6784,
+      "std_split_half_rho": 0.028
+    },
+    {
+      "alpha": 0.95,
+      "mean_split_half_rho": 0.6883,
+      "std_split_half_rho": 0.0279
+    },
+    {
+      "alpha": 1.0,
+      "mean_split_half_rho": 0.696,
+      "std_split_half_rho": 0.0278
+    }
+  ],
   "shrinkage_frozen_from_set_a": {
     "mu_global": 0.492087,
     "mu_no_last": 0.427101,
@@ -96,8 +221,153 @@
       0.0383,
       0.1255
     ],
-    "statistically_significant": true
+    "ci_95_team_cluster_bootstrap": [
+      0.0384,
+      0.1188
+    ],
+    "n_team_clusters": 20,
+    "statistically_significant": true,
+    "statistically_significant_team_clustered": true
   },
+  "out_of_sample_ols_all_metrics": [
+    {
+      "explainer": "progressive_pass",
+      "metric": "xt_per_90",
+      "n_train_players": 318,
+      "n_test_players": 314,
+      "r2_pure_centrality": 0.2455,
+      "r2_full_model": 0.3278,
+      "delta_r2": 0.0822,
+      "ci_lower": 0.0372,
+      "ci_upper": 0.1266,
+      "player_boot_p": 0.003,
+      "cluster_ci_lower": 0.0377,
+      "cluster_ci_upper": 0.1194,
+      "cluster_boot_p": 0.002,
+      "n_clusters": 20,
+      "sig_player_0.05": true,
+      "sig_team_cluster_0.05": true,
+      "player_boot_p_holm": 0.004,
+      "cluster_boot_p_holm": 0.004,
+      "sig_team_holm_0.05": true
+    },
+    {
+      "explainer": "progressive_pass",
+      "metric": "xA_per_90",
+      "n_train_players": 318,
+      "n_test_players": 314,
+      "r2_pure_centrality": 0.0007,
+      "r2_full_model": 0.2692,
+      "delta_r2": 0.2685,
+      "ci_lower": 0.2021,
+      "ci_upper": 0.3293,
+      "player_boot_p": 0.001,
+      "cluster_ci_lower": 0.2214,
+      "cluster_ci_upper": 0.3112,
+      "cluster_boot_p": 0.001,
+      "n_clusters": 20,
+      "sig_player_0.05": true,
+      "sig_team_cluster_0.05": true,
+      "player_boot_p_holm": 0.004,
+      "cluster_boot_p_holm": 0.004,
+      "sig_team_holm_0.05": true
+    },
+    {
+      "explainer": "progressive_pass",
+      "metric": "key_passes_per_90",
+      "n_train_players": 318,
+      "n_test_players": 314,
+      "r2_pure_centrality": 0.0037,
+      "r2_full_model": 0.2805,
+      "delta_r2": 0.2768,
+      "ci_lower": 0.2107,
+      "ci_upper": 0.342,
+      "player_boot_p": 0.001,
+      "cluster_ci_lower": 0.2179,
+      "cluster_ci_upper": 0.3355,
+      "cluster_boot_p": 0.001,
+      "n_clusters": 20,
+      "sig_player_0.05": true,
+      "sig_team_cluster_0.05": true,
+      "player_boot_p_holm": 0.004,
+      "cluster_boot_p_holm": 0.004,
+      "sig_team_holm_0.05": true
+    },
+    {
+      "explainer": "progressive_pass",
+      "metric": "assists_per_90",
+      "n_train_players": 318,
+      "n_test_players": 314,
+      "r2_pure_centrality": 0.0005,
+      "r2_full_model": 0.1628,
+      "delta_r2": 0.1623,
+      "ci_lower": 0.1108,
+      "ci_upper": 0.2141,
+      "player_boot_p": 0.001,
+      "cluster_ci_lower": 0.1199,
+      "cluster_ci_upper": 0.2072,
+      "cluster_boot_p": 0.001,
+      "n_clusters": 20,
+      "sig_player_0.05": true,
+      "sig_team_cluster_0.05": true,
+      "player_boot_p_holm": 0.004,
+      "cluster_boot_p_holm": 0.004,
+      "sig_team_holm_0.05": true
+    }
+  ],
+  "simple_hybrid_progressive_pass_ols": {
+    "r2_pure_centrality": 0.2455,
+    "r2_full_model": 0.5972,
+    "delta_r2": 0.3517,
+    "ci_lower": 0.2736,
+    "ci_upper": 0.441,
+    "player_boot_p": 0.002,
+    "cluster_ci_lower": 0.2847,
+    "cluster_ci_upper": 0.4525,
+    "cluster_boot_p": 0.002,
+    "n_clusters": 20
+  },
+  "position_stratification": [
+    {
+      "position_group": "DF",
+      "n_players": 131,
+      "mean_rank_centrality": 0.5636,
+      "mean_rank_xai": 0.3822,
+      "mean_hybrid": 0.5001,
+      "hc_spearman_xt90": 0.6976,
+      "cent_spearman_xt90": 0.5614,
+      "gain_xt90": 0.1361,
+      "hc_spearman_xa90": 0.4664,
+      "hc_spearman_kp90": 0.5392,
+      "pure_xai_spearman_kp90": 0.59
+    },
+    {
+      "position_group": "MF",
+      "n_players": 106,
+      "mean_rank_centrality": 0.6157,
+      "mean_rank_xai": 0.3972,
+      "mean_hybrid": 0.5392,
+      "hc_spearman_xt90": 0.5978,
+      "cent_spearman_xt90": 0.4491,
+      "gain_xt90": 0.1487,
+      "hc_spearman_xa90": 0.2671,
+      "hc_spearman_kp90": 0.3826,
+      "pure_xai_spearman_kp90": 0.4908
+    },
+    {
+      "position_group": "FW",
+      "n_players": 77,
+      "mean_rank_centrality": 0.2325,
+      "mean_rank_xai": 0.8419,
+      "mean_hybrid": 0.4458,
+      "hc_spearman_xt90": 0.3348,
+      "cent_spearman_xt90": 0.4879,
+      "gain_xt90": -0.1532,
+      "hc_spearman_xa90": 0.2349,
+      "hc_spearman_kp90": 0.2858,
+      "pure_xai_spearman_kp90": -0.2543
+    }
+  ],
   "sensitivity_analysis": {
     "threshold_90m": {
       "n_players": 314,
@@ -143,16 +413,24 @@
     "set_b_sha256": "6fb91662346ae6364a6ff0d9eb29db42c12cb2384c1a6be09819881f2ca31576"
   },
   "git": {
-    "branch": "paper",
-    "commit_sha": "808f86923fdd076ceac037d1ef49ef8f82457cca",
+    "branch": "paper-test",
+    "commit_sha": "ab613fd63806cb97698ff9cf49239f0126d34963",
     "clean_working_tree": false,
     "is_git_repo": true
   },
   "tables": {
     "comparison": "results/tables/official/hybrid_centrality_comparison.csv",
     "baselines_comparison": "results/tables/official/hybrid_centrality_baselines_comparison.csv",
+    "hybrid_spearman_significance": "results/tables/official/hybrid_spearman_significance.csv",
+    "hybrid_baselines_significance": "results/tables/official/hybrid_baselines_significance.csv",
+    "hybrid_oos_all_metrics": "results/tables/official/hybrid_oos_all_metrics.csv",
     "top_players": "results/tables/official/hybrid_centrality_top_players.csv",
     "sensitivity": "results/tables/official/ranking_sensitivity_by_minutes.csv",
+    "sensitivity_significance": "results/tables/official/ranking_sensitivity_significance.csv",
+    "sensitivity_2d": "results/tables/official/sensitivity_2d_alpha_m.csv",
+    "sensitivity_2d_significance": "results/tables/official/sensitivity_2d_alpha_m_significance.csv",
+    "position_stratification": "results/tables/official/position_stratification.csv",
+    "position_stratification_significance": "results/tables/official/position_stratification_significance.csv",
     "creative_contribution": "results/tables/official/creative_contribution_top_players.csv"
   }
 }

@@ -1,7 +1,7 @@
 {
   "seed": 42,
-  "train_time_sec": 419.852,
-  "inf_time_sec": 247.409,
+  "train_time_sec": 336.308,
+  "inf_time_sec": 84.063,
   "n_graphs": 5700,
   "zero_mask_fraction": 1.0,
   "mean_edge_importance": 0.0

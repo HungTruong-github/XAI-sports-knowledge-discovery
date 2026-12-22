@@ -93,25 +93,49 @@ def tab_data() -> None:
         row("Matches", lambda p, b, c: thousands(p["n_matches"])),
         row("Events", lambda p, b, c: thousands(p["n_events"])),
         row("Possessions in the raw feed", lambda p, b, c: thousands(c["possessions_input"])),
-        row("Possessions with $\\geq 2$ completed passes", lambda p, b, c: thousands(c["possessions_output"])),
-        row("\\quad of which contain a shot", lambda p, b, c: f"{thousands(p['shot_positive_count'])} ({pct(p['shot_positive_rate'], 2)})"),
+        row(
+            "Possessions with $\\geq 2$ completed passes",
+            lambda p, b, c: thousands(c["possessions_output"]),
+        ),
+        row(
+            "\\quad of which contain a shot",
+            lambda p, b, c: f"{thousands(p['shot_positive_count'])} ({pct(p['shot_positive_rate'], 2)})",
+        ),
         row("Completed passes", lambda p, b, c: thousands(p["n_successful_passes"])),
-        row("Passes removed by truncation at the first shot", lambda p, b, c: thousands(b["passes_removed_by_truncation"])),
+        row(
+            "Passes removed by truncation at the first shot",
+            lambda p, b, c: thousands(b["passes_removed_by_truncation"]),
+        ),
         row("Possession graphs", lambda p, b, c: thousands(b["graphs_output"])),
-        row("\\quad positive graphs (shot)", lambda p, b, c: f"{thousands(b['positive_graphs'])} ({pct(b['positive_rate'], 2)})"),
-        row("Nodes / edges in total", lambda p, b, c: f"{thousands(b['nodes_total'])} / {thousands(b['edges_total'])}"),
-        row("Players / teams", lambda p, b, c: f"{thousands(p['n_unique_players'])} / {thousands(p['n_unique_teams'])}"),
+        row(
+            "\\quad positive graphs (shot)",
+            lambda p, b, c: f"{thousands(b['positive_graphs'])} ({pct(b['positive_rate'], 2)})",
+        ),
+        row(
+            "Nodes / edges in total",
+            lambda p, b, c: f"{thousands(b['nodes_total'])} / {thousands(b['edges_total'])}",
+        ),
+        row(
+            "Players / teams",
+            lambda p, b, c: f"{thousands(p['n_unique_players'])} / {thousands(p['n_unique_teams'])}",
+        ),
         "\\bottomrule",
         "\\end{tabular}",
     ]
     write("tab_data", lines)
 
     sp = read("tables/official/graph_split_summary.csv")
-    lines = ["\\begin{tabular}{lrrrr}", "\\toprule",
-             "Partition & Matches & Graphs & Positive graphs & Positive rate \\\\", "\\midrule"]
+    lines = [
+        "\\begin{tabular}{lrrrr}",
+        "\\toprule",
+        "Partition & Matches & Graphs & Positive graphs & Positive rate \\\\",
+        "\\midrule",
+    ]
     for _, r in sp.iterrows():
-        lines.append(f"{str(r['split']).capitalize()} & {thousands(r['n_matches'])} & {thousands(r['n_graphs'])} & "
-                     f"{thousands(r['n_positive'])} & {pct(r['positive_rate'], 2)} \\\\")
+        lines.append(
+            f"{str(r['split']).capitalize()} & {thousands(r['n_matches'])} & {thousands(r['n_graphs'])} & "
+            f"{thousands(r['n_positive'])} & {pct(r['positive_rate'], 2)} \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_split", lines)
 
@@ -178,28 +202,54 @@ def tab_ablation() -> None:
         ("B_no_final_xy", "Without end location"),
         ("C_no_start_final_xy", "Without start and end location"),
     ]
-    models = [("random_forest", "Random Forest"), ("ann", "ANN (MLP)"), ("logistic_regression", "Logistic regression")]
-    lines = ["\\begin{tabular}{lcccc}", "\\toprule",
-             "Feature set & \\# features & " + " & ".join(m for _, m in models) + " \\\\", "\\midrule"]
+    models = [
+        ("random_forest", "Random Forest"),
+        ("ann", "ANN (MLP)"),
+        ("logistic_regression", "Logistic regression"),
+    ]
+    lines = [
+        "\\begin{tabular}{lcccc}",
+        "\\toprule",
+        "Feature set & \\# features & " + " & ".join(m for _, m in models) + " \\\\",
+        "\\midrule",
+    ]
     for key, label in sets:
         sub = ab[ab["feature_set"] == key].set_index("model")
-        cells = [f"${sub.loc[m, 'auc_pr_mean']:.3f} \\pm {sub.loc[m, 'auc_pr_std']:.3f}$" for m, _ in models]
+        cells = [
+            f"${sub.loc[m, 'auc_pr_mean']:.3f} \\pm {sub.loc[m, 'auc_pr_std']:.3f}$"
+            for m, _ in models
+        ]
         lines.append(f"{label} & {int(sub['n_features'].iloc[0])} & " + " & ".join(cells) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_ablation", lines)
 
-    lines = ["\\begin{tabular}{lcc}", "\\toprule",
-             "Feature & AUC-PR drop when permuted & Gini importance \\\\", "\\midrule"]
+    lines = [
+        "\\begin{tabular}{lcc}",
+        "\\toprule",
+        "Feature & AUC-PR drop when permuted & Gini importance \\\\",
+        "\\midrule",
+    ]
     for _, r in pi.iterrows():
         feat = str(r["feature"]).replace("_", "\\_")
-        lines.append(f"\\texttt{{{feat}}} & ${r['auc_pr_drop_mean']:.3f} \\pm {r['auc_pr_drop_std']:.3f}$ & ${r['gini_importance']:.3f}$ \\\\")
+        lines.append(
+            f"\\texttt{{{feat}}} & ${r['auc_pr_drop_mean']:.3f} \\pm {r['auc_pr_drop_std']:.3f}$ & ${r['gini_importance']:.3f}$ \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_permutation", lines)
 
     rd = read("tables/official/readout_comparison.csv")
-    names = {"mean": "Mean (selected)", "max": "Max", "attention": "Attention", "mean_lastedge": "Mean $\\Vert$ last-receiver"}
-    lines = ["\\begin{tabular}{lcccc}", "\\toprule",
-             "Readout & Validation AUC-PR & Test AUC-PR & Test AUC-ROC & Test Brier \\\\", "\\midrule"]
+    names = {
+        "mean": "Mean (selected)",
+        "max": "Max",
+        "attention": "Attention",
+        "mean_lastedge": "Mean $\\Vert$ last-receiver",
+    }
+    lines = [
+        "\\begin{tabular}{lcccc}",
+        "\\toprule",
+        "Readout & Validation AUC-PR & Test AUC-PR & Test AUC-ROC & Test Brier \\\\",
+        "\\midrule",
+    ]
     for _, r in rd.iterrows():
         lines.append(
             f"{names[r['readout']]} & ${r['val_auc_pr']:.3f} \\pm {r['val_auc_pr_std']:.3f}$ & "
@@ -256,7 +306,14 @@ def tab_gate() -> None:
         " & & (5 seeds) & (5 seeds) & (5 seeds) & (5-seed mean) & (avg.\\ cluster) & masks & Jaccard \\\\",
         "\\midrule",
     ]
-    for e in ["last_edge", "edge_gradient", "pg_explainer", "gnn_explainer", "progressive_pass", "random"]:
+    for e in [
+        "last_edge",
+        "edge_gradient",
+        "pg_explainer",
+        "gnn_explainer",
+        "progressive_pass",
+        "random",
+    ]:
         r = g.loc[e]
         stab = "---" if pd.isna(r["stability_mean"]) else f"${r['stability_mean']:.2f}$"
         gain = "reference" if e == "random" else num(r["gate_d17_delta_fid_diff"], 3, sign=True)
@@ -330,9 +387,27 @@ def tab_stability() -> None:
         return f"${r['mask_cosine_sim']:.2f}$ / ${r['mask_jaccard_topk']:.2f}$ / ${r['mask_spearman_sim']:.2f}$"
 
     rows = [
-        ("GNNExplainer", trio("tier1_determinism", "gnn_explainer_unseeded"), mtrio("gnn_explainer"), rtrio("gnn_explainer"), "gnn_explainer"),
-        ("PGExplainer$^{\\dagger}$", trio("tier2_train_seed", "pg_explainer"), mtrio("pg_explainer"), rtrio("pg_explainer"), "pg_explainer"),
-        ("Edge-gradient", "deterministic", mtrio("edge_gradient"), rtrio("edge_gradient"), "edge_gradient"),
+        (
+            "GNNExplainer",
+            trio("tier1_determinism", "gnn_explainer_unseeded"),
+            mtrio("gnn_explainer"),
+            rtrio("gnn_explainer"),
+            "gnn_explainer",
+        ),
+        (
+            "PGExplainer$^{\\dagger}$",
+            trio("tier2_train_seed", "pg_explainer"),
+            mtrio("pg_explainer"),
+            rtrio("pg_explainer"),
+            "pg_explainer",
+        ),
+        (
+            "Edge-gradient",
+            "deterministic",
+            mtrio("edge_gradient"),
+            rtrio("edge_gradient"),
+            "edge_gradient",
+        ),
         ("Progressive-pass", "deterministic", "model-free", "model-free", "progressive_pass"),
         ("Last-edge", "deterministic", "model-free", "model-free", "last_edge"),
     ]
@@ -351,7 +426,9 @@ def tab_stability() -> None:
         if key == "pg_explainer":
             total += float(d.loc[("benchmark", "pg_explainer_train_500"), "train_time_sec"])
             extra = "$^{\\ddagger}$"
-        lines.append(f"{label} & {a} & {b} & {c} & ${float(r['mean_ms_per_graph']):.1f}$ & ${total / 60:.1f}$ min{extra} \\\\")
+        lines.append(
+            f"{label} & {a} & {b} & {c} & ${float(r['mean_ms_per_graph']):.1f}$ & ${total / 60:.1f}$ min{extra} \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_stability", lines)
 
@@ -359,7 +436,9 @@ def tab_stability() -> None:
 # --------------------------------------------------------------------------- #
 def tab_hybrid() -> None:
     h = read("paper/hybrid_by_explainer_comparison.csv").set_index("variant")
-    base = read("paper/phase0_clean/gnn_explainer/hybrid_centrality_baselines_comparison.csv").iloc[0]
+    base = read("paper/phase0_clean/gnn_explainer/hybrid_centrality_baselines_comparison.csv").iloc[
+        0
+    ]
     r2_base = float(h["oos_r2_base"].iloc[0])
 
     lines = [
@@ -372,7 +451,14 @@ def tab_hybrid() -> None:
         f"None (betweenness only) & --- & {num(base['xt_per_90'])} & {num(base['key_passes_per_90'])} & {num(base['xA_per_90'])} & --- & {num(r2_base)} & --- & --- \\\\",
         "\\midrule",
     ]
-    order = ["Clean_progressive_pass", "Clean_last_edge", "Clean_gnn_explainer", "Clean_edge_gradient", "Clean_pg_explainer", "Clean_random"]
+    order = [
+        "Clean_progressive_pass",
+        "Clean_last_edge",
+        "Clean_gnn_explainer",
+        "Clean_edge_gradient",
+        "Clean_pg_explainer",
+        "Clean_random",
+    ]
     for v in order:
         r = h.loc[v]
         lo, hi = ast.literal_eval(r["oos_delta_r2_ci95"])
@@ -404,7 +490,9 @@ def tab_spatial() -> None:
     s = read("paper/xai_spatial_bias_audit.csv")
     s = s[s["shrinkage_mode"] == "shrunk_m20"].set_index("explainer")
     st = read("paper/micro_macro_stratification.csv")
-    st = st[(st["shrinkage_mode"] == "shrunk_m20") & (st["n_poss_bin"] == ">100_combined")].set_index("explainer")
+    st = st[
+        (st["shrinkage_mode"] == "shrunk_m20") & (st["n_poss_bin"] == ">100_combined")
+    ].set_index("explainer")
 
     def pair(r: pd.Series, tgt: str) -> str:
         return f"{num(r[f'raw_spearman_{tgt}'], 2)} $\\rightarrow$ {num(r[f'residual_spearman_{tgt}'], 2)}"
@@ -433,13 +521,22 @@ def tab_spatial() -> None:
     bins = ["10-29", "30-50", "51-100", "101-200", ">200"]
     heads = ["10--29", "30--50", "51--100", "101--200", "$>200$"]
     ref = full[full["explainer"] == "last_edge"].set_index("n_poss_bin")
-    lines = ["\\begin{tabular}{l" + "c" * len(bins) + "}", "\\toprule",
-             "Explained possessions per player & " + " & ".join(heads) + " \\\\",
-             "Players with both halves & " + " & ".join(str(int(ref.loc[b, "n_split_half_pairs"])) for b in bins) + " \\\\",
-             "\\midrule"]
+    lines = [
+        "\\begin{tabular}{l" + "c" * len(bins) + "}",
+        "\\toprule",
+        "Explained possessions per player & " + " & ".join(heads) + " \\\\",
+        "Players with both halves & "
+        + " & ".join(str(int(ref.loc[b, "n_split_half_pairs"])) for b in bins)
+        + " \\\\",
+        "\\midrule",
+    ]
     for e in ["last_edge", "progressive_pass", "edge_gradient", "gnn_explainer"]:
         sub = full[full["explainer"] == e].set_index("n_poss_bin")
-        lines.append(f"{EXPL[e]} & " + " & ".join(num(sub.loc[b, "split_half_spearman"], 2) for b in bins) + " \\\\")
+        lines.append(
+            f"{EXPL[e]} & "
+            + " & ".join(num(sub.loc[b, "split_half_spearman"], 2) for b in bins)
+            + " \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_stratification", lines)
 
@@ -453,9 +550,12 @@ def tab_tier4() -> None:
         ("Pure_XAI_shrunk_m20", "Explanation score, $m=20$"),
         ("HC_alpha070_m20", "Hybrid score, $\\alpha=0.70$, $m=20$"),
     ]
-    lines = ["\\begin{tabular}{lccccccc}", "\\toprule",
-             "Player score & Spearman $\\rho$ & Kendall $\\tau$ & ICC(2,1) & RBO$_{0.9}$ & Top-10 & Top-20 & Top-50 \\\\",
-             "\\midrule"]
+    lines = [
+        "\\begin{tabular}{lccccccc}",
+        "\\toprule",
+        "Player score & Spearman $\\rho$ & Kendall $\\tau$ & ICC(2,1) & RBO$_{0.9}$ & Top-10 & Top-20 & Top-50 \\\\",
+        "\\midrule",
+    ]
     for key, label in names:
         r = t.loc[key]
         lines.append(
@@ -493,7 +593,9 @@ def tab_transfer() -> None:
 # --------------------------------------------------------------------------- #
 def tab_transfer_xai() -> None:
     x = read("cross_league/official_5seed/script14/xai_transfer_metrics.csv").set_index("explainer")
-    adb = read("cross_league/official_5seed/script14/xai_transfer_adebayo.csv").set_index("explainer")
+    adb = read("cross_league/official_5seed/script14/xai_transfer_adebayo.csv").set_index(
+        "explainer"
+    )
     lines = [
         "\\begin{tabular}{llccccccc}",
         "\\toprule",
@@ -501,9 +603,18 @@ def tab_transfer_xai() -> None:
         " & & (5 seeds) & (5 seeds) & (5 seeds) & (5-seed mean) & (avg.\\ cluster) & masks & Jaccard \\\\",
         "\\midrule",
     ]
-    for e in ["last_edge", "edge_gradient", "pg_explainer", "gnn_explainer", "progressive_pass", "random"]:
+    for e in [
+        "last_edge",
+        "edge_gradient",
+        "pg_explainer",
+        "gnn_explainer",
+        "progressive_pass",
+        "random",
+    ]:
         r = x.loc[e]
-        gain = "reference" if e == "random" else num(float(r["gate_d17_delta_fid_diff"]), 3, sign=True)
+        gain = (
+            "reference" if e == "random" else num(float(r["gate_d17_delta_fid_diff"]), 3, sign=True)
+        )
         if e == "random":
             cint = "---"
             rj = "---"
@@ -521,22 +632,45 @@ def tab_transfer_xai() -> None:
 
 # --------------------------------------------------------------------------- #
 def tab_alpha_top5() -> None:
-    lines = ["\\begin{tabular}{lcccc}", "\\toprule",
-             " & & \\multicolumn{3}{c}{Set A, at $\\alpha^{*}$ unless stated} \\\\", "\\cmidrule(lr){3-5}",
-             "Explanation source & $\\alpha^{*}$ & $\\rho$ with xT/90 & Split-half $\\rho$ & Split-half $\\rho$ at $\\alpha=0$ \\\\",
-             "\\midrule"]
-    top_lines = ["\\begin{tabular}{lp{0.74\\linewidth}}", "\\toprule",
-                 "Explanation source & Five highest-ranked players in Set B ($\\geq 90$ minutes) \\\\", "\\midrule"]
-    for e in ["progressive_pass", "last_edge", "gnn_explainer", "edge_gradient", "pg_explainer", "random"]:
+    lines = [
+        "\\begin{tabular}{lcccc}",
+        "\\toprule",
+        " & & \\multicolumn{3}{c}{Set A, at $\\alpha^{*}$ unless stated} \\\\",
+        "\\cmidrule(lr){3-5}",
+        "Explanation source & $\\alpha^{*}$ & $\\rho$ with xT/90 & Split-half $\\rho$ & Split-half $\\rho$ at $\\alpha=0$ \\\\",
+        "\\midrule",
+    ]
+    top_lines = [
+        "\\begin{tabular}{lp{0.74\\linewidth}}",
+        "\\toprule",
+        "Explanation source & Five highest-ranked players in Set B ($\\geq 90$ minutes) \\\\",
+        "\\midrule",
+    ]
+    for e in [
+        "progressive_pass",
+        "last_edge",
+        "gnn_explainer",
+        "edge_gradient",
+        "pg_explainer",
+        "random",
+    ]:
         curve = read(f"paper/phase0_clean/{e}/alpha_curve.csv")
-        man = json.loads((RES / f"paper/phase0_clean/{e}/hybrid_centrality_manifest.json").read_text(encoding="utf-8"))
+        man = json.loads(
+            (RES / f"paper/phase0_clean/{e}/hybrid_centrality_manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )
         a = float(man["optimal_alpha"])
         at = curve[(curve["alpha"] - a).abs() < 1e-9].iloc[0]
         a0 = curve[curve["alpha"].abs() < 1e-9].iloc[0]
         label = EXPL[e] + ("$^{\\dagger}$" if e == "pg_explainer" else "")
-        lines.append(f"{label} & ${a:.2f}$ & {num(at['spearman_xt_per_90'])} & {num(at['split_half_reliability'])} & {num(a0['split_half_reliability'])} \\\\")
+        lines.append(
+            f"{label} & ${a:.2f}$ & {num(at['spearman_xt_per_90'])} & {num(at['split_half_reliability'])} & {num(a0['split_half_reliability'])} \\\\"
+        )
         sens = read(f"paper/phase0_clean/{e}/ranking_sensitivity_by_minutes.csv")
-        names = str(sens[sens["min_minutes"] == 90]["top_5_hybrid_players"].iloc[0]).replace("''", "'")
+        names = str(sens[sens["min_minutes"] == 90]["top_5_hybrid_players"].iloc[0]).replace(
+            "''", "'"
+        )
         top_lines.append(f"{label} & {names} \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
     top_lines += ["\\bottomrule", "\\end{tabular}"]
@@ -578,7 +712,9 @@ def tab_graph_ablation() -> None:
             diff_cell = num(delta, 3, sign=True)
             ci_cell = ci(lo, hi)
             p_cell = f"${float(row['p_value_holm']):.3f}$"
-        lines.append(f"{label} & {pr_cell} & {roc_cell} & {brier_cell} & {diff_cell} & {ci_cell} & {p_cell} \\\\")
+        lines.append(
+            f"{label} & {pr_cell} & {roc_cell} & {brier_cell} & {diff_cell} & {ci_cell} & {p_cell} \\\\"
+        )
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("tab_graph_ablation", lines)
 
@@ -613,6 +749,74 @@ def tab_graph_ablation() -> None:
     write("tab_graph_sensitivity", slines)
 
 
+# --------------------------------------------------------------------------- #
+def tab_hybrid_extended() -> None:
+    base = read("tables/official/hybrid_centrality_baselines_comparison.csv")
+    base_labels = {
+        "Pure Centrality (Betweenness, alpha=1.0)": "Pure Betweenness ($\\alpha = 1.0$)",
+        "Pure XAI (Full, alpha=0.0)": "Pure GNNExplainer ($\\alpha = 0.0$)",
+        "Pure XAI Control (No Last Edge, alpha=0.0)": "Pure GNNExplainer (no last edge)",
+        "Hybrid Centrality (Full, alpha=0.75)": "Hybrid Betweenness + GNNExplainer ($\\alpha = 0.75$)",
+        "Hybrid Control (No Last Edge, alpha=0.75)": "Hybrid (no last edge, $\\alpha = 0.75$)",
+        "Hybrid Centrality (Equal-weight, alpha=0.50)": "Hybrid Betweenness + GNNExplainer ($\\alpha = 0.50$)",
+        "Pure Centrality (PageRank)": "Pure PageRank",
+        "Pure Centrality (Eigenvector)": "Pure Eigenvector",
+        "Pure Centrality (Closeness)": "Pure Closeness",
+        "Pure Centrality (Degree Out)": "Pure Out-Degree",
+        "Pure Centrality (Degree In)": "Pure In-Degree",
+        "Tactical Count (Progressive Passes/90)": "Progressive Passes / 90",
+        "Tactical Count (Final-Third Passes/90)": "Final-Third Passes / 90",
+        "Simple Hybrid (Betweenness + ProgressivePasses/90, alpha=0.00)": "Simple Hybrid: Betweenness + Prog.\\ Passes ($\\alpha = 0.00$)",
+        "Simple Hybrid (Betweenness + FinalThirdPasses/90, alpha=0.30)": "Simple Hybrid: Betweenness + Final-3rd Passes ($\\alpha = 0.30$)",
+    }
+    blines = [
+        "\\begin{tabular}{lcccc}",
+        "\\toprule",
+        "Indicator (Set B, $N = 314$) & $\\rho$ xT/90 & $\\rho$ xA/90 & $\\rho$ KP/90 & $\\rho$ Assists/90 \\\\",
+        "\\midrule",
+    ]
+    for _, r in base.iterrows():
+        label = base_labels.get(str(r["variant"]), str(r["variant"]))
+        blines.append(
+            f"{label} & {num(r['xt_per_90'])} & {num(r['xA_per_90'])} & "
+            f"{num(r['key_passes_per_90'])} & {num(r['assists_per_90'])} \\\\"
+        )
+    blines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_hybrid_baselines", blines)
+
+    pos = read("tables/official/position_stratification.csv")
+    plines = [
+        "\\begin{tabular}{lccccccc}",
+        "\\toprule",
+        "Position & $N$ & Mean $r(B)$ & Mean $r(X)$ & $\\rho_{\\mathrm{HC}}$ xT/90 & $\\rho_{B}$ xT/90 & $\\Delta\\rho$ xT/90 & $\\rho_{\\mathrm{HC}}$ KP/90 \\\\",
+        "\\midrule",
+    ]
+    for _, r in pos.iterrows():
+        plines.append(
+            f"{r['position_group']} & {int(r['n_players'])} & {num(r['mean_rank_centrality'])} & "
+            f"{num(r['mean_rank_xai'])} & {num(r['hc_spearman_xt90'])} & {num(r['cent_spearman_xt90'])} & "
+            f"{num(r['gain_xt90'], 3, sign=True)} & {num(r['hc_spearman_kp90'])} \\\\"
+        )
+    plines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_position_strat", plines)
+
+    sens2d = read("tables/official/sensitivity_2d_alpha_m.csv")
+    slines = [
+        "\\begin{tabular}{cccccc}",
+        "\\toprule",
+        "$\\alpha$ & $m$ & $\\rho$ xT/90 & $\\Delta\\rho$ vs.\\ Betweenness & $\\rho$ xA/90 & $\\rho$ KP/90 \\\\",
+        "\\midrule",
+    ]
+    for _, r in sens2d.iterrows():
+        slines.append(
+            f"${float(r['alpha']):.2f}$ & ${int(round(float(r['shrinkage_m'])))}$ & "
+            f"{num(r['spearman_xt90'])} & {num(r['gain_xt90'], 3, sign=True)} & "
+            f"{num(r['spearman_xa90'])} & {num(r['spearman_kp90'])} \\\\"
+        )
+    slines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_sensitivity_2d", slines)
+
+
 if __name__ == "__main__":
     tab_data()
     tab_models()
@@ -628,3 +832,4 @@ if __name__ == "__main__":
     tab_transfer()
     tab_transfer_xai()
     tab_alpha_top5()
+    tab_hybrid_extended()

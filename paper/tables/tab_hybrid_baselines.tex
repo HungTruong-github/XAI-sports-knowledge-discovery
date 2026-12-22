@@ -1,0 +1,21 @@
+\begin{tabular}{lcccc}
+\toprule
+Indicator (Set B, $N = 314$) & $\rho$ xT/90 & $\rho$ xA/90 & $\rho$ KP/90 & $\rho$ Assists/90 \\
+\midrule
+Pure Betweenness ($\alpha = 1.0$) & $0.529$ & $-0.054$ & $0.038$ & $0.031$ \\
+Pure GNNExplainer ($\alpha = 0.0$) & $-0.057$ & $0.328$ & $0.373$ & $0.207$ \\
+Pure GNNExplainer (no last edge) & $0.116$ & $-0.082$ & $-0.002$ & $-0.081$ \\
+Hybrid Betweenness + GNNExplainer ($\alpha = 0.75$) & $0.517$ & $0.039$ & $0.150$ & $0.091$ \\
+Hybrid (no last edge, $\alpha = 0.75$) & $0.497$ & $-0.079$ & $0.026$ & $-0.006$ \\
+Hybrid Betweenness + GNNExplainer ($\alpha = 0.50$) & $0.363$ & $0.209$ & $0.326$ & $0.177$ \\
+Pure PageRank & $0.645$ & $0.422$ & $0.547$ & $0.310$ \\
+Pure Eigenvector & $0.639$ & $0.386$ & $0.499$ & $0.268$ \\
+Pure Closeness & $0.585$ & $0.294$ & $0.337$ & $0.283$ \\
+Pure Out-Degree & $0.644$ & $-0.062$ & $0.016$ & $0.057$ \\
+Pure In-Degree & $0.668$ & $0.304$ & $0.381$ & $0.287$ \\
+Progressive Passes / 90 & $0.824$ & $0.103$ & $0.189$ & $0.151$ \\
+Final-Third Passes / 90 & $0.779$ & $0.615$ & $0.693$ & $0.461$ \\
+Simple Hybrid: Betweenness + Prog.\ Passes ($\alpha = 0.00$) & $0.824$ & $0.103$ & $0.189$ & $0.151$ \\
+Simple Hybrid: Betweenness + Final-3rd Passes ($\alpha = 0.30$) & $0.847$ & $0.496$ & $0.599$ & $0.394$ \\
+\bottomrule
+\end{tabular}

@@ -1,7 +1,7 @@
 """Điều phối và xuất minh chứng tự động cho Pipeline Bước 0–6 (Pipeline Runner & Evidence Bundle Exporter).
 
 Tham chiếu:
-    docs/reproducibility/PIPELINE_0_6_COMPLETION_AUDIT.md
+    docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md
     docs/Quy_trinh_XAI_Football.md
 
 Chế độ hoạt động:
@@ -235,11 +235,16 @@ def export_step_1(
             )
             log(f"Đã đăng ký bảng: {name}")
 
-    prov_manifest = PROJECT_ROOT / "results" / "metadata" / "official" / "data_provenance_manifest.json"
+    prov_manifest = (
+        PROJECT_ROOT / "results" / "metadata" / "official" / "data_provenance_manifest.json"
+    )
     if prov_manifest.is_file():
         registered_outputs.append(
             register_artifact(
-                bundle["files"], prov_manifest, file_type="manifest", generator="01_download_data.py"
+                bundle["files"],
+                prov_manifest,
+                file_type="manifest",
+                generator="01_download_data.py",
             )
         )
         log("Đã đăng ký manifest nguồn gốc dữ liệu: data_provenance_manifest.json")
@@ -550,17 +555,24 @@ def export_step_3(
     ):
         src = tables_official / name
         if src.is_file():
-            gen = "06e_graph_ablation.py" if "ablation" in name or "sensitivity" in name else "04_build_graphs.py"
-            registered_outputs.append(
-                register_artifact(
-                    bundle["files"], src, file_type="table", generator=gen
-                )
+            gen = (
+                "06e_graph_ablation.py"
+                if "ablation" in name or "sensitivity" in name
+                else "04_build_graphs.py"
             )
-    ablation_man = PROJECT_ROOT / "results" / "metadata" / "official" / "graph_ablation_manifest.json"
+            registered_outputs.append(
+                register_artifact(bundle["files"], src, file_type="table", generator=gen)
+            )
+    ablation_man = (
+        PROJECT_ROOT / "results" / "metadata" / "official" / "graph_ablation_manifest.json"
+    )
     if ablation_man.is_file():
         registered_outputs.append(
             register_artifact(
-                bundle["files"], ablation_man, file_type="manifest", generator="06e_graph_ablation.py"
+                bundle["files"],
+                ablation_man,
+                file_type="manifest",
+                generator="06e_graph_ablation.py",
             )
         )
 
@@ -678,9 +690,7 @@ def export_step_4(
         if src.is_file():
             gen = "make_advanced_splits.py" if name.endswith(".json") else "05_make_splits.py"
             registered_outputs.append(
-                register_artifact(
-                    bundle["files"], src, file_type="split_manifest", generator=gen
-                )
+                register_artifact(bundle["files"], src, file_type="split_manifest", generator=gen)
             )
 
     tables_official = PROJECT_ROOT / "results" / "tables" / "official"

@@ -43,7 +43,11 @@ from xai_football.evaluation.metrics import (
     fit_platt_scaling,
     fit_temperature_scaling,
 )
-from xai_football.evaluation.significance import align_predictions, compare_models
+from xai_football.evaluation.significance import (
+    align_predictions,
+    compare_calibration_models,
+    compare_models,
+)
 from xai_football.graphs.dataset import load_graphs
 from xai_football.modeling.baselines.path_features import graphs_to_tabular_dataset
 from xai_football.modeling.baselines.tabular import (
@@ -93,7 +97,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=str, default="configs/data.yaml")
     parser.add_argument("--split-config", type=str, default="configs/split.yaml")
     parser.add_argument("--train-config", type=str, default="configs/train.yaml")
-    parser.add_argument("--baseline-config", type=str, default="configs/model/baseline_tabular.yaml")
+    parser.add_argument(
+        "--baseline-config", type=str, default="configs/model/baseline_tabular.yaml"
+    )
     parser.add_argument("--n-boot", type=int, default=5000)
     parser.add_argument("--n-bins", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
@@ -109,7 +115,9 @@ def _sha256_file(path: Path) -> str:
 
 
 @torch.no_grad()
-def _predict_gnn_probs(model: torch.nn.Module, graphs: list[Any], batch_size: int = 512) -> np.ndarray:
+def _predict_gnn_probs(
+    model: torch.nn.Module, graphs: list[Any], batch_size: int = 512
+) -> np.ndarray:
     from torch_geometric.loader import DataLoader
 
     model.eval()
@@ -214,11 +222,15 @@ def _aggregate_calibration_rows(
         summary[f"{c}_mean"] = round(mean_v, 4)
         summary[f"{c}_std"] = round(std_v, 4)
     summary["brier_reduction_platt_pct"] = round(
-        100.0 * (summary["brier_raw_mean"] - summary["brier_platt_mean"]) / summary["brier_raw_mean"],
+        100.0
+        * (summary["brier_raw_mean"] - summary["brier_platt_mean"])
+        / summary["brier_raw_mean"],
         2,
     )
     summary["ece_reduction_platt_pct"] = round(
-        100.0 * (summary["ece_raw_mean"] - summary["ece_platt_mean"]) / max(summary["ece_raw_mean"], 1e-9),
+        100.0
+        * (summary["ece_raw_mean"] - summary["ece_platt_mean"])
+        / max(summary["ece_raw_mean"], 1e-9),
         2,
     )
     return summary
@@ -237,7 +249,9 @@ def main() -> None:
     metadata_dir = get_metadata_dir(data_cfg)
 
     seeds = [int(s) for s in train_cfg.get("seeds", DEFAULT_SEEDS)]
-    logger.info("Bắt đầu audit giao thức huấn luyện & calibration cho run=%s, seeds=%s", run_name, seeds)
+    logger.info(
+        "Bắt đầu audit giao thức huấn luyện & calibration cho run=%s, seeds=%s", run_name, seeds
+    )
 
     graphs, _, _ = load_graphs(processed_dir)
     splits = load_match_splits(get_split_dir(split_cfg, run_name))
@@ -363,9 +377,21 @@ def main() -> None:
     protocol_meta = {
         "random_forest": ("sklearn RF (500 trees)", "class_weight=balanced", "N/A (bagging)"),
         "logistic_regression": ("LBFGS (max_iter=1000)", "class_weight=balanced", "L2 convergence"),
-        "ann_sklearn_official": ("sklearn MLP (Adam)", "Unweighted log-loss", "Internal 10% random split acc"),
-        "ann_pytorch_matched_unweighted": ("AdamW (lr=1e-3, bs=64)", "Unweighted BCE", "External 57-match Val AUC-PR"),
-        "ann_pytorch_matched_weighted": ("AdamW (lr=1e-3, bs=64)", "Weighted BCE (pos_weight~6.31)", "External 57-match Val AUC-PR"),
+        "ann_sklearn_official": (
+            "sklearn MLP (Adam)",
+            "Unweighted log-loss",
+            "Internal 10% random split acc",
+        ),
+        "ann_pytorch_matched_unweighted": (
+            "AdamW (lr=1e-3, bs=64)",
+            "Unweighted BCE",
+            "External 57-match Val AUC-PR",
+        ),
+        "ann_pytorch_matched_weighted": (
+            "AdamW (lr=1e-3, bs=64)",
+            "Weighted BCE (pos_weight~6.31)",
+            "External 57-match Val AUC-PR",
+        ),
     }
     audit_summary_rows: list[dict[str, Any]] = []
     for m_name, (opt_desc, loss_desc, stop_desc) in protocol_meta.items():
@@ -379,7 +405,9 @@ def main() -> None:
             "threshold_mean": round(float(sub["threshold"].mean()), 4),
             "val_auc_pr_mean": round(float(sub["val_auc_pr"].mean()), 4),
             "best_epoch_mean": (
-                round(float(sub["best_epoch"].mean()), 1) if not sub["best_epoch"].isna().all() else None
+                round(float(sub["best_epoch"].mean()), 1)
+                if not sub["best_epoch"].isna().all()
+                else None
             ),
         }
         for col in ["accuracy", "precision", "recall", "f1", "auc_roc", "auc_pr", "brier_score"]:
@@ -417,7 +445,9 @@ def main() -> None:
             _evaluate_calibration_seed(y_val, vp, y_test, tp, n_bins=args.n_bins)
             for vp, tp in zip(prob_store_val[m_name], prob_store_test[m_name], strict=True)
         ]
-        cal_summary_rows.append(_aggregate_calibration_rows(m_name, "5seed_tabular", weight_desc, per_seed))
+        cal_summary_rows.append(
+            _aggregate_calibration_rows(m_name, "5seed_tabular", weight_desc, per_seed)
+        )
 
     # GNN 5-seed official models + readout variants saved on disk
     exp_run_dir = EXPERIMENTS_DIR / run_name
@@ -426,6 +456,8 @@ def main() -> None:
         if not variant_dir.exists():
             continue
         per_seed_gnn: list[dict[str, float]] = []
+        vp_list: list[np.ndarray] = []
+        tp_list: list[np.ndarray] = []
         for seed in seeds:
             vp_path = variant_dir / str(seed) / "val_predictions.parquet"
             tp_path = variant_dir / str(seed) / "test_predictions.parquet"
@@ -433,8 +465,14 @@ def main() -> None:
                 continue
             vp = align_predictions(val_ref, pd.read_parquet(vp_path), "y_prob")
             tp = align_predictions(test_ref, pd.read_parquet(tp_path), "y_prob")
-            per_seed_gnn.append(_evaluate_calibration_seed(y_val, vp, y_test, tp, n_bins=args.n_bins))
+            vp_list.append(vp)
+            tp_list.append(tp)
+            per_seed_gnn.append(
+                _evaluate_calibration_seed(y_val, vp, y_test, tp, n_bins=args.n_bins)
+            )
         if per_seed_gnn:
+            prob_store_val[variant] = vp_list
+            prob_store_test[variant] = tp_list
             cal_summary_rows.append(
                 _aggregate_calibration_rows(variant, scope_tag, "weighted_bce", per_seed_gnn)
             )
@@ -471,6 +509,54 @@ def main() -> None:
     cal_df = pd.DataFrame(cal_summary_rows)
     cal_path = tables_dir / "calibration_comparison.csv"
     cal_df.to_csv(cal_path, index=False)
+
+    # Kiểm định ý nghĩa thống kê Calibration (within-model Raw vs Temp/Platt + between-model Platt/Temp/Raw)
+    official_7 = [
+        m
+        for m in (
+            "mpnn",
+            "gcn",
+            "gatv2",
+            "graphsage",
+            "random_forest",
+            "ann_sklearn_official",
+            "logistic_regression",
+        )
+        if m in prob_store_val and m in prob_store_test
+    ]
+    cal_ci_all, cal_within_all, _ = compare_calibration_models(
+        y_val=y_val,
+        y_test=y_test,
+        groups_test=test_ref["match_id"].to_numpy(int),
+        raw_val_probs=prob_store_val,
+        raw_test_probs=prob_store_test,
+        metrics=("brier_score", "ece"),
+        n_bins=args.n_bins,
+        n_boot=int(args.n_boot),
+        seed=int(args.seed),
+    )
+    _, _, cal_between_off7 = compare_calibration_models(
+        y_val=y_val,
+        y_test=y_test,
+        groups_test=test_ref["match_id"].to_numpy(int),
+        raw_val_probs={k: prob_store_val[k] for k in official_7},
+        raw_test_probs={k: prob_store_test[k] for k in official_7},
+        metrics=("brier_score", "ece"),
+        n_bins=args.n_bins,
+        n_boot=int(args.n_boot),
+        seed=int(args.seed),
+    )
+    cal_ci_path = tables_dir / "calibration_ci.csv"
+    cal_sig_path = tables_dir / "calibration_significance.csv"
+    cal_ci_all.to_csv(cal_ci_path, index=False)
+    cal_sig_df = pd.concat(
+        [
+            cal_within_all.assign(model_group="all_models"),
+            cal_between_off7.assign(model="cross_model", model_group="official_7models"),
+        ],
+        ignore_index=True,
+    )
+    cal_sig_df.to_csv(cal_sig_path, index=False)
 
     manifest = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -509,6 +595,8 @@ def main() -> None:
             "training_fairness_audit": str(fairness_path.name),
             "training_fairness_significance": str(fairness_sig_path.name),
             "calibration_comparison": str(cal_path.name),
+            "calibration_ci": str(cal_ci_path.name),
+            "calibration_significance": str(cal_sig_path.name),
         },
     }
     manifest_path = metadata_dir / "training_audit_calibration_manifest.json"
@@ -517,6 +605,8 @@ def main() -> None:
     logger.info("Đã lưu: %s", fairness_path)
     logger.info("Đã lưu: %s", fairness_sig_path)
     logger.info("Đã lưu: %s", cal_path)
+    logger.info("Đã lưu: %s", cal_ci_path)
+    logger.info("Đã lưu: %s", cal_sig_path)
     logger.info("Đã lưu: %s", manifest_path)
 
 

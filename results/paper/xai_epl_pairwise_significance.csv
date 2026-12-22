@@ -1,0 +1,151 @@
+﻿metric,method_a,method_b,diff_a_minus_b,ci95_low,ci95_high,p_value,n_clusters,p_value_holm,significant_holm_0.05,verdict,scope
+delta_fidelity,gnn_explainer,pg_explainer,-0.070595,-0.096228,-0.045137,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+delta_fidelity,gnn_explainer,edge_gradient,-0.059904,-0.083603,-0.035415,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+delta_fidelity,gnn_explainer,progressive_pass,0.145178,0.124931,0.166276,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+delta_fidelity,gnn_explainer,last_edge,-0.095086,-0.120788,-0.067763,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+delta_fidelity,gnn_explainer,random,0.145291,0.124243,0.167456,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+delta_fidelity,pg_explainer,edge_gradient,0.010691,-0.001126,0.023114,0.078,57,0.1559,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+delta_fidelity,pg_explainer,progressive_pass,0.215772,0.188605,0.243509,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+delta_fidelity,pg_explainer,last_edge,-0.024491,-0.032164,-0.016681,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+delta_fidelity,pg_explainer,random,0.215886,0.188502,0.242928,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+delta_fidelity,edge_gradient,progressive_pass,0.205082,0.177739,0.231425,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+delta_fidelity,edge_gradient,last_edge,-0.035182,-0.046147,-0.024644,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+delta_fidelity,edge_gradient,random,0.205195,0.178214,0.230627,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+delta_fidelity,progressive_pass,last_edge,-0.240264,-0.268445,-0.211394,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+delta_fidelity,progressive_pass,random,0.000114,-0.02219,0.021781,0.9655,57,0.9655,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+delta_fidelity,last_edge,random,0.240377,0.211512,0.268461,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_plus,gnn_explainer,pg_explainer,-0.073853,-0.087321,-0.060618,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+fidelity_plus,gnn_explainer,edge_gradient,-0.059186,-0.072342,-0.046608,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+fidelity_plus,gnn_explainer,progressive_pass,0.062908,0.051617,0.074074,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+fidelity_plus,gnn_explainer,last_edge,-0.089413,-0.103236,-0.07549,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_plus,gnn_explainer,random,0.064916,0.051999,0.077895,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+fidelity_plus,pg_explainer,edge_gradient,0.014667,0.007825,0.021741,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+fidelity_plus,pg_explainer,progressive_pass,0.136762,0.122306,0.15112,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+fidelity_plus,pg_explainer,last_edge,-0.01556,-0.020302,-0.010845,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_plus,pg_explainer,random,0.138769,0.124318,0.153098,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+fidelity_plus,edge_gradient,progressive_pass,0.122095,0.108564,0.135492,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+fidelity_plus,edge_gradient,last_edge,-0.030227,-0.03728,-0.023621,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_plus,edge_gradient,random,0.124102,0.110185,0.137775,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+fidelity_plus,progressive_pass,last_edge,-0.152322,-0.167109,-0.136962,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_plus,progressive_pass,random,0.002008,-0.010096,0.01406,0.7176,57,0.7176,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_plus,last_edge,random,0.154329,0.139913,0.169264,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_minus,gnn_explainer,pg_explainer,-0.003259,-0.017812,0.011358,0.6417,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_minus,gnn_explainer,edge_gradient,0.000718,-0.012836,0.013474,0.9275,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_minus,gnn_explainer,progressive_pass,-0.082269,-0.094282,-0.070122,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+fidelity_minus,gnn_explainer,last_edge,0.005673,-0.009594,0.020212,0.4408,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_minus,gnn_explainer,random,-0.080375,-0.091848,-0.069827,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+fidelity_minus,pg_explainer,edge_gradient,0.003977,-0.002887,0.010438,0.2299,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_minus,pg_explainer,progressive_pass,-0.079011,-0.093355,-0.06408,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+fidelity_minus,pg_explainer,last_edge,0.008931,0.005286,0.012521,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_minus,pg_explainer,random,-0.077117,-0.091604,-0.061978,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+fidelity_minus,edge_gradient,progressive_pass,-0.082987,-0.097041,-0.067975,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+fidelity_minus,edge_gradient,last_edge,0.004955,-0.000907,0.01086,0.1039,57,0.6237,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_minus,edge_gradient,random,-0.081093,-0.094506,-0.067001,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+fidelity_minus,progressive_pass,last_edge,0.087942,0.071841,0.103026,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+fidelity_minus,progressive_pass,random,0.001894,-0.009598,0.013628,0.7996,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+fidelity_minus,last_edge,random,-0.086048,-0.100833,-0.070728,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+deletion_auc,gnn_explainer,pg_explainer,0.010787,0.002827,0.018481,0.012,57,0.072,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+deletion_auc,gnn_explainer,edge_gradient,0.01267,0.0068,0.018453,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+deletion_auc,gnn_explainer,progressive_pass,-0.051913,-0.057394,-0.046524,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+deletion_auc,gnn_explainer,last_edge,0.006356,-0.0016,0.014009,0.1029,57,0.4118,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+deletion_auc,gnn_explainer,random,-0.051043,-0.057652,-0.044568,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+deletion_auc,pg_explainer,edge_gradient,0.001883,-0.005617,0.009762,0.5917,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+deletion_auc,pg_explainer,progressive_pass,-0.062701,-0.071485,-0.05368,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+deletion_auc,pg_explainer,last_edge,-0.004431,-0.011219,0.002403,0.2079,57,0.6237,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+deletion_auc,pg_explainer,random,-0.061831,-0.069859,-0.053322,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+deletion_auc,edge_gradient,progressive_pass,-0.064583,-0.072564,-0.056172,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+deletion_auc,edge_gradient,last_edge,-0.006314,-0.01297,0.000543,0.064,57,0.3198,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+deletion_auc,edge_gradient,random,-0.063714,-0.071682,-0.055124,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+deletion_auc,progressive_pass,last_edge,0.058269,0.049979,0.066776,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+deletion_auc,progressive_pass,random,0.00087,-0.006554,0.007992,0.8426,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+deletion_auc,last_edge,random,-0.057399,-0.065508,-0.048898,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+insertion_auc,gnn_explainer,pg_explainer,0.010276,0.002878,0.018761,0.008,57,0.04,True,gnn_explainer tốt hơn,ref_seed456_1222g
+insertion_auc,gnn_explainer,edge_gradient,0.006522,3.2e-05,0.013096,0.051,57,0.2039,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+insertion_auc,gnn_explainer,progressive_pass,0.058661,0.052449,0.064994,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+insertion_auc,gnn_explainer,last_edge,-0.002126,-0.009073,0.00503,0.5597,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+insertion_auc,gnn_explainer,random,0.057927,0.051471,0.064036,0.001,57,0.015,True,gnn_explainer tốt hơn,ref_seed456_1222g
+insertion_auc,pg_explainer,edge_gradient,-0.003754,-0.010901,0.003358,0.2519,57,0.7556,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+insertion_auc,pg_explainer,progressive_pass,0.048385,0.038277,0.057404,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+insertion_auc,pg_explainer,last_edge,-0.012402,-0.019053,-0.006193,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+insertion_auc,pg_explainer,random,0.047651,0.039351,0.055678,0.001,57,0.015,True,pg_explainer tốt hơn,ref_seed456_1222g
+insertion_auc,edge_gradient,progressive_pass,0.052139,0.04376,0.060729,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+insertion_auc,edge_gradient,last_edge,-0.008648,-0.014081,-0.003298,0.002,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+insertion_auc,edge_gradient,random,0.051405,0.042767,0.059388,0.001,57,0.015,True,edge_gradient tốt hơn,ref_seed456_1222g
+insertion_auc,progressive_pass,last_edge,-0.060787,-0.069462,-0.05165,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+insertion_auc,progressive_pass,random,-0.000734,-0.007932,0.006706,0.8486,57,1.0,False,không khác biệt có ý nghĩa,ref_seed456_1222g
+insertion_auc,last_edge,random,0.060053,0.051467,0.068064,0.001,57,0.015,True,last_edge tốt hơn,ref_seed456_1222g
+delta_fidelity,gnn_explainer,edge_gradient,-0.063814,-0.085456,-0.04169,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+delta_fidelity,gnn_explainer,progressive_pass,0.166976,0.145682,0.189077,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+delta_fidelity,gnn_explainer,last_edge,-0.086878,-0.111835,-0.060649,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+delta_fidelity,gnn_explainer,random,0.146842,0.127742,0.167083,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+delta_fidelity,gnn_explainer,pg_explainer,-0.049892,-0.073017,-0.025427,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+delta_fidelity,edge_gradient,progressive_pass,0.23079,0.20384,0.25711,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+delta_fidelity,edge_gradient,last_edge,-0.023063,-0.032984,-0.013904,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+delta_fidelity,edge_gradient,random,0.210656,0.187418,0.232811,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+delta_fidelity,edge_gradient,pg_explainer,0.013922,0.00563,0.021575,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+delta_fidelity,progressive_pass,last_edge,-0.253853,-0.284291,-0.223477,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+delta_fidelity,progressive_pass,random,-0.020134,-0.042193,0.001724,0.079,57,0.079,False,không khác biệt có ý nghĩa,5seed_1222g
+delta_fidelity,progressive_pass,pg_explainer,-0.216868,-0.24473,-0.188769,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+delta_fidelity,last_edge,random,0.233719,0.205613,0.259887,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+delta_fidelity,last_edge,pg_explainer,0.036985,0.029682,0.044372,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+delta_fidelity,random,pg_explainer,-0.196734,-0.222032,-0.170216,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+fidelity_plus,gnn_explainer,edge_gradient,-0.066276,-0.078329,-0.054017,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_plus,gnn_explainer,progressive_pass,0.075809,0.064522,0.08728,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+fidelity_plus,gnn_explainer,last_edge,-0.108721,-0.122115,-0.094763,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_plus,gnn_explainer,random,0.061775,0.050462,0.073276,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+fidelity_plus,gnn_explainer,pg_explainer,-0.08202,-0.093805,-0.069744,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+fidelity_plus,edge_gradient,progressive_pass,0.142085,0.127986,0.155484,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_plus,edge_gradient,last_edge,-0.042445,-0.048916,-0.036305,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_plus,edge_gradient,random,0.128051,0.114237,0.141408,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_plus,edge_gradient,pg_explainer,-0.015744,-0.021556,-0.010242,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+fidelity_plus,progressive_pass,last_edge,-0.18453,-0.20051,-0.167988,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_plus,progressive_pass,random,-0.014034,-0.02618,-0.001345,0.03,57,0.03,True,random tốt hơn,5seed_1222g
+fidelity_plus,progressive_pass,pg_explainer,-0.157829,-0.172052,-0.143288,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+fidelity_plus,last_edge,random,0.170495,0.155058,0.186111,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_plus,last_edge,pg_explainer,0.026701,0.021534,0.032139,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_plus,random,pg_explainer,-0.143795,-0.158129,-0.129233,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+fidelity_minus,gnn_explainer,edge_gradient,-0.002462,-0.014099,0.009891,0.6787,57,0.6787,False,không khác biệt có ý nghĩa,5seed_1222g
+fidelity_minus,gnn_explainer,progressive_pass,-0.091167,-0.104056,-0.078175,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+fidelity_minus,gnn_explainer,last_edge,-0.021843,-0.036922,-0.007245,0.005,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+fidelity_minus,gnn_explainer,random,-0.085067,-0.096396,-0.0742,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+fidelity_minus,gnn_explainer,pg_explainer,-0.032127,-0.046413,-0.017865,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+fidelity_minus,edge_gradient,progressive_pass,-0.088705,-0.103375,-0.07377,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_minus,edge_gradient,last_edge,-0.019381,-0.025315,-0.013696,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_minus,edge_gradient,random,-0.082605,-0.093622,-0.071562,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_minus,edge_gradient,pg_explainer,-0.029665,-0.034916,-0.024567,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+fidelity_minus,progressive_pass,last_edge,0.069324,0.052859,0.085387,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_minus,progressive_pass,random,0.0061,-0.005762,0.018088,0.3368,57,0.6737,False,không khác biệt có ý nghĩa,5seed_1222g
+fidelity_minus,progressive_pass,pg_explainer,0.059039,0.043031,0.075019,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+fidelity_minus,last_edge,random,-0.063224,-0.076246,-0.049449,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_minus,last_edge,pg_explainer,-0.010284,-0.012627,-0.007825,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+fidelity_minus,random,pg_explainer,0.05294,0.039521,0.066167,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+deletion_auc,gnn_explainer,edge_gradient,0.008481,0.002706,0.014107,0.006,57,0.018,True,edge_gradient tốt hơn,5seed_1222g
+deletion_auc,gnn_explainer,progressive_pass,-0.063479,-0.069755,-0.057608,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+deletion_auc,gnn_explainer,last_edge,0.010006,0.001808,0.018065,0.014,57,0.028,True,last_edge tốt hơn,5seed_1222g
+deletion_auc,gnn_explainer,random,-0.051342,-0.058008,-0.044575,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+deletion_auc,gnn_explainer,pg_explainer,0.021514,0.014643,0.027937,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+deletion_auc,edge_gradient,progressive_pass,-0.07196,-0.080392,-0.063521,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+deletion_auc,edge_gradient,last_edge,0.001525,-0.005294,0.008272,0.6857,57,0.6857,False,không khác biệt có ý nghĩa,5seed_1222g
+deletion_auc,edge_gradient,random,-0.059823,-0.067581,-0.05143,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+deletion_auc,edge_gradient,pg_explainer,0.013033,0.005563,0.020139,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+deletion_auc,progressive_pass,last_edge,0.073485,0.063908,0.082929,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+deletion_auc,progressive_pass,random,0.012137,0.004418,0.02009,0.003,57,0.015,True,random tốt hơn,5seed_1222g
+deletion_auc,progressive_pass,pg_explainer,0.084993,0.076375,0.093009,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+deletion_auc,last_edge,random,-0.061348,-0.070153,-0.051509,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+deletion_auc,last_edge,pg_explainer,0.011508,0.004515,0.019273,0.004,57,0.016,True,pg_explainer tốt hơn,5seed_1222g
+deletion_auc,random,pg_explainer,0.072856,0.064979,0.080065,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+insertion_auc,gnn_explainer,edge_gradient,0.010057,0.004192,0.015771,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+insertion_auc,gnn_explainer,progressive_pass,0.065908,0.059045,0.073014,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+insertion_auc,gnn_explainer,last_edge,0.010148,0.003728,0.016893,0.005,57,0.025,True,gnn_explainer tốt hơn,5seed_1222g
+insertion_auc,gnn_explainer,random,0.062178,0.055824,0.068473,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+insertion_auc,gnn_explainer,pg_explainer,0.013345,0.007359,0.019615,0.001,57,0.015,True,gnn_explainer tốt hơn,5seed_1222g
+insertion_auc,edge_gradient,progressive_pass,0.055851,0.047433,0.064707,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+insertion_auc,edge_gradient,last_edge,9.2e-05,-0.003871,0.004052,0.9485,57,1.0,False,không khác biệt có ý nghĩa,5seed_1222g
+insertion_auc,edge_gradient,random,0.052121,0.044637,0.059336,0.001,57,0.015,True,edge_gradient tốt hơn,5seed_1222g
+insertion_auc,edge_gradient,pg_explainer,0.003288,-0.002333,0.009126,0.2569,57,1.0,False,không khác biệt có ý nghĩa,5seed_1222g
+insertion_auc,progressive_pass,last_edge,-0.05576,-0.065326,-0.046117,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+insertion_auc,progressive_pass,random,-0.00373,-0.011101,0.003639,0.3008,57,1.0,False,không khác biệt có ý nghĩa,5seed_1222g
+insertion_auc,progressive_pass,pg_explainer,-0.052563,-0.06097,-0.043488,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g
+insertion_auc,last_edge,random,0.05203,0.043377,0.060371,0.001,57,0.015,True,last_edge tốt hơn,5seed_1222g
+insertion_auc,last_edge,pg_explainer,0.003196,-0.002722,0.009482,0.2989,57,1.0,False,không khác biệt có ý nghĩa,5seed_1222g
+insertion_auc,random,pg_explainer,-0.048833,-0.055941,-0.04147,0.001,57,0.015,True,pg_explainer tốt hơn,5seed_1222g

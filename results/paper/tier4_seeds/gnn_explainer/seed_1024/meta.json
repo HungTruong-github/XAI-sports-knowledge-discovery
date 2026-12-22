@@ -2,6 +2,6 @@
   "seed": 1024,
   "reused_phase0": false,
   "n_graphs": 5700,
-  "elapsed_sec": 870.89,
+  "elapsed_sec": 814.55,
   "zero_mask_fraction": 0.0
 }

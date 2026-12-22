@@ -72,12 +72,16 @@ def test_readout_mean_lastedge(dummy_graph_batch):
 @pytest.mark.parametrize("readout_type", ["mean", "attention", "max", "mean_lastedge"])
 def test_mpnn_readout_variants(dummy_graph_batch, readout_type):
     batch, _ = dummy_graph_batch
-    cfg = {"name": f"mpnn_{readout_type}", "readout": readout_type, "hidden_dim": 32, "num_layers": 2}
+    cfg = {
+        "name": f"mpnn_{readout_type}",
+        "readout": readout_type,
+        "hidden_dim": 32,
+        "num_layers": 2,
+    }
     model = build_gnn_model(cfg, node_in_dim=8, edge_in_dim=12)
 
     logits = model(batch.x, batch.edge_index, batch.edge_attr, batch.batch)
     assert logits.shape == (2,)
-
 
 
 @pytest.mark.parametrize("model_name", ["gcn", "gatv2", "graphsage", "mpnn"])

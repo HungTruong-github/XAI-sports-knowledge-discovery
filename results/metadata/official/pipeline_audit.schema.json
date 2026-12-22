@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "PipelineAuditReport",
-  "description": "Schema kiểm toán độc lập cho Pipeline Bước 0–6 của XAI-Football",
+  "description": "Schema kiểm toán độc lập cho toàn bộ Pipeline Bước 0–10 của XAI-Football",
   "type": "object",
   "required": [
     "repository",

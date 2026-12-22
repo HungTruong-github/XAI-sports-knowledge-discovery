@@ -1,0 +1,5 @@
+﻿explainer,metric,n_train_players,n_test_players,r2_pure_centrality,r2_full_model,delta_r2,ci_lower,ci_upper,player_boot_p,cluster_ci_lower,cluster_ci_upper,cluster_boot_p,n_clusters,sig_player_0.05,sig_team_cluster_0.05,player_boot_p_holm,cluster_boot_p_holm,sig_team_holm_0.05
+random,xt_per_90,318,314,0.2455,0.2453,-0.0002,-0.0006,0.0003,0.3708,-0.0005,0.0002,0.2929,20,False,False,1.0,1.0,False
+random,xA_per_90,318,314,0.0007,0.001,0.0003,-0.0053,0.006,0.9265,-0.0064,0.0057,0.9155,20,False,False,1.0,1.0,False
+random,key_passes_per_90,318,314,0.0037,0.0,-0.0037,-0.0159,0.0086,0.5697,-0.0193,0.0093,0.6317,20,False,False,1.0,1.0,False
+random,assists_per_90,318,314,0.0005,0.0024,0.0019,-0.0098,0.0124,0.7406,-0.0087,0.0095,0.6787,20,False,False,1.0,1.0,False

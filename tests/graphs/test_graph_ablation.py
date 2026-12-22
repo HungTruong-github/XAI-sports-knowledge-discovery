@@ -176,7 +176,9 @@ def test_gatv2_with_edge_attr_and_sensitivity_helpers():
     assert logits.shape == (2,)
     assert torch.isfinite(logits).all()
 
-    remapped, n_chg, n_tot = remap_starting_roles(graphs, {(1, 10): "MF", (1, 11): "MF", (1, 12): "FW"})
+    remapped, n_chg, n_tot = remap_starting_roles(
+        graphs, {(1, 10): "MF", (1, 11): "MF", (1, 12): "FW"}
+    )
     assert n_chg == 2  # player 10 đổi từ DF -> MF ở cả 2 đồ thị
     assert n_tot == 5
     assert remapped[0].x[0, :4].tolist() == [0.0, 0.0, 1.0, 0.0]

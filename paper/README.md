@@ -10,7 +10,7 @@ Bản thảo tiếng Anh, viết lại từ ba tài liệu trong `docs/research/
 |---|---|
 | `main.tex` | Thân bài (article, natbib). Không có bảng số nào gõ tay. |
 | `references.bib` | 53 tài liệu tham khảo, tất cả đều được trích trong bài. |
-| `make_tables.py` | Sinh `tables/*.tex` trực tiếp từ CSV/JSON trong `results/` (20 bảng). |
+| `make_tables.py` | Sinh `tables/*.tex` trực tiếp từ CSV/JSON trong `results/` (23 bảng). |
 | `make_figures.py` | Sinh `figures/fig1…fig6` (PDF + PNG 300 dpi) từ CSV trong `results/`. |
 | `check_manuscript.py` | Kiểm tra tĩnh: ngoặc, môi trường, `\ref`/`\label`, khóa trích dẫn, tệp `\input`/hình, và đối chiếu mọi con số trong thân bài với `results/`. |
 
@@ -27,21 +27,19 @@ Máy dùng để viết **không có LaTeX**, nên bản thảo **chưa được
 
 ## Việc tác giả cần làm trước khi nộp
 
-1. Điền 9 chỗ `\todo{...}` trong `main.tex`: tên tác giả, đơn vị, email, URL/DOI kho mã, CRediT, tài trợ, xung đột lợi ích, lời cảm ơn.
-2. Biên dịch và sửa lỗi dàn trang nếu có (bảng rộng đang dùng `\resizebox`).
-3. Chuyển sang template của tạp chí/hội nghị đích.
-4. Đối chiếu lại danh mục tham khảo với trang nhà xuất bản. Hai mục đang rút gọn tác giả bằng `and others` (`wang2024tacticai`, `amara2022graphframex`) cần điền đủ.
-5. Cột mô tả các công trình liên quan trong Bảng 1 được viết từ hiểu biết chung về các bài đó; cần đọc lại bản gốc để xác nhận từng ô.
+1. Điền các chỗ `\todo{...}` còn lại thuộc thông tin cá nhân/tổ chức trong `main.tex`: đồng tác giả (nếu có), đơn vị công tác (khoa/trường/thành phố), DOI lưu trữ (nếu phát hành Zenodo), tuyên bố CRediT, tài trợ, xung đột lợi ích và lời cảm ơn (đã điền sẵn tác giả liên hệ `Hung Truong`, email và URL kho mã GitHub; đã cập nhật đầy đủ danh sách tác giả cho `wang2024tacticai` và `amara2022graphframex` trong `references.bib`, đối chiếu nội dung Bảng 1, và đồng bộ Phụ lục `tab_hybrid_baselines`, `tab_position_strat`, `tab_sensitivity_2d` cùng Mục Hạn chế / `H4`–`H5`).
+2. Biên dịch thử trên Overleaf hoặc môi trường cài TeX Live (`pdflatex main && bibtex main && pdflatex main && pdflatex main`) và kiểm tra dàn trang các bảng dùng `\resizebox`.
+3. Chuyển sang template của tạp chí/hội nghị đích khi nộp.
 
-## Khác biệt so với tài liệu cũ trong repo
+## Thống nhất số liệu với khóa luận và tài liệu trong repo
 
-Bản thảo theo số liệu Phase 0/1 (`results/paper/`), nên **kết luận khác** với `docs/thesis/ket_qua_va_thao_luan.md`, `README.md` và `docs/research/CROSS_LEAGUE_EVALUATION.md`:
+Bản thảo `paper/` sử dụng **cùng một bộ số liệu Phase 0/1 chính thức** (`results/paper/`, `results/tables/official/`, `results/cross_league/official_5seed/`) với [`docs/thesis/ket_qua_va_thao_luan.md`](../docs/thesis/ket_qua_va_thao_luan.md), [`README.md`](../README.md) và [`docs/research/CROSS_LEAGUE_EVALUATION.md`](../docs/research/CROSS_LEAGUE_EVALUATION.md):
 
-- Kết quả Hybrid Centrality dựa trên PGExplainer (ΔR² = +0,079) **không còn** sau khi vá rò rỉ Set A/B (ΔR² = −0,123). Bài báo trình bày cả hai và coi đây là một phát hiện.
+- Kết quả Hybrid Centrality dựa trên PGExplainer (ΔR² = +0,079) **không còn** sau khi vá rò rỉ Set A/B (ΔR² = −0,123). Cả bài báo lẫn khóa luận đều trình bày dòng đối chứng lịch sử này bên cạnh kết quả sạch để làm bằng chứng về rò rỉ dữ liệu.
 - Hai explainer học được (GNNExplainer, Edge-gradient) không tăng R² ngoài mẫu so với betweenness; chỉ hai heuristic không dùng mô hình (Progressive-pass, Last-edge) có tăng.
 - Mọi điểm XAI cấp cầu thủ tương quan mạnh với vị trí trung bình trên sân; sau khi khử vị trí, tương quan với KP/90 và xA/90 về xấp xỉ 0.
 - PGExplainer "qua" cổng fidelity trên cả 5 checkpoints MPNN (`+0,197`), nhưng trung bình 60% mặt nạ bão hòa về 0 (100% trên Set B).
 - Bảng dữ liệu dùng số trực tiếp từ báo cáo pipeline (`results/tables/{official,cross_league_laliga}/data_pipeline_summary.csv`, `graph_build_report.csv`, `preprocessing_impact_summary.csv` — 6.153 đồ thị dương EPL = 13,66%; 5.670 đồ thị dương La Liga = 12,20%), khớp SHA-256 trong `results/metadata/official/data_provenance_manifest.json`.
 
 - Báo cáo chia dữ liệu song song hai giao thức (`266/57/57` cho RQ1/RQ2 và `Set A/B 190/190` + `set_a_crossfit_5fold` cho RQ3) cùng kiểm toán rò rỉ đủ 6 explainer nằm trong `results/tables/official/split_protocols_*.csv` và `results/paper/leakage_audit_report.json`.
-- Thí nghiệm graph structure ablation và sensitivity (`scripts/06e_graph_ablation.py`, 5 seeds, paired cluster bootstrap 10.000 lần) đã hoàn tất và được đưa vào Mục 5.1 (`tab_graph_ablation`) cùng Phụ lục (`tab_graph_sensitivity`). Độ tin cậy XAI đa nhiễu (5 chế độ perturbation) và chuyển giao zero-shot đủ 6 phương pháp × 5 checkpoints trên La Liga cũng đã hoàn tất (`tab_robustness`, `tab_transfer_xai`). Các phân tích RQ3 mở rộng chưa chạy (so sánh với PageRank/simple hybrid, kiểm chứng chiến thuật độc lập, giao thức Set A/B trên La Liga) được ghi rõ ở Mục 7 của bài và **không** có tuyên bố nào dựa trên chúng.
+- Thí nghiệm graph structure ablation và sensitivity (`scripts/06e_graph_ablation.py`, 5 seeds, paired cluster bootstrap 10.000 lần) đã hoàn tất và được đưa vào Mục 5.1 (`tab_graph_ablation`) cùng Phụ lục (`tab_graph_sensitivity`). Độ tin cậy XAI đa nhiễu (5 chế độ perturbation) và chuyển giao zero-shot đủ 6 phương pháp × 5 checkpoints trên La Liga (`tab_robustness`, `tab_transfer_xai`) cũng như kiểm định RQ3 mở rộng trên cả EPL (PageRank, Simple Hybrid, 50/50 split-halves, team-cluster CI) và La Liga (6 explainers × 11.400 đồ thị + Half A/B 190/190) đã hoàn tất và đồng bộ số liệu với `results/`.

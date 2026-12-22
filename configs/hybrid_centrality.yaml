@@ -12,6 +12,7 @@ traditional:
   primary_measure: "betweenness"               # Độ đo chính: betweenness
   combine_measures: "primary_betweenness"      # Sử dụng betweenness làm chỉ số chính
   sensitivity_measures:
+    pagerank: true
     degree_in: true
     degree_out: true
     closeness: true
@@ -19,7 +20,7 @@ traditional:
 
 # Thành phần 2 - điểm quan trọng từ XAI (D12)
 xai_importance:
-  source_explainer: "pg_explainer"             # Sử dụng PGExplainer với tính ổn định cao 0.9872
+  source_explainer: "gnn_explainer"            # Đại diện learned explainer PASS Gate D17 5/5 không suy biến mask (đối chứng với last_edge, edge_gradient, progressive_pass, pg_explainer, random)
   aggregation: "mean_with_global_shrinkage"    # Trung bình importance có co về trung bình toàn cục
   shrinkage_m: 20                              # Tham số co m = 20 lần tham gia
   min_possessions: 30                          # Ngưỡng lọc tối thiểu 30 lần tham gia
@@ -31,7 +32,7 @@ combination:
   sensitivity_normalization: "zscore"
   exclude_goalkeepers: true                    # Loại thủ môn khỏi bảng xếp hạng
   formula: "alpha * centrality_norm + (1 - alpha) * xai_importance_norm"
-  alpha: 0.70                                  # Tối ưu hóa trên tập Set A theo D16 (alpha* = 0.70 sau khi tách mạng theo từng đội)
+  alpha: 0.75                                  # Tối ưu trên Set A cho canonical gnn_explainer (alpha* = 0.70 cho last_edge/pg_explainer)
   alpha_search_range: [0.0, 1.0]
   alpha_search_step: 0.05
   alpha_selection_criterion: "spearman_xt_with_reliability_constraint"

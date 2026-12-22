@@ -1,171 +1,113 @@
-# BÁO CÁO TÁI LẬP GIAI ĐOẠN 4: XÂY DỰNG VÀ THỰC NGHIỆM ĐÁNH GIÁ CHỈ SỐ HYBRID CENTRALITY
+# BÁO CÁO TÁI LẬP GIAI ĐOẠN 4: CROSS-FITTING SET A/B VÀ ĐÁNH GIÁ CHỈ SỐ HYBRID CENTRALITY (BƯỚC 9)
 
 **Dự án:** XAI Football — Graph Neural Networks & Explainable AI on Passing Networks  
-**Nhánh:** `feature/08-xai-completion`  
-**Ngày hoàn thành:** 2026-11-03  
-**Mục tiêu:** Xây dựng chỉ số Hybrid Centrality kết hợp giữa mạng chuyền bóng truyền thống và mức độ quan trọng từ mô hình học máy giải thích (XAI), tối ưu tham số $\alpha$ trên Set A, và đánh giá độc lập trên Set B theo Quyết định D12–D17 nhằm giải quyết câu hỏi nghiên cứu RQ3.
+**Nhánh:** `paper-test`  
+**Cấu hình chuẩn:** `configs/hybrid_centrality.yaml` (`source_explainer: "gnn_explainer"`, `alpha: 0.75`, `pagerank: true`)  
+**Mục tiêu:** Đánh giá công bằng và sạch rò rỉ chỉ số Hybrid Centrality theo giao thức A/B tách biệt ở cấp trận đấu (`190 / 190` trận, Quyết định D12–D17), đồng bộ toàn bộ 6 explainer với cổng chất lượng Gate D17 động, kiểm định 50 lần chia đôi ngẫu nhiên, team-cluster bootstrap CI, đa độ đo centrality, đối chứng Simple Hybrid và phân tích độ nhạy đa chiều nhằm giải quyết RQ3.
 
 ---
 
-## 1. Cơ sở lý thuyết và Thiết kế thực nghiệm
+## 1. Cơ sở lý thuyết và Giao thức Sạch Rò rỉ Set A / Set B
 
-### 1.1. Đặt vấn đề và Mục tiêu (RQ3)
-- Các chỉ số centrality mạng truyền thống (như Betweenness Centrality) phản ánh vị trí trung gian trong việc luân chuyển bóng trên sân, nhưng hoàn toàn mù quáng về mặt mục tiêu bóng đá: một đường chuyền an toàn ở sân nhà được tính tương đương với một đường chuyền quyết định xuyên thủng hàng phòng ngự.
-- Điểm XAI từ mô hình MPNN phản ánh mức độ đóng góp của từng cầu thủ vào việc gia tăng xác suất kết thúc pha bóng bằng một cú sút, nhưng dễ bỏ qua vai trò kết nối liên tục của các tiền vệ làm bóng.
-- **Chỉ số đề xuất (Hybrid Centrality):**
-  $$\text{HC}_i(\alpha) = \alpha \cdot \text{Rank}(\text{Centrality}_i) + (1 - \alpha) \cdot \text{Rank}(\text{XAI}_i)$$
-  Trong đó $\text{Rank}(\cdot) \in [0, 1]$ là hàm chuẩn hóa xếp hạng theo bách phân vị (Percentile Rank theo Quyết định D14) áp dụng trên tập cầu thủ thi đấu đủ điều kiện.
+### 1.1. Công thức kết hợp (D14)
+$$\text{HybridCentrality}(v) = \alpha \cdot \text{Rank}(\text{Centrality}_v) + (1 - \alpha) \cdot \text{Rank}(\text{XAIImportance}_v)$$
+Trong đó:
+- $\text{Centrality}_v$: **Betweenness Centrality** trên mạng chuyền bóng có hướng theo từng đội/từng trận (chỉ tính cầu thủ thi đấu $\ge 30$ phút/trận), gộp cả nửa mùa giải có trọng số theo số phút thi đấu (Quyết định D13). Bổ sung đối sánh với **PageRank**, **Eigenvector**, **Closeness**, **In-Degree**, **Out-Degree** và **Simple Hybrid** (Betweenness + Progressive/Final-Third Passes/90).
+- $\text{XAIImportance}_v$: Điểm trung bình edge importance trên các cạnh liên thuộc trong pha bóng, áp dụng co rút Empirical Bayes $m = 20.0$ và lọc tối thiểu $n_v \ge 30$ pha bóng (Quyết định D12).
+- **Khóa tham số chống rò rỉ (D15):** Toàn bộ quá trình huấn luyện mô hình 5-fold nội bộ (`set_a_crossfit_5fold.json`), `full_set_a`, huấn luyện `PGExplainer`, ước lượng lưới $xT$ ($16 \times 12$), đóng băng trung bình toàn cục ($\mu_{\text{global}} = 0.450609$ cho `gnn_explainer`), tối ưu hóa $\alpha^*$ và khớp hồi quy OLS chỉ thực hiện trên **Set A (190 trận)**. Giá trị các đại lượng này được giữ nguyên khi đánh giá mù out-of-sample trên **Set B (190 trận, `match_overlap = 0`)**. Lọc $\ge 90$ phút và loại thủ môn luôn được thực hiện *trước khi* tính Percentile Rank (D14).
 
-### 1.2. Giao thức đánh giá A/B độc lập và Chống rò rỉ (D15, D16, D17)
-- **Tập Set A (190 trận, phân tầng theo `shot_rate`):** Dùng cho 5-fold cross-fitting nội bộ (`set_a_crossfit_5fold.json`) và `full_set_a`, huấn luyện mô hình Expected Threat ($xT$) dạng lưới Markov $16 \times 12$ trên sân đấu $[0, 120] \times [0, 80]$, đóng băng $\mu_{\text{global}}$, tìm tham số $\alpha^*$ trên lưới $[0.0, 1.0]$ (bước $0.05$) và khớp hồi quy OLS. Cả 20 câu lạc bộ hiện diện (`12..25` trận/CLB; giao với `Train/Val/Test` là `118/36/36` trận).
-- **Tập Set B (190 trận độc lập, `13..26` trận/CLB):** Đóng vai trò tập kiểm định mù cấp trận đấu (`out-of-sample in matches`; lưu ý `90,76%` cầu thủ đủ điều kiện ở Set B có xuất hiện ở Set A). Cố định $\alpha^*$ và hệ số từ Set A để đánh giá tương quan Spearman và $\Delta R^2_{\text{OOS}}$ theo `xT/90`, `xA/90`, `Key Passes/90`, `Assists/90`.
-- **Trích xuất Ground Truth StatsBomb:** Bổ sung liên kết chính thức `shot.key_pass_id` từ dữ liệu gốc StatsBomb.
-- **Tách biệt Artifact XAI Set A và Set B (`results/xai/paper_clean/<explainer>/`):** Toàn bộ 6/6 explainer sạch (`pg_explainer`, `gnn_explainer`, `edge_gradient`, `progressive_pass`, `last_edge`, `random`) đều được kiểm toán SHA-256 trong `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS`) và tổng hợp tại `results/paper/phase0_hybrid_explainer_comparison.csv` (lưu ý: `results/tables/official/hybrid_centrality_*` và phần bảng lịch sử bên dưới ghi nhận thêm đối chứng tham khảo `Legacy_380OOF_pg_explainer` trước khi vá rò rỉ Set B; số liệu sạch rò rỉ chính thức dùng `results/paper/phase0_clean/<explainer>/`).
-- **Lọc trước khi tính Percentile (D14):** Thực hiện lọc `minutes_played >= min_minutes` và loại trừ thủ môn (`exclude_goalkeepers: true`) **trước khi** tính Percentile Rank để tránh làm sai lệch phân phối bách phân vị.
+### 1.2. Kiến trúc đồng bộ nguồn XAI và Cổng Gate D17 động (D17)
+- Nguồn chính thức duy nhất của Bước 9 được đồng bộ thống nhất tại `configs/hybrid_centrality.yaml`, `scripts/11_run_hybrid_experiment.py`, `results/tables/official/` và `results/paper/phase0_clean/gnn_explainer/` đều là **`gnn_explainer`** (đạt **Gate D17 PASS 5/5 MPNN seeds**, `Delta Fidelity diff = +0.1468`, `zero_mask_fraction = 0.0`).
+- Các artifacts cũ lỗi thời mang tính rò rỉ 380-match (`results/hybrid/`, `results/xai/hybrid/`, `results/xai/crossfit/`, `models/crossfit/`) đã được loại bỏ khỏi repository; chỉ duy trì một dòng tham chiếu lịch sử có chú thích `Legacy_380OOF_pg_explainer` trong bảng đối sánh kiểm toán `results/paper/phase0_hybrid_explainer_comparison.csv` và `hybrid_by_explainer_comparison.csv` để phục vụ bản thảo bài báo.
+- `scripts/11_run_hybrid_experiment.py` đọc động trạng thái Gate D17 từ `results/paper/xai_gate_d17_extended.csv` và gắn tầng kiểm định tường minh cho từng explainer: `VALIDATED` (`gnn_explainer`, `edge_gradient`, `last_edge`), `VALIDATED_D17_DEGENERATE_COLLAPSED` (`pg_explainer`), `EXPLORATORY_FAILED_D17` (`progressive_pass`), `REFERENCE_BASELINE` (`random`).
 
 ---
 
-## 2. Kết quả tối ưu hóa tham số $\alpha$ trên Set A (D16)
+## 2. Tối ưu hóa $\alpha^*$ và Kiểm định Độ ổn định 50 lần Chia đôi trên Set A (D16)
 
-Nguồn dữ liệu: `results/tables/official/alpha_curve.csv` hoặc `results/hybrid/<run_id>/alpha_curve.csv`
+Nguồn dữ liệu: `results/tables/official/alpha_curve.csv` và `results/tables/official/hybrid_centrality_manifest.json`
 
-Quá trình quét tham số $\alpha \in [0.0, 1.0]$ (bước nhảy $0.05$) với mục tiêu tối đa hóa tương quan Spearman với chỉ số đe dọa khung thành ($xT/90$), kết hợp ràng buộc độ tin cậy split-half ($r_{\text{rel}} \ge 0.70 \times r_{\text{max}}$):
-- $\alpha = 0.00$ (Thuần XAI Importance): Tương quan Spearman với $xT/90$ = $0.0364$ ($p = 0.5200$).
-- $\alpha = 0.50$: Tương quan Spearman với $xT/90$ = $0.5120$ ($p < 0.0001$).
-- $\alpha = 0.70$: Đạt điểm tối ưu $\rho = 0.5804$ ($p < 0.0001$), độ tin cậy split-half đạt $0.6618$ (thỏa mãn ràng buộc độ tin cậy $\ge 0.70 \times r_{\text{max}} = 0.5365$).
-- $\alpha = 1.00$ (Thuần Betweenness Centrality): Tương quan Spearman với $xT/90$ = $0.5290$ ($p < 0.0001$).
-- **Giá trị tối ưu được chốt:** $\alpha^* = 0.70$. Điểm số này cân bằng khoa học giữa cấu trúc luân chuyển bóng (70%) và đóng góp tạo cơ hội dứt điểm từ XAI (30%).
+Với `gnn_explainer` trên **Set A (190 trận, 318 cầu thủ đủ điều kiện)**:
+- Quét $\alpha \in [0.00, 1.00]$ với bước nhảy `0.05` theo hàm mục tiêu Spearman $\rho(xT/90)$ kèm ràng buộc split-half reliability $\ge 0.70 \times r_{\max}$ cho kết quả tối ưu **$\alpha^* = 0.75$**.
+- **Kiểm định 50 lần chia đôi cân bằng ngẫu nhiên (Repeated Balanced Split-Half):** `alpha* = 0.75` được chọn trong **50/50 lần thử (`mode_freq = 1.0`, `alpha_star_std = 0.0`)**, chứng minh tham số $\alpha^*$ không phụ thuộc vào cách chia luân phiên cố định theo ID trận đấu. Độ tương quan chia đôi trung bình tại $\alpha = 0.75$ đạt `0.6168 ± 0.0317`.
 
 ---
 
-## 3. Kết quả đánh giá độc lập trên Set B (190 trận độc lập, 314 cầu thủ ngoài khung gỗ)
+## 3. Kết quả Đánh giá Độc lập Out-of-Sample trên Set B (190 trận, 314 cầu thủ)
 
-Nguồn dữ liệu: `results/tables/official/hybrid_centrality_comparison.csv`
+Nguồn dữ liệu: `results/tables/official/hybrid_centrality_comparison.csv` và `hybrid_centrality_manifest.json` (`overlap = 285/314 = 90.76%` cầu thủ từng xuất hiện ở Set A)
 
-| Chỉ số bóng đá tham chiếu | Hybrid Centrality ($\alpha^* = 0.70$) | Betweenness Centrality thuần | Điểm XAI thuần | Mức tăng so với Centrality | Giá trị p |
+| Chỉ số tham chiếu | Hybrid Centrality ($\alpha^* = 0.75$, `GNNExplainer`) | Betweenness thuần | Điểm XAI thuần | Chênh lệch vs Betweenness | $p$-value (Hybrid) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **$xT/90$** (Expected Threat) | **0.5804** | 0.5290 | 0.0364 | **+0.0514** | $p < 0.0001$ |
-| **$xA/90$** (Expected Assists) | **0.1816** | -0.0538 | 0.5713 | **+0.2354** | $p = 0.0012$ |
-| **$Key Passes/90$** | **0.2885** | 0.0376 | 0.5889 | **+0.2510** | $p < 0.0001$ |
-| **$Assists/90$** | **0.1753** | 0.0307 | 0.3466 | **+0.1446** | $p = 0.0018$ |
+| **$xT/90$** (Expected Threat) | **0.5166** | 0.5288 | -0.0569 | -0.0122 | $p < 0.0001$ |
+| **$xA/90$** (Expected Assists) | **0.0389** | -0.0537 | **0.3280** | +0.0926 | $p = 0.4919$ |
+| **$Key Passes/90$** | **0.1504** | 0.0380 | **0.3728** | **+0.1125** | $p = 0.0076$ |
+| **$Assists/90$** | **0.0910** | 0.0307 | **0.2073** | +0.0604 | $p = 0.1074$ |
 
-### 3.1. Đối sánh đa biến thể kiểm chứng đối chứng (Ablation Baselines) trên Set B:
+### 3.1. Đối sánh Toàn bộ 6 Explainer (Sạch Rò rỉ Set A/B) & Kết quả Hồi quy OLS Out-of-Sample ($\Delta R^2_{\text{OOS}}$)
 
-Nguồn dữ liệu: `results/tables/official/hybrid_centrality_baselines_comparison.csv`
+Nguồn dữ liệu: `results/paper/hybrid_by_explainer_comparison.csv` và `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS`, `5.700 / 5.700` đồ thị khớp SHA trên cả 6 explainer)
 
-| Biến thể kiểm chứng | $\rho(xT/90)$ | $\rho(xA/90)$ | $\rho(Key Passes/90)$ | $\rho(Assists/90)$ |
+| Phương pháp XAI | Tầng D17 (5 seeds MPNN) | $\alpha^*$ (Set A) | $\rho_{\text{HC}}(xT/90)$ | $\rho_{\text{HC}}(KP/90)$ | $\Delta R^2_{\text{OOS}}$ ($xT/90$) | 95% Player Bootstrap CI | Ý nghĩa thống kê |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gnn_explainer` (Chính thức)** | **PASS (`VALIDATED`)** | 0.75 | 0.5166 | 0.1504 | **+0.0083** | `[-0.0417, +0.0438]` | Không (`team cluster CI: [-0.0550, +0.0503]`) |
+| `pg_explainer` | PASS *(suy biến 100% Set B)* | 0.70 | 0.4145 | -0.0286 | **-0.1227** | `[-0.1732, -0.0790]` | Không (suy biến) |
+| `edge_gradient` | PASS (`VALIDATED`) | 0.75 | 0.5216 | 0.1976 | **+0.0018** | `[-0.0392, +0.0374]` | Không |
+| `progressive_pass` | **FAIL (`EXPLORATORY`)** | 0.65 | 0.5809 | 0.3134 | **+0.0822** | `[+0.0383, +0.1255]` | Có (heuristic) |
+| `last_edge` | PASS (`VALIDATED`) | 0.70 | 0.5707 | 0.2820 | **+0.0487** | `[+0.0088, +0.0890]` | Có (heuristic) |
+| `random` | `REF` | 1.00 | 0.5288 | 0.0380 | **-0.0002** | `[-0.0006, +0.0003]` | Không |
+| *Đối chứng lịch sử (Rò rỉ 380-OOF)* | *Historical PGExplainer* | *0.70* | *0.5804* | *0.2885* | *+0.0786* | *`[+0.0144, +0.1268]`* | *Loại do rò rỉ cross-fit* |
+
+> **Phát hiện khoa học cốt lõi:** Sau khi bịt kín hoàn toàn rò rỉ dữ liệu giữa Set A và Set B, **cả 3 explainer dựa trên mô hình học sâu** (`GNNExplainer`, `Edge-Gradient`, `PGExplainer`) đều **không tạo ra giá trị gia tăng $\Delta R^2_{\text{OOS}}$ có ý nghĩa thống kê** cho $xT/90$ ngoài mẫu (với cả 95% player bootstrap CI và team-cluster bootstrap CI trên 20 đội đều chứa 0). Trái lại, hai quy tắc heuristic thuần túy (`Progressive-Pass`, `Last-Edge`) đạt mức tăng đáng kể, cho thấy điểm XAI cấp cầu thủ chủ yếu phản ánh cấu trúc vị trí và đường chuyền cuối thay vì tín hiệu học sâu độc lập mới.
+
+### 3.2. Đối sánh với Đa độ đo Centrality và Simple Hybrid Baselines
+
+Nguồn dữ liệu: `results/tables/official/hybrid_centrality_baselines_comparison.csv` và `hybrid_centrality_manifest.json`
+
+| Mô hình / Baseline so sánh | $\rho(xT/90)$ | $\rho(xA/90)$ | $\rho(KP/90)$ | $\rho(Assists/90)$ |
 | :--- | :---: | :---: | :---: | :---: |
-| Pure Centrality (Betweenness, $\alpha = 1.0$) | 0.5290 | -0.0538 | 0.0376 | 0.0307 |
-| Pure XAI (PGExplainer Full, $\alpha = 0.0$) | 0.0364 | 0.5713 | 0.5889 | 0.3466 |
-| Pure XAI Control (No Last Edge, $\alpha = 0.0$) | 0.0703 | 0.0934 | 0.1583 | 0.0855 |
-| **Hybrid Centrality (Full, $\alpha^* = 0.70$)** | **0.5804** | **0.1816** | **0.2885** | **0.1753** |
-| Hybrid Control (No Last Edge, $\alpha = 0.70$) | 0.5802 | 0.1814 | 0.2885 | 0.1751 |
+| Pure Centrality (`Betweenness`, $\alpha = 1.0$) | 0.5288 | -0.0537 | 0.0380 | 0.0307 |
+| **Hybrid Centrality (`GNNExplainer`, $\alpha^* = 0.75$)** | **0.5166** | **0.0389** | **0.1504** | **0.0910** |
+| Hybrid Control (`No Last Edge`, $\alpha = 0.75$) | 0.4972 | -0.0788 | 0.0259 | -0.0059 |
+| Pure Centrality (**PageRank**) | **0.6452** | **0.4222** | **0.5472** | **0.3103** |
+| Pure Centrality (**Eigenvector**) | 0.6386 | 0.3864 | 0.4995 | 0.2678 |
+| Pure Centrality (**Closeness**) | 0.5852 | 0.2940 | 0.3371 | 0.2831 |
+| Pure Centrality (**Degree In / Out**) | 0.6679 / 0.6441 | 0.3041 / -0.0620 | 0.3806 / 0.0157 | 0.2872 / 0.0569 |
+| Tactical Count (**Progressive Passes/90**) | **0.8239** | 0.1030 | 0.1887 | 0.1506 |
+| Tactical Count (**Final-Third Passes/90**) | **0.7788** | **0.6147** | **0.6930** | **0.4607** |
+| **Simple Hybrid (`Betweenness + ProgressivePasses/90`, $\alpha=0.00$)** | **0.8239** | 0.1030 | 0.1887 | 0.1506 |
+| **Simple Hybrid (`Betweenness + FinalThirdPasses/90`, $\alpha=0.30$)** | **0.8474** | **0.4965** | **0.5986** | **0.3943** |
 
-**Nhận định cơ chế nhãn chia sẻ và kiểm chứng đối chứng:**
-- Điểm XAI thuần có tương quan rất cao với $Key Passes/90$ ($0.5889$) và $xA/90$ ($0.5713$) do mô hình GNN dự đoán possession có cú sút hay không, mà cú sút bắt nguồn trực tiếp từ key passes (nhãn chia sẻ tự nhiên).
-- Khi loại bỏ cạnh cuối cùng (`No Last Edge`), tương quan với Key Passes giảm mạnh từ $0.5889$ xuống $0.1583$, chứng minh điểm XAI thực sự phân bổ trọng số lớn cho pha dọn cỗ quyết định, đồng thời tương quan với $xT/90$ tăng từ $0.0364$ lên $0.0703$ (nắm bắt cấu trúc tịnh tiến bóng trước đó).
-- Hybrid Centrality ($\alpha^* = 0.70$) dung hòa xuất sắc hai thái cực: giữ vững năng lực đại diện luân chuyển bóng ($xT/90 = 0.5804$) đồng thời phản ánh rõ nét đóng góp tạo cơ hội ($Key Passes/90 = 0.2885$).
-
-### Phân tích hồi quy OLS ngoài mẫu (Out-of-Sample) và Mức tăng giải thích ($\Delta R^2_{\text{OOS}}$):
-- Quy trình kiểm định độc lập triệt để: Mô hình OLS được ước lượng trọng số trên **Set A**, sau đó cố định hệ số và đánh giá dự báo ngoài mẫu trực tiếp trên **Set B** với $N = 313$ cầu thủ:
-  - Mô hình nền tảng (chỉ dùng Betweenness Centrality): $R^2_{\text{base, OOS}} = 0.2455$.
-  - Mô hình kết hợp đầy đủ (Betweenness Centrality + XAI Importance): $R^2_{\text{full, OOS}} = 0.3241$.
-  - Mức gia tăng giải thích ngoài mẫu: $\Delta R^2_{\text{OOS}} = +0.0786$.
-  - Khoảng tin cậy 95% Bootstrap ngoài mẫu (1,000 lần lấy mẫu theo cặp): $[0.0144, 0.1268]$.
-  - **Kết luận thống kê:** Khoảng tin cậy 95% bootstrap hoàn toàn tách rời phía trên 0 ($0.0144 > 0$). Điều này chứng minh thành phần XAI Importance mang lại giá trị gia tăng thực sự có ý nghĩa thống kê ngoài mẫu (tăng gần 7.9% độ biến thiên giải thích cho $xT/90$), loại bỏ hoàn toàn nguy cơ quá khớp cục bộ.
+Hồi quy OLS ngoài mẫu cho **Simple Hybrid (`Betweenness + ProgressivePasses/90`)** đạt $R^2_{\text{full}} = 0.5972$ ($\Delta R^2_{\text{OOS}} = \mathbf{+0.3517}$, 95% team-cluster CI $[0.2873, 0.4464]$), vượt xa hoàn toàn Hybrid dựa trên GNN XAI.
 
 ---
 
-## 4. Bảng xếp hạng Cầu thủ tiêu biểu và Phân tích vai trò chiến thuật
+## 4. Phân tích Độ nhạy Đa chiều & Phân tầng theo Vị trí (Position Stratification)
 
-### 4.1. Top 15 Cầu thủ dẫn đầu Hybrid Centrality (Set B, ngưỡng $\ge 90$ phút)
-
-Nguồn dữ liệu: `results/tables/official/hybrid_centrality_top_players.csv`
-
-| Hạng | Cầu thủ | Câu lạc bộ | Số phút (Set B) | Hybrid Centrality | Rank Centrality | Rank XAI | Key Passes | KP/90 | $xA/90$ | $xT/90$ | Kiến tạo |
-| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | **Santi Cazorla** | Arsenal | 492.7 | **0.9684** | 0.9712 | 0.9617 | 20 | 3.653 | 0.372 | 0.5721 | 2 |
-| 2 | **Mesut Özil** | Arsenal | 1,318.6 | **0.9502** | 0.9521 | 0.9457 | 62 | 4.232 | 0.436 | 0.4691 | 9 |
-| 3 | **Aaron Ramsey** | Arsenal | 990.0 | **0.9153** | 0.9872 | 0.7476 | 16 | 1.455 | 0.123 | 0.3578 | 1 |
-| 4 | **Cesc Fàbregas** | Chelsea | 1,350.4 | **0.8942** | 0.9968 | 0.6550 | 36 | 2.399 | 0.275 | 0.3962 | 5 |
-| 5 | **Ross Barkley** | Everton | 1,825.6 | **0.8799** | 0.9489 | 0.7188 | 40 | 1.972 | 0.199 | 0.2149 | 6 |
-| 6 | **Darren Fletcher** | West Brom | 1,620.3 | **0.8783** | 0.9137 | 0.7955 | 10 | 0.555 | 0.057 | 0.1696 | 1 |
-| 7 | **James Morrison** | West Brom | 840.3 | **0.8767** | 0.9553 | 0.6933 | 14 | 1.499 | 0.123 | 0.1959 | 2 |
-| 8 | **Yann M'Vila** | Sunderland | 1,170.0 | **0.8748** | 0.9936 | 0.5974 | 17 | 1.308 | 0.070 | 0.1562 | 0 |
-| 9 | **Mark Noble** | West Ham | 1,533.9 | **0.8594** | 0.9840 | 0.5687 | 25 | 1.467 | 0.098 | 0.2067 | 3 |
-| 10 | **Ryan Mason** | Tottenham | 361.2 | **0.8559** | 0.9776 | 0.5719 | 6 | 1.495 | 0.086 | 0.2012 | 0 |
-| 11 | **Wes Hoolahan** | Norwich | 855.2 | **0.8482** | 0.9393 | 0.6358 | 13 | 1.368 | 0.117 | 0.2077 | 2 |
-| 12 | **Idrissa Gueye** | Aston Villa | 1,386.8 | **0.8454** | 0.9201 | 0.6709 | 15 | 0.973 | 0.046 | 0.1226 | 0 |
-| 13 | **Dimitri Payet** | West Ham | 1,310.0 | **0.8415** | 0.8626 | 0.7923 | 69 | 4.740 | 0.394 | 0.3814 | 4 |
-| 14 | **Jordan Henderson**| Liverpool | 576.9 | **0.8335** | 0.9649 | 0.5272 | 10 | 1.560 | 0.171 | 0.2819 | 1 |
-| 15 | **Christian Eriksen**| Tottenham | 1,427.8 | **0.8310** | 0.8243 | 0.8466 | 64 | 4.034 | 0.273 | 0.3391 | 4 |
-
-### 4.2. Phân tích độ nhạy theo thời lượng thi đấu (Sensitivity Analysis)
-
-Nguồn dữ liệu: `results/tables/official/ranking_sensitivity_by_minutes.csv`
-
-| Ngưỡng số phút | Số cầu thủ ($N$) | $\rho(xT/90)$ | Mức tăng $xT$ | $\rho(Key Passes/90)$ | $\rho(xA/90)$ | $\rho(Assists/90)$ | Top 5 Cầu thủ dẫn đầu |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| $\ge \mathbf{90}$ phút | 314 | 0.5804 | +0.0514 | 0.2885 | 0.1816 | 0.1753 | Cazorla, Özil, Ramsey, Fàbregas, Barkley |
-| $\ge \mathbf{450}$ phút | 289 | 0.5877 | +0.0512 | 0.2846 | 0.1899 | 0.1820 | Cazorla, Özil, Ramsey, Fàbregas, Barkley |
-| $\ge \mathbf{900}$ phút | 167 | 0.6568 | +0.0760 | 0.4194 | 0.3073 | 0.2247 | **Özil**, Ramsey, Fàbregas, Barkley, M'Vila |
-
-**Nhận định độ nhạy:**
-- Ngưỡng $\ge 450$ phút loại bỏ các cầu thủ cỡ mẫu nhỏ (Ryan Mason), đưa Payet (#11) và Eriksen (#13) vươn lên thứ bậc ổn định.
-- Ngưỡng $\ge 900$ phút phản ánh nhóm đá chính nửa mùa giải, đưa Mesut Özil lên vị trí số 1 tuyệt đối toàn giải và nâng tương quan $\rho(xT/90)$ lên **0.6568** và $\rho(KP/90)$ lên **0.4194**.
-
-### 4.3. Bảng xếp hạng Creative Contribution Ranking (Sáng tạo cơ hội / Playmaking)
-
-Nguồn dữ liệu: `results/tables/official/creative_contribution_top_players.csv`
-
-| Hạng Creative | Cầu thủ | Câu lạc bộ | Số phút | Creative Score | Key Passes | KP/90 | $xA/90$ | Kiến tạo | Vị trí Hybrid Centrality |
-| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | **Mesut Özil** | Arsenal | 1,318.6 | **0.9968** | 62 | 4.232 | 0.436 | 9 | **#2** |
-| 2 | **Dimitri Payet** | West Ham | 1,310.0 | **0.9968** | 69 | 4.740 | 0.394 | 4 | **#13** |
-| 3 | **Santi Cazorla** | Arsenal | 492.7 | **0.9904** | 20 | 3.653 | 0.372 | 2 | **#1** |
-| 4 | **David Silva** | Man City | 820.6 | **0.9857** | 31 | 3.400 | 0.362 | 6 | **#25** |
-| 5 | **Dušan Tadić** | Southampton | 990.7 | **0.9841** | 38 | 3.452 | 0.350 | 6 | **#188** |
-| 6 | **Gerard Deulofeu**| Everton | 895.2 | **0.9809** | 24 | 2.413 | 0.462 | 8 | **#292** |
-| 7 | **Christian Eriksen**| Tottenham | 1,427.8 | **0.9793** | 64 | 4.034 | 0.273 | 4 | **#15** |
-| 8 | **Kevin De Bruyne**| Man City | 764.4 | **0.9777** | 21 | 2.473 | 0.355 | 5 | **#95** |
-| 9 | **Erik Lamela** | Tottenham | 1,289.0 | **0.9745** | 38 | 2.653 | 0.283 | 4 | **#227** |
-| 10 | **Cesc Fàbregas** | Chelsea | 1,350.4 | **0.9634** | 36 | 2.399 | 0.275 | 5 | **#4** |
-
-### 4.4. Tách bạch hai vai trò chiến thuật
-- **Hybrid Centrality ($\alpha^* = 0.70$):** Đo lường vai trò **Network Distribution & Threat Enabling** (vừa kết nối luân chuyển trục dọc, vừa đưa bóng vào các khu vực nguy hiểm $xT/90$). Tôn vinh các tiền vệ điều tiết / trạm trung chuyển (Cazorla, Özil, Ramsey, Fletcher, Fàbregas, Noble).
-- **Creative Contribution:** Đo lường vai trò **Direct Chance Creation / Playmaking** ($50\%$ phân vị $KP/90$ + $50\%$ phân vị $xA/90$). Tôn vinh các chân chuyền quyết định kết liễu (Payet, Özil, Silva, Tadić, Deulofeu, Eriksen, De Bruyne).
-- **Nhóm Nhạc trưởng Toàn diện:** Mesut Özil, Santi Cazorla, Cesc Fàbregas xuất sắc ở cả hai tiêu chí.
+### 4.1. Độ nhạy 2D ($\alpha \times m$), Thời lượng thi đấu & Top 10 Cầu thủ Set B (`gnn_explainer`)
+- **Theo ngưỡng phút (`ranking_sensitivity_by_minutes.csv`):**
+  - $\ge 90$ phút ($N = 314$): $\rho(xT/90) = 0.5166$, Top 5: *Francesc Fàbregas i Soler, Yann Gérard M'Vila, Ross Barkley, N'Golo Kanté, Jordan Brian Henderson*.
+  - $\ge 450$ phút ($N = 289$): $\rho(xT/90) = 0.5316$, Top 5 không đổi.
+  - $\ge 900$ phút ($N = 167$): $\rho(xT/90) = 0.5798$, $\rho(KP/90) = 0.2835$, Top 5: *Fàbregas, M'Vila, Barkley, Kanté, Mesut Özil*.
+- **Độ nhạy lưới 2D ($\alpha \in \{0.3, 0.5, 0.7, 0.75, 0.9\} \times m \in \{0, 10, 20, 40\}$, `sensitivity_2d_alpha_m.csv`):** Giá trị $m \in [10, 40]$ ổn định hoàn toàn (chênh lệch $\rho(xT/90) < 0.005$ tại $\alpha = 0.75$: `0.5148` tại $m=0$, `0.5166` tại $m=20$, `0.5191` tại $m=40$).
+- **Phân tầng theo vị trí (`position_stratification.csv`):**
+  - **Hậu vệ (`DF`, $n = 131$):** `hc_xt90 = 0.5623` vs `cent_xt90 = 0.5614` (`+0.0008`), `hc_kp90 = 0.3565`.
+  - **Tiền vệ (`MF`, $n = 106$):** `hc_xt90 = 0.4704` vs `cent_xt90 = 0.4491` (`+0.0213`), `hc_kp90 = 0.2499`.
+  - **Tiền đạo (`FW`, $n = 77$):** `hc_xt90 = 0.3214` vs `cent_xt90 = 0.4879` (`-0.1665`), do điểm XAI thô ưu tiên các pha gần vòng cấm (`mean_rank_xai = 0.7032`) còn Betweenness thiên về tiền vệ giữa sân (`mean_rank_centrality = 0.6157`).
 
 ---
 
-## 5. Thảo luận phương pháp luận: Cổng Gate D17 và Tính thăm dò của PGExplainer
+## 5. Lệnh tái lập Bước 9
 
-1. **Lý do sử dụng PGExplainer cho quy mô toàn mùa:** PGExplainer có độ ổn định vượt trội (Stability **0.9872** so với 0.2851 của GNNExplainer) và tốc độ suy luận nhanh bằng mạng nơ-ron tham số hóa.
-2. **Minh bạch về Gate D17:** Trên tập Test 1.222 đồ thị, PGExplainer chưa vượt qua Gate D17 do $\Delta\text{Fidelity}$ của nó (+0.0368) thấp hơn mức ngẫu nhiên Random (+0.0496), và khoảng tin cậy phân cụm theo cặp 95% Bootstrap CI $[-0.0306, +0.0049]$ vắt qua 0.
-3. **Ý nghĩa khoa học:** Chỉ số Hybrid Centrality dựa trên PGExplainer đóng vai trò là một **minh chứng phương pháp luận mang tính thăm dò (exploratory methodological proof-of-concept)**, khẳng định khung lý thuyết kết hợp XAI và Network Centrality đem lại giá trị gia tăng thực sự về mặt thống kê ($\Delta R^2 = +0.0786$, 95% Bootstrap CI $[0.0144, 0.1268]$, hoàn toàn không sử dụng kẹp `max(0, ...)`). Khi có Explainer mới vừa thỏa mãn Gate D17 vừa có độ ổn định cao, hệ thống hoàn toàn sẵn sàng tích hợp mà không cần thay đổi công thức toán học.
+> **Ghi chú tái lập trên clone mới:** Toàn bộ 12 tệp điểm XAI đầu vào (`results/xai/paper_clean/<explainer>/set_{a,b}/player_importance_set_{a,b}.parquet`, tổng ~`6,8 MB`) đã được lưu trực tiếp trong repository để reviewer có đầy đủ đầu vào XAI cấp cầu thủ; khi chạy lại từ đầu `11_run_hybrid_experiment.py`, cần sinh trước `data/interim/official/events.parquet` và `data/raw/2/27/` từ Bước 1–2 (`01_download_data.py`, `03_preprocess.py`).
 
----
+```bash
+# Chạy toàn bộ 6 explainers trên cùng bối cảnh Set A / Set B và đồng bộ bản chuẩn gnn_explainer sang official/
+python scripts/11_run_hybrid_experiment.py --explainers pg_explainer edge_gradient progressive_pass last_edge random gnn_explainer
 
-## 6. Danh mục Artifacts chuẩn sạch rò rỉ và Lệnh tái lập
+# Kiểm toán chống rò rỉ Set A/B và tổng hợp bảng đối sánh đa explainer
+python scripts/audit_phase0_leakage.py
 
-1. **Artifacts phân tách XAI A/B sạch rò rỉ (6/6 explainers):**
-   - `results/xai/paper_clean/<explainer>/set_a/player_importance_set_a.parquet` (190 trận Set A)
-   - `results/xai/paper_clean/<explainer>/set_b/player_importance_set_b.parquet` (190 trận Set B)
-   - `results/paper/leakage_audit_report.json` (`GATE 0 STATUS: PASS`)
-
-2. **Bảng kết quả sạch rò rỉ và đối sánh đa explainer:**
-   - `results/paper/phase0_clean/<explainer>/hybrid_centrality_comparison.csv`
-   - `results/paper/phase0_clean/<explainer>/hybrid_centrality_manifest.json`
-   - `results/paper/phase0_hybrid_explainer_comparison.csv` (bảng tổng hợp so sánh cả 6/6 explainers sạch và đối chứng `Legacy_380OOF_pg_explainer`)
-
-3. **Lệnh tái lập hoàn chỉnh (ví dụ cho `gnn_explainer`):**
-   ```bash
-   # Bước 1: Tính toán và đánh giá Hybrid Centrality độc lập A/B (mặc định dùng results/xai/paper_clean/gnn_explainer/)
-   python scripts/11_run_hybrid_experiment.py
-
-   # Bước 2: Kiểm toán rò rỉ toàn bộ 6/6 explainers
-   python scripts/audit_phase0_leakage.py
-
-   # Bước 3: Tái sinh toàn bộ hình ảnh trực quan hóa
-   python scripts/12_generate_all_figures.py
-   ```
+# Sinh lại toàn bộ biểu đồ chính thức
+python scripts/12_generate_all_figures.py
+```

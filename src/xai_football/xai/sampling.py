@@ -98,9 +98,7 @@ def stratified_sample(
         Danh sách đồ thị đã lấy mẫu, được sắp xếp tất định theo (match_id, possession_id).
     """
     valid_graphs = [
-        g
-        for g in graphs
-        if g.edge_index is not None and g.edge_index.shape[1] >= min_edges
+        g for g in graphs if g.edge_index is not None and g.edge_index.shape[1] >= min_edges
     ]
 
     pos_graphs: list[Data] = []
@@ -164,7 +162,9 @@ def create_sample_manifest_df(sampled_graphs: Sequence[Data]) -> pd.DataFrame:
     rows: list[dict[str, Any]] = []
     for idx, g in enumerate(sampled_graphs):
         n_edges = g.edge_index.shape[1] if g.edge_index is not None else 0
-        n_nodes = g.x.shape[0] if hasattr(g, "x") and g.x is not None else int(getattr(g, "num_nodes", 0))
+        n_nodes = (
+            g.x.shape[0] if hasattr(g, "x") and g.x is not None else int(getattr(g, "num_nodes", 0))
+        )
         target = int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item())
         mid = int(getattr(g, "match_id", 0))
         pid = int(getattr(g, "possession_id", 0))

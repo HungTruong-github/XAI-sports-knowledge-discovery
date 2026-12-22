@@ -10,14 +10,25 @@ Nơi chứa log, metric theo epoch, dự đoán theo tập và checkpoint từng
 | `models/` | Trọng số checkpoint đại diện & `paper_mpnn_5seed/`, `crossfit_set_a/` | **Có** (trừ `official_debug/`, `pilot/`) |
 | `results/` | Bảng và hình **cuối cùng** đưa vào bài báo/khóa luận | **Có** |
 
-## Cấu trúc đề xuất cho mỗi lần chạy
+## Cấu trúc thực tế của `experiments/official/`
 
-```
-experiments/{YYYYMMDD_HHMMSS}_{backbone}_{seed}/
-├── config_snapshot.yaml    # bản chụp toàn bộ cấu hình đã dùng
-├── train_log.csv           # loss/metric theo epoch
-├── metrics.json            # kết quả cuối trên val và test
-└── notes.md                # ghi chú tay nếu có
+```text
+experiments/official/
+├── {mpnn,gcn,gatv2,graphsage,mpnn_attn,mpnn_lastedge,mpnn_max}/
+│   ├── aggregate_summary.json
+│   └── {42,123,456,789,1024}/
+│       ├── best_model.pt
+│       ├── config_snapshot.yaml
+│       ├── run_manifest.json
+│       ├── training_history.csv
+│       ├── validation_metrics.csv
+│       ├── test_metrics.csv
+│       └── {val,test}_predictions.parquet
+├── baselines/{42,123,456,789,1024}/
+│   ├── models.joblib
+│   └── {validation,test}_metrics.csv
+└── graph_ablation/<variant>/
+    └── seed_{42..1024}_{metrics.json,test_predictions.parquet}
 ```
 
 Nếu dùng `mlflow`, thư mục `mlruns/` cũng đã được `.gitignore` bỏ qua.

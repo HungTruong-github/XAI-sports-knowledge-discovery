@@ -1,5 +1,0 @@
-﻿check,value,status,note
-set_a_set_b_disjoint,0,PASS,Set A và Set B tách biệt tuyệt đối theo trận đấu
-set_a_set_b_cover_all_matches,0,PASS,
-set_a_crossfit_disjoint_from_set_b,0,PASS,"5-fold Cross-fitting nằm hoàn toàn trong Set A, không dính Set B"
-set_a_set_b_all_clubs_represented,0,PASS,Set A: 20/20 CLB [12..25 trận]; Set B: 20/20 CLB [13..26 trận]

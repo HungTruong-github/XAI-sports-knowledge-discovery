@@ -33,9 +33,9 @@
 A Critical Evaluation of the Faithfulness, Stability and Downstream Utility of
 Graph Neural Network Explanations in Football}}
 
-\author{\todo{Author One}$^{1}$, \todo{Author Two}$^{1}$, \todo{Author Three}$^{1}$\\[4pt]
+\author{Hung Truong$^{1}$\todo{, Co-authors if any}\\[4pt]
 {\small $^{1}$\todo{Department, University, City, Country}}\\
-{\small Corresponding author: \todo{name, e-mail}}}
+{\small Corresponding author: Hung Truong (\texttt{truongduonghung2005@gmail.com})}}
 
 \date{}
 
@@ -535,7 +535,13 @@ the Brier score \citep{brier1950verification} are secondary. Point estimates are
 seeds. Uncertainty over the choice of test matches is quantified by a paired cluster bootstrap
 with 10{,}000 resamples of matches, within which the seed-averaged metric of each model is
 recomputed on the same resample; two-sided bootstrap $p$-values for the 21 pairwise comparisons
-are adjusted by the Holm procedure within each metric \citep{holm1979simple}. Player-level
+are adjusted by the Holm procedure within each metric \citep{holm1979simple}. We likewise apply
+match- or team-clustered bootstrap intervals and Holm--Bonferroni corrections across thresholded
+classification metrics, tabular feature ablations, validation permutation importance, MPNN read-out
+and graph-sensitivity variants, within-model calibration improvements, all 15 pairwise explainer
+comparisons (Gate~D17, Adebayo, five perturbation modes, and independent-domain EPL--La~Liga
+equivalence), four-outcome player OLS $\Delta R^{2}$, and formal Steiger-$Z$ tests of dependent
+correlation attenuation under longitudinal-position control in both leagues. Player-level
 associations use Spearman correlation. We describe a non-significant difference as absence of
 evidence for a difference; no equivalence margin was pre-specified, so we do not claim
 equivalence \citep{lakens2017equivalence}. The hypotheses stated in the analysis plan are listed
@@ -575,14 +581,19 @@ after multiplicity adjustment, though the point estimates favour the tabular mod
 On the secondary measures the tabular models are ahead: the AUC-ROC differences are statistically
 significant after multiplicity adjustment ($p = 0.008$ vs.\ random forest, $p = 0.007$ vs.\
 perceptron), and the Brier scores of the random forest (0.087) and the perceptron (0.079) are
-clearly lower than that of the MPNN (0.126). Auditing the perceptron training protocol explains both
+clearly lower than that of the MPNN (0.126). By contrast, on thresholded classification metrics at
+the validation-selected operating point, MPNN F1-score ($0.573$) shows no statistically
+significant difference from random forest ($0.589$, diff $-0.017$, $95\%$ CI $[-0.033, -0.001]$,
+Holm $p = 0.172$) or perceptron ($0.582$, diff $-0.010$, CI $[-0.023, 0.004]$, Holm $p = 0.456$);
+only random forest recall significantly exceeds MPNN ($+0.056$, Holm $p = 0.004$). Auditing the perceptron training protocol explains both
 rankings and calibration: re-training the $[64, 32]$ perceptron in PyTorch under the exact graph
 schedule leaves test AUC-PR statistically unchanged ($0.615$ unweighted and $0.616$ with
 class-weighted BCE versus $0.612$ for scikit-learn, Holm $p = 1.000$), whereas adding class
 weighting reproduces the GNN calibration shift (Brier increases from $0.078$ to $0.139$ and ECE
 from $0.011$ to $0.197$; Appendix~\ref{app:calibration}). Fitting Platt recalibration strictly on
-validation log-odds removes this intercept shift on test without changing rank metrics (AUC-PR
-unchanged): class-weighted perceptron Brier falls by $43.7\%$ ($0.139 \rightarrow 0.078$, ECE
+validation log-odds significantly improves both Brier score and ECE across all five-seed weighted
+models and tree/linear baselines (all Holm $p = 0.003$; vs.\ Holm $p \ge 0.126$ for already
+calibrated unweighted perceptrons) without changing rank metrics (AUC-PR unchanged): class-weighted perceptron Brier falls by $43.7\%$ ($0.139 \rightarrow 0.078$, ECE
 $0.009$), and five-seed class-weighted GNNs fall from $0.126$--$0.169$ to $0.080$--$0.095$ (MPNN
 variants $0.126$--$0.142$ to $0.080$--$0.082$, ECE $0.009$--$0.018$; Table~\ref{tab:calibration},
 Appendix~\ref{app:calibration}).
@@ -605,21 +616,24 @@ $p = 0.004$). Collapsing repeated passes between the same two players into a wei
 yields 0.597 ($p = 0.563$). Replacing match-dominant roles with starting line-up roles changes
 2{,}110 of 220{,}591 nodes ($0.96\%$) and leaves AUC-PR statistically unchanged (0.605, $p = 0.299$);
 filtering to at least three passes (5{,}007 test graphs), at least four passes (3{,}860) or open
-play only (3{,}090) preserves test AUC-PR between 0.600 and 0.606 (Appendix~\ref{app:graph_sensitivity}).
+play only (3{,}090) preserves test AUC-PR between 0.600 and 0.606 with no statistically significant
+AUC-PR difference against either the matched test slices or full test set (Holm $p \ge 0.093$;
+Appendix~\ref{app:graph_sensitivity}).
 
 \paragraph{What the tabular models use.} Figure~\ref{fig:rq1}b and Table~\ref{tab:ablation} answer
 the question directly. A perceptron given only the two end coordinates reaches an AUC-PR of
-0.623, as high as with all ten features. Without the end coordinates the random forest falls
-from 0.620 to 0.268 and the perceptron to 0.271, below every graph model. Permuting
+0.623, statistically indistinguishable from all ten features (Holm $p = 0.083$). Without the end coordinates the random forest falls
+from 0.620 to 0.268 and the perceptron to 0.271 (both Holm $p = 0.018$), below every graph model. Permuting
 \texttt{final\_x} or \texttt{final\_y} lowers the forest's AUC-PR by 0.380 and 0.319
-respectively, against at most 0.019 for any other feature (Appendix~\ref{app:ablation}). In the
+respectively, against at most 0.019 for any other feature (validation five-seed permutation tests confirm \texttt{final\_x} and \texttt{final\_y} significantly outrank all remaining features, Wilcoxon Holm $p < 10^{-6}$, paired $t = 7\times 10^{-6}$; Appendix~\ref{app:ablation}). In the
 training partition 44.6\% of shot-ending possessions have their last pass ending inside the
-penalty area, compared with 4.6\% of the others. The prediction task is thus largely solved by
+penalty area, compared with 4.6\% of the others (cluster-bootstrap difference $+40.0\%$, Holm $p = 0.004$). The prediction task is thus largely solved by
 knowing where the ball is when the passing stops. The graph model has access to the same
 information, since every edge carries its end location, but mean pooling over nodes dilutes it.
 A read-out that concatenates the embedding of the last receiver raised validation AUC-PR by
-0.009, below the 0.01 required by the selection rule, and changed test AUC-PR only trivially
-(0.597 vs.\ 0.595; Appendix~\ref{app:readout}).
+0.009, neither meeting the 0.01 required by the selection rule nor reaching statistical
+significance ($95\%$ CI $[-0.004, 0.021]$, Holm $p = 0.352$), and changed test AUC-PR only trivially
+(0.597 vs.\ 0.595, Holm $p = 0.687$; Appendix~\ref{app:readout}).
 
 \begin{table}[t]
 \centering
@@ -670,10 +684,12 @@ between two explanations of the same graphs when one factor is changed.}
 \end{figure}
 
 \paragraph{Four of five methods qualify, and the strongest one ignores the model.}
-Four of five non-random methods improve on the random control on all five checkpoints with intervals
-excluding zero (Table~\ref{tab:gate}, Figure~\ref{fig:rq2}a). The largest gain belongs to the
+Four of five non-random methods improve on the random control on all five checkpoints with
+Holm-adjusted cluster-bootstrap significance (all four Holm $p = 0.015$; Table~\ref{tab:gate},
+Figure~\ref{fig:rq2}a). The largest gain belongs to the
 Last-edge heuristic ($+0.234$), followed by Edge-gradient ($+0.211$), PGExplainer ($+0.197$) and
-GNNExplainer ($+0.147$); Progressive-pass fails on every checkpoint ($-0.020$, $[-0.044, 0.004]$).
+GNNExplainer ($+0.147$); all pairwise $\dfid$ differences among the five methods over five seeds are
+statistically significant (Holm $p = 0.015$), while Progressive-pass fails on every checkpoint ($-0.020$, $[-0.044, 0.004]$, Holm $p = 0.079$).
 A rule that selects the final pass without consulting the model is therefore more faithful, by this
 measure, than either learned explainer. This is consistent with Section~\ref{sec:rq1}: the
 model's output is driven by where the possession ends, and the last pass determines that location.
@@ -733,10 +749,13 @@ not locked; under fixed-seed perturbation (Table~\ref{tab:robustness}) its node-
 Under small Gaussian perturbations to node coordinates or edge attributes, all model-dependent
 explainers remain smooth (five-seed cosine $\ge 0.95$, Jaccard $\ge 0.86$;
 Table~\ref{tab:robustness}). Under structural perturbations, behaviour diverges sharply: removing an
-edge lowers GNNExplainer overlap to $0.81$ / $0.54$ (cosine / Jaccard), whereas rewiring passing
-connectivity lowers Edge-gradient overlap to $0.73$ / $0.49$ while leaving Progressive-pass strictly
+edge lowers GNNExplainer overlap to $0.81$ / $0.54$ (cosine / Jaccard, significantly lower than
+every other method, Holm $p = 0.013$), whereas rewiring passing
+connectivity lowers Edge-gradient overlap to $0.73$ / $0.49$ (also significant vs.\ all peers,
+Holm $p = 0.013$) while leaving Progressive-pass strictly
 invariant ($1.00$ / $1.00$) despite a $0.141$ mean probability shift ($0.152$ across all five
-checkpoints).
+checkpoints). Under Adebayo parameter randomisation, Edge-gradient drops significantly further in
+cosine, Spearman, top-$k$ Jaccard and $\dfid$ than both PGExplainer and GNNExplainer (all Holm $p = 0.010$).
 
 \paragraph{The gradient baseline behaves as an explanation should.}
 Edge-gradient is deterministic, qualifies on fidelity across all five checkpoints ($+0.211$), has
@@ -799,13 +818,15 @@ establishes is that the result did not replicate under a protocol in which it sh
 With clean explanations (Table~\ref{tab:hybrid}, Figure~\ref{fig:rq3}a), betweenness alone
 explains about a quarter of the out-of-sample variance of xT per 90 ($R^{2} = 0.2455$). Adding
 the GNNExplainer score
-changes this by $+0.008$, $[-0.042, 0.044]$, and adding the Edge-gradient score by $+0.002$,
+changes this by $+0.008$, $[-0.042, 0.044]$ (team-cluster CI $[-0.053, 0.049]$, Holm $p = 1.000$
+across all four outcomes; similarly non-significant for expected assists $+0.043$, key passes
+$+0.106$, and assists $+0.015$, all team Holm $p \ge 0.652$), and adding the Edge-gradient score by $+0.002$,
 $[-0.039, 0.037]$. The random control gives $-0.0002$, as it should. The only sources with
 intervals above zero are the two heuristics that do not use the model: Progressive-pass
 ($+0.082$, $[0.038, 0.126]$) and Last-edge ($+0.049$, $[0.009, 0.089]$). For the learned
 explainers the tuning step itself signals the problem, since it selects $\alpha^{*} = 0.75$ and
 the hybrid's correlation with xT per 90 (0.517 and 0.522) is slightly below that of
-betweenness alone (0.529).
+betweenness alone (0.529; Steiger $Z = -0.78$, team Holm $p = 0.194$).
 
 For the creation metrics the picture looks more favourable at first sight. Betweenness is
 uncorrelated with key passes and expected assists ($\rho = 0.04$ and $-0.05$), whereas the pure
@@ -834,7 +855,11 @@ the score is residualised on that single variable, its correlation with key pass
 from between 0.37 and 0.54 to between $-0.11$ and $-0.01$, and its correlation with expected
 assists per 90 from between 0.33 and 0.56 to between $-0.05$ and $-0.01$; none of the residual
 correlations is positive. The residuals correlate \emph{negatively} with xT per 90
-($-0.18$ to $-0.43$). The adjustment removes position from the score only, and a linear term in
+($-0.18$ to $-0.43$). Formal Steiger-$Z$ and cluster-bootstrap tests across all eligible players
+($N = 336$) confirm that linear position residualisation causes statistically significant
+attenuation across every explainer (71.9\%--78.8\% drop on key passes and expected assists for
+GNNExplainer, $Z = 12.08$--$12.44$, player Holm $p = 0.018$; 91.2\%--95.7\% for Edge-gradient,
+Holm $p = 0.018$). The adjustment removes position from the score only, and a linear term in
 one coordinate is a coarse control; even so, nothing that would indicate chance creation beyond
 position remains. This applies to the heuristics as much as to the learned explainers and
 tempers the positive $\Delta R^{2}$ of the former: what they add to betweenness is, to a first
@@ -857,9 +882,12 @@ with 10 to 29 explained possessions, 0.33 for 51 to 100 and 0.31 for 101 to 200
 stratum. Across five explainer seeds the GNNExplainer player ranking has a mean Spearman
 correlation of 0.70 and ICC(2,1) of 0.74, and only half of the top-10 and top-20 players are
 shared between two seeds (Table~\ref{tab:tier4}). Mixing in 70\% betweenness raises the rank
-correlation to 0.95, which merely reflects the deterministic component: the overlap of the
-top-10 and top-20 lists is unchanged at about one half. Shrinkage has no visible effect on
-either diagnostic. The apparent stability of a hybrid ranking is therefore not evidence of the
+correlation to 0.95 and ICC(2,1) from $0.742$ to $0.966$ ($95\%$ CI $[0.960, 0.970]$, Holm
+$p = 0.013$), which merely reflects the deterministic component: the overlap of the
+top-10 ($+0.10$, CI $[-0.13, 0.33]$, Holm $p = 0.930$) and top-20 lists (Holm $p = 0.704$) shows no
+statistically significant gain and remains at about one half. Shrinkage ($m = 20$ vs.\ $m = 0$)
+yields only a $+0.009$ Spearman difference ($p = 0.027$) with no significant shift in ICC, Kendall,
+RBO or top-$k$ overlaps (Holm $p \ge 0.239$). The apparent stability of a hybrid ranking is therefore not evidence of the
 stability of its explanation component, and the part of the ranking that a practitioner reads
 first is the least stable.
 
@@ -872,6 +900,20 @@ players common to two top-$n$ lists.}
 \small
 \input{tables/tab_tier4}
 \end{table}
+
+\paragraph{Alternative centralities, two-dimensional sensitivity and positional stratification.}
+Comparing against alternative passing-network centralities and count-based baselines on Set~B
+($N = 314$; Appendix~\ref{app:hybrid_extended}, Table~\ref{tab:hybrid_baselines}) reinforces this
+diagnosis: standard PageRank ($\rho = 0.645$ with xT per 90 and $0.547$ with key passes per 90)
+and a simple hybrid combining betweenness with final-third passes per 90 ($\rho = 0.847$ with xT
+per 90) outperform betweenness combined with GNNExplainer ($0.517$). Across playing-position
+strata (Table~\ref{tab:position_strat}), forwards receive high explanation rank ($0.703$) but low
+betweenness rank ($0.233$) and significantly degrade the hybrid association with xT per 90 ($0.321$
+vs.\ $0.488$ for betweenness alone; Steiger $Z = -3.11$, Holm $p = 0.006$, player Holm $p = 0.024$),
+whereas midfielders ($0.470$ vs.\ $0.449$, $p = 0.775$) and defenders ($0.562$ vs.\ $0.561$, $p = 0.974$) show near-parity. A two-dimensional sensitivity grid over $\alpha \in [0.30, 0.90]$
+and $m \in \{0, 10, 20, 40\}$ (Table~\ref{tab:sensitivity_2d}) shows that xT per 90 correlation
+at $\alpha = 0.75$ varies little with shrinkage $m$ ($0.515$ to $0.519$) and falls steadily as
+more weight is assigned to GNNExplainer ($0.363$ at $\alpha = 0.50$, $0.159$ at $\alpha = 0.30$).
 
 \paragraph{Answer to RQ3.} Under a match-disjoint protocol, explanation scores from learned
 explainers do not add out-of-sample information about expected threat to betweenness
@@ -901,9 +943,11 @@ checkpoints.}
 
 Before transfer, each of the twenty checkpoints was identified by checksum and shown to
 reproduce its stored Premier League test predictions. Applied unchanged to La Liga, with the
-decision thresholds chosen on Premier League validation data, no model shows a change in AUC-PR
-whose interval excludes zero (Table~\ref{tab:transfer}, Figure~\ref{fig:transfer}); for the MPNN
-the difference is $-0.004$, $[-0.039, 0.032]$. AUC-ROC is slightly higher in La Liga for the
+decision thresholds chosen on Premier League validation data, no model shows a statistically
+significant drop in AUC-PR (Table~\ref{tab:transfer}, Figure~\ref{fig:transfer}; all four transfer
+Holm $p = 1.000$); for the MPNN
+the difference is $-0.004$, $[-0.039, 0.032]$, and all six pairwise GNN differences remain
+statistically significant on La~Liga (Holm $p = 0.006$). AUC-ROC is slightly higher in La Liga for the
 three models without edge attributes, and Brier scores are slightly lower for all four. The
 positive rate is lower in La Liga (12.2\% against 13.8\% in the Premier League test set), which
 by itself lowers attainable AUC-PR and Brier score, so the results are, if anything,
@@ -919,19 +963,27 @@ robustness are evaluated uniformly across all five checkpoints on all 1{,}200 ba
 graphs ($600$ positive, $600$ negative). Every qualitative finding replicates:
 Last-edge ($+0.254$, $[0.226, 0.282]$), Edge-gradient ($+0.235$, $[0.208, 0.263]$), PGExplainer
 ($+0.219$, $[0.192, 0.247]$) and GNNExplainer ($+0.148$, $[0.119, 0.176]$) pass the fidelity
-gate on 5/5 checkpoints, while Progressive-pass fails ($-0.018$, $[-0.043, 0.008]$). Yet 58\%
+gate on 5/5 checkpoints (Holm $p = 0.015$), while Progressive-pass fails ($-0.018$, $[-0.043, 0.008]$, Holm $p = 0.138$). Two-sample match-cluster tests directly comparing Premier League ($57$ matches, $1{,}222$ graphs) against La~Liga ($225$ matches, $1{,}200$ graphs) across all six explainers and all faithfulness metrics find $0/36$ statistically significant differences after Holm correction (all cluster Holm $p \ge 0.096$). Yet 58\%
 of transferred PGExplainer masks saturate to zero, and GNNExplainer still retains cosine $0.83$
 ($0.66$ top-$k$ Jaccard, Spearman $0.73$) under parameter randomisation against cosine $0.54$
-($0.28$ Jaccard, Spearman $0.10$) for Edge-gradient. Five-perturbation robustness (1{,}200 graphs,
+($0.28$ Jaccard, Spearman $0.10$) for Edge-gradient (all Edge-gradient vs.\ GNNExplainer/PGExplainer Adebayo comparisons Holm $p = 0.010$). Five-perturbation robustness (1{,}200 graphs,
 five seeds) mirrors the Premier League pattern: Edge-gradient responds to structural rewiring
-($0.74$ / $0.53$) and GNNExplainer to edge removal ($0.81$ / $0.55$), while Progressive-pass
-remains invariant at $1.00$ / $1.00$. For RQ3, a hybrid score built from the Last-edge heuristic
-with $\alpha = 0.70$
-taken from the Premier League correlates with xT per 90 at 0.560 among 445 La Liga players,
-against 0.506 for betweenness, and the heuristic score alone correlates with key passes per 90
-at 0.612. These player-level figures were computed in-sample within La Liga and with a
-heuristic, so they corroborate the Premier League finding that the last pass carries the signal;
-match-disjoint player-level attribution in a second league remains unexamined.
+($0.74$ / $0.53$) and GNNExplainer to edge removal ($0.81$ / $0.55$, Holm $p \le 0.013$), while Progressive-pass
+remains invariant at $1.00$ / $1.00$. For RQ3 on the deterministic 11{,}400-graph La~Liga sample
+across all six explainers, freezing $\alpha^*$ and $\mu_{\text{global}}$ from Premier League Set~A
+replicates the domestic conclusion: with GNNExplainer ($\alpha = 0.75$), the hybrid score
+correlates with xT per 90 at 0.487 across 394 La~Liga players versus 0.499 for betweenness, adding
+$\Delta R^2 = +0.005$ overall (team-cluster CI $[-0.008, 0.016]$) and $+0.008$ under a match-disjoint
+190/190 Half~A to Half~B split ($N = 379$, $[-0.000, 0.016]$, which loses significance after
+Holm adjustment across all four outcomes, team Holm $p = 0.078$, leaving only key passes at
+$+0.049$, Holm $p = 0.040$), whereas PageRank (0.596) and the
+Last-edge heuristic ($\alpha = 0.70$, 0.588 vs 0.499 for betweenness; pure heuristic key passes
+per 90 = 0.629; $\Delta R^2 = +0.078$ full and $+0.059$ Half~A/B OOS) again carry the observed
+incremental signal. Moreover, repeating the spatial-bias audit directly across the 394 La~Liga
+players reproduces the domestic collapse: position residualisation attenuates GNNExplainer
+correlations with xA per 90 by $100.6\%$ ($0.316 \rightarrow -0.002$, Steiger $Z = 14.01$,
+player Holm $p = 0.024$) and with key passes per 90 by $123.5\%$ ($0.268 \rightarrow -0.063$,
+$Z = 14.49$, Holm $p = 0.024$).
 
 \begin{table}[t]
 \centering
@@ -942,10 +994,10 @@ every checkpoint).}
 \resizebox{\linewidth}{!}{\input{tables/tab_transfer_xai}}
 \end{table}
 
-\paragraph{Answer to RQ4.} The predictors and all graph-level explanation findings---including
-both fidelity gate rankings and PGExplainer saturation and GNNExplainer seed dominance---transfer
-to La~Liga without measurable loss. Player-level transfer has been examined only in-sample with
-the Last-edge heuristic.
+\paragraph{Answer to RQ4.} The predictors, graph-level explanation findings (fidelity gate
+rankings, PGExplainer saturation, and GNNExplainer seed dominance), and the null player-level
+utility of learned GNN explanations under match-disjoint evaluation all transfer to La~Liga without
+qualitative change.
 
 % =============================================================================
 \section{Discussion}
@@ -1017,16 +1069,19 @@ architectures and explainer settings we used; a longer GNNExplainer optimisation
 PGExplainer temperature schedule or a different read-out might behave differently, and we did
 not tune the explainers for fidelity.
 
-\paragraph{Analyses planned but not performed.} Two analyses in our plan were not carried out
-and the corresponding claims are not made: (a) comparison of the
-hybrid score with other centralities and with simple count-based hybrids, partial correlations,
-a two-dimensional sensitivity analysis over $\alpha$ and $m$, and validation against independent
-tactical indicators or expert judgement; (b) match-disjoint Set~A/B evaluation of player-level
-ratings in La~Liga. Zero-shot transfer of all six explainers across all five MPNN checkpoints
-to La~Liga has been completed and is reported in Section~\ref{sec:rq4}, and the structural
-ablations and edge-aware GATv2 comparison for RQ1 are reported in Section~\ref{sec:rq1} and
-Appendix~\ref{app:graph_sensitivity}. Retraining-based fidelity
-\citep{hooker2019benchmark} was excluded for cost.
+\paragraph{Analyses outside the scope of this study.} Our completed statistical suite provides formal
+cluster-bootstrap intervals and Holm--Bonferroni corrections across all 14 analytical groups in
+both leagues, including two-sample cross-league tests (0/36 faithfulness differences, Holm
+$p \ge 0.096$) and Steiger-$Z$ attenuation tests on La~Liga spatial bias ($Z = 14.01$--$14.49$,
+Holm $p = 0.024$). Only three extensions remain outside this scope:
+(a) qualitative validation of player rankings or individual pass explanations by independent football experts or tactical tracking metrics beyond
+StatsBomb event data (though longitudinal-position residualisation, positional stratification across
+defenders, midfielders and forwards, alternative centralities, simple count-based hybrids and
+two-dimensional sensitivity over $\alpha$ and $m$ are reported in Section~\ref{sec:rq3} and
+Appendix~\ref{app:hybrid_extended}); (b) off-ball tracking data, such as defensive shape and runs
+without the ball; and (c) retraining-based fidelity \citep[ROAR;][]{hooker2019benchmark} and post-hoc La~Liga ECE calibration curves. Graph structural and role-definition ablations are reported in
+Section~\ref{sec:rq1} and Appendix~\ref{app:graph_sensitivity}, and match-disjoint player-level
+generalisation across all six explainers in La~Liga is reported in Section~\ref{sec:rq4}.
 
 \paragraph{Measurement.} Fidelity is computed by deleting edges while leaving node features
 unchanged, which places the model off its training distribution \citep{hooker2019benchmark}.
@@ -1049,7 +1104,7 @@ the tuning target for $\alpha$ and as the outcome of the regression; key passes 
 assists are definitionally linked to the label. Explanations cover the first 30 eligible
 possessions of each match rather than a random sample, which over-represents the early part of
 matches. Position was controlled with a linear term in one coordinate. The ranking-stability
-analysis fixes $\alpha = 0.70$.
+analysis fixes $\alpha = 0.70$, whereas the primary GNNExplainer Set~A optimum is $\alpha = 0.75$.
 
 \paragraph{Reproducibility.} The match-level results for prediction and the cross-league
 transfer were regenerated from verified checkpoints. The working tree was clean at release, and all verified official model checkpoints and per-seed
@@ -1092,7 +1147,8 @@ recorded in the unified provenance manifests of the code repository.
 
 \paragraph{Code availability.} The complete pipeline, the result tables underlying every number
 in this paper, and the scripts that generate the tables and figures are available at
-\todo{repository URL and archived release DOI}.
+\url{https://github.com/HungTruong-github/XAI-sports-knowledge-discovery} (branch \texttt{paper-test};
+\todo{archived release DOI}).
 
 \paragraph{Author contributions.} \todo{CRediT statement.}
 
@@ -1194,8 +1250,8 @@ $^{\dagger}$Saturated masks on Set~B.}
 H1 & Edge structure and message passing contribute predictive skill beyond what tabular models obtain from the end location. & Partly supported: shuffling edge connectivity lowers MPNN AUC-PR by 0.036, zeroing edge attributes by 0.068 and disabling message passing by 0.075 (all Holm $p = 0.004$), showing genuine relational signal, although tabular models match its overall AUC-PR from end coordinates alone. \\
 H2 & GNNExplainer and PGExplainer trade micro-level fidelity against stability and scalability, with measurable consequences for player rankings. & Partly supported in an unexpected form: PGExplainer is cheap and nominally faithful but its masks saturate; GNNExplainer is costly and seed-dominated. Neither yields a usable player ranking. \\
 H3 & Explanation scores add out-of-sample explanatory power for xT per 90 beyond betweenness. & Rejected for the learned explainers; supported for two model-free heuristics. \\
-H4 & The hybrid ranking is stable ($\rho > 0.85$) under reasonable changes of settings. & Met for the global rank correlation across explainer seeds (0.95), but driven by the betweenness component; top-10 and top-20 lists overlap by about one half. Sensitivity to $\alpha$ and $m$ not tested. \\
-H5 & Models and the explanation framework frozen on the Premier League retain most of their performance in La Liga. & Supported for both prediction and all six graph-level explanation methods across five checkpoints. Player-level scores examined only in-sample with Last-edge. \\
+H4 & The hybrid ranking is stable ($\rho > 0.85$) under reasonable changes of settings. & Met for the global rank correlation across explainer seeds (0.95), driven by betweenness, whereas top-10 and top-20 lists overlap by roughly half (Table~\ref{tab:tier4}). Two-dimensional sensitivity over $\alpha \in [0.30, 0.90]$ and $m \in \{0, 10, 20, 40\}$ shows stability with respect to $m$ and monotonic decay with higher explanation weight, while PageRank (0.645) and simple count hybrids (0.847) outperform GNNExplainer hybrid (0.517; Appendix~\ref{app:hybrid_extended}). \\
+H5 & Models and the explanation framework frozen on the Premier League retain most of their performance in La Liga. & Supported for zero-shot prediction (20 checkpoints) and all six graph-level explainers across five MPNN checkpoints (1{,}200 La~Liga graphs). Player-level evaluation across all six explainers (11{,}400 graphs, Set~A parameters frozen) and match-disjoint Half~A/B out-of-sample testing ($N = 379$) replicate the domestic finding: GNNExplainer adds $\Delta R^{2} = +0.008$ vs.\ $+0.059$ for Last-edge. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1233,6 +1289,43 @@ epochs with early stopping; lower rows evaluate the reference MPNN without retra
 \label{tab:graph_sensitivity}
 \small
 \resizebox{\linewidth}{!}{\input{tables/tab_graph_sensitivity}}
+\end{table}
+
+\section{Extended hybrid baselines, 2D sensitivity and position stratification}
+\label{app:hybrid_extended}
+
+Table~\ref{tab:hybrid_baselines} compares the Set~B GNNExplainer hybrid score against alternative
+passing-network centralities and simple count-based hybrids; Table~\ref{tab:position_strat}
+breaks the primary hybrid score down by playing position; and Table~\ref{tab:sensitivity_2d}
+reports sensitivity across $\alpha \in \{0.30, 0.50, 0.70, 0.75, 0.90\}$ and shrinkage
+$m \in \{0, 10, 20, 40\}$.
+
+\begin{table}[h]
+\centering
+\caption{Set~B ($N = 314$) Spearman correlation of alternative passing-network centralities,
+tactical pass counts and simple count-based hybrids against xT/90, xA/90, key passes/90 and
+assists/90.}
+\label{tab:hybrid_baselines}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_hybrid_baselines}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Position stratification of the primary GNNExplainer hybrid score ($\alpha = 0.75$,
+$m = 20$) on Set~B ($N = 314$ outfield players).}
+\label{tab:position_strat}
+\small
+\resizebox{\linewidth}{!}{\input{tables/tab_position_strat}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Two-dimensional sensitivity of the GNNExplainer hybrid score on Set~B ($N = 314$,
+$\mu_{\mathrm{global}} = 0.4506$) over $\alpha$ and empirical-Bayes shrinkage $m$.}
+\label{tab:sensitivity_2d}
+\small
+\input{tables/tab_sensitivity_2d}
 \end{table}
 
 \end{document}

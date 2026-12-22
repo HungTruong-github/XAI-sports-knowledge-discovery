@@ -102,4 +102,3 @@ def test_compute_action_and_player_xt(sample_events_df):
     assert len(player_xt) > 0
     # Cầu thủ chuyền bóng tịnh tiến lên phía trước phải có total_xt >= 0
     assert (player_xt["total_xt"] >= 0.0).all()
-

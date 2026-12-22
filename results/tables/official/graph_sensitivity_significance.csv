@@ -1,0 +1,22 @@
+﻿metric,model_a,model_b,diff_a_minus_b,ci95_low,ci95_high,p_value,p_value_holm,significant_holm_0.05,verdict,contrast_scope
+auc_pr,starting_roles,mpnn_full,0.0055,-0.0009,0.0121,0.093,0.093,False,không khác biệt có ý nghĩa,matched_all_6646
+auc_roc,starting_roles,mpnn_full,0.001,-0.0016,0.0034,0.4628,0.4628,False,không khác biệt có ý nghĩa,matched_all_6646
+brier_score,starting_roles,mpnn_full,0.008,0.0068,0.0093,0.001,0.001,True,mpnn_full tốt hơn,matched_all_6646
+auc_pr,min_edges_ge_3,mpnn_full_slice_ge3,-0.0027,-0.0111,0.0051,0.5087,0.5087,False,không khác biệt có ý nghĩa,matched_subset
+auc_pr,min_edges_ge_4,mpnn_full_slice_ge4,-0.0079,-0.018,0.0022,0.1219,0.3387,False,không khác biệt có ý nghĩa,matched_subset
+auc_pr,open_play_only,mpnn_full_slice_open_play,-0.0127,-0.0315,0.0028,0.1129,0.3387,False,không khác biệt có ý nghĩa,matched_subset
+auc_roc,min_edges_ge_3,mpnn_full_slice_ge3,-0.0038,-0.0072,-0.0004,0.027,0.054,False,không khác biệt có ý nghĩa,matched_subset
+auc_roc,min_edges_ge_4,mpnn_full_slice_ge4,-0.004,-0.0081,0.0004,0.08,0.08,False,không khác biệt có ý nghĩa,matched_subset
+auc_roc,open_play_only,mpnn_full_slice_open_play,-0.009,-0.0152,-0.0036,0.002,0.006,True,mpnn_full_slice_open_play tốt hơn,matched_subset
+brier_score,min_edges_ge_3,mpnn_full_slice_ge3,-0.0032,-0.0048,-0.0015,0.001,0.003,True,min_edges_ge_3 tốt hơn,matched_subset
+brier_score,min_edges_ge_4,mpnn_full_slice_ge4,-0.0119,-0.0139,-0.01,0.001,0.003,True,min_edges_ge_4 tốt hơn,matched_subset
+brier_score,open_play_only,mpnn_full_slice_open_play,0.0045,0.0022,0.007,0.001,0.003,True,mpnn_full_slice_open_play tốt hơn,matched_subset
+auc_pr,min_edges_ge_3,mpnn_full,0.0068,-0.0108,0.0251,0.4548,1.0,False,không khác biệt có ý nghĩa,same_57_matches_vs_full_test
+auc_pr,min_edges_ge_4,mpnn_full,0.0056,-0.0177,0.0304,0.6377,1.0,False,không khác biệt có ý nghĩa,same_57_matches_vs_full_test
+auc_pr,open_play_only,mpnn_full,0.001,-0.0402,0.0414,0.9555,1.0,False,không khác biệt có ý nghĩa,same_57_matches_vs_full_test
+auc_roc,min_edges_ge_3,mpnn_full,-0.013,-0.0192,-0.0066,0.001,0.003,True,mpnn_full tốt hơn,same_57_matches_vs_full_test
+auc_roc,min_edges_ge_4,mpnn_full,-0.0165,-0.0271,-0.0057,0.006,0.012,True,mpnn_full tốt hơn,same_57_matches_vs_full_test
+auc_roc,open_play_only,mpnn_full,0.0024,-0.0117,0.0171,0.7176,0.7176,False,không khác biệt có ý nghĩa,same_57_matches_vs_full_test
+brier_score,min_edges_ge_3,mpnn_full,0.009,0.006,0.0121,0.001,0.003,True,mpnn_full tốt hơn,same_57_matches_vs_full_test
+brier_score,min_edges_ge_4,mpnn_full,0.0073,0.0031,0.0118,0.002,0.004,True,mpnn_full tốt hơn,same_57_matches_vs_full_test
+brier_score,open_play_only,mpnn_full,-0.0024,-0.0085,0.0038,0.4268,0.4268,False,không khác biệt có ý nghĩa,same_57_matches_vs_full_test

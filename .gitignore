@@ -65,8 +65,7 @@ data/external/**
 *.npz
 # ...trừ các file nhỏ nằm trong results/ dùng cho báo cáo, data/splits/ và outputs/
 !results/**/*.csv
-!results/xai/hybrid/*.parquet
-!results/xai/crossfit/player_importance_oof.parquet
+!results/xai/paper_clean/*/*/player_importance_set_*.parquet
 !data/splits/**/*.csv
 !data/splits/*.csv
 !outputs/**/*.csv
@@ -101,7 +100,6 @@ models/*
 !models/official/
 !models/paper_mpnn_5seed/
 !models/crossfit_set_a/
-!models/crossfit/
 
 # --- Experiment tracking ---
 mlruns/

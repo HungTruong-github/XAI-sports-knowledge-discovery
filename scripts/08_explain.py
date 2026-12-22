@@ -146,10 +146,21 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=None, help="Số lượng đồ thị giải thích mẫu")
     parser.add_argument("--shard-idx", type=int, default=0, help="Chỉ số shard (0-based)")
     parser.add_argument("--num-shards", type=int, default=1, help="Tổng số shards song song")
-    parser.add_argument("--resume", action="store_true", help="Tiếp tục chạy và bỏ qua đồ thị đã có")
+    parser.add_argument(
+        "--resume", action="store_true", help="Tiếp tục chạy và bỏ qua đồ thị đã có"
+    )
     parser.add_argument("--device", default=None)
-    parser.add_argument("--checkpoint", default=None, help="Đường dẫn checkpoint cụ thể (mặc định tự tìm theo --run-name)")
-    parser.add_argument("--min-edges", type=int, default=4, help="Số cạnh tối thiểu của đồ thị XAI (D2: min_edges=4)")
+    parser.add_argument(
+        "--checkpoint",
+        default=None,
+        help="Đường dẫn checkpoint cụ thể (mặc định tự tìm theo --run-name)",
+    )
+    parser.add_argument(
+        "--min-edges",
+        type=int,
+        default=4,
+        help="Số cạnh tối thiểu của đồ thị XAI (D2: min_edges=4)",
+    )
     parser.add_argument("--output-dir", default=None, help="Ghi đè thư mục kết quả")
     args = parser.parse_args()
 
@@ -185,7 +196,9 @@ def main() -> int:
     eval_graphs = [
         g
         for g in graphs
-        if int(getattr(g, "match_id", 0)) in target_mids and g.edge_index is not None and g.edge_index.shape[1] >= args.min_edges
+        if int(getattr(g, "match_id", 0)) in target_mids
+        and g.edge_index is not None
+        and g.edge_index.shape[1] >= args.min_edges
     ]
     logger.info(
         "Tìm thấy %d đồ thị trên tập %s có >= %d cạnh",
@@ -214,12 +227,16 @@ def main() -> int:
         p_cfg = samp_cfg.get("pilot", {})
         n_pos = p_cfg.get("n_pos", 75)
         n_neg = p_cfg.get("n_neg", 75)
-        selected_graphs = stratified_sample(eval_graphs, n_pos=n_pos, n_neg=n_neg, seed=seed, min_edges=args.min_edges)
+        selected_graphs = stratified_sample(
+            eval_graphs, n_pos=n_pos, n_neg=n_neg, seed=seed, min_edges=args.min_edges
+        )
     elif sample_mode == "official":
         o_cfg = samp_cfg.get("official", {})
         n_pos = o_cfg.get("n_pos", 750)
         n_neg = o_cfg.get("n_neg", 750)
-        selected_graphs = stratified_sample(eval_graphs, n_pos=n_pos, n_neg=n_neg, seed=seed, min_edges=args.min_edges)
+        selected_graphs = stratified_sample(
+            eval_graphs, n_pos=n_pos, n_neg=n_neg, seed=seed, min_edges=args.min_edges
+        )
     elif sample_mode == "head":
         limit = args.limit if args.limit is not None else 30
         selected_graphs = eval_graphs[:limit]
@@ -227,12 +244,19 @@ def main() -> int:
         limit = args.limit if args.limit is not None else len(eval_graphs)
         selected_graphs = eval_graphs[:limit]
 
-    logger.info("Chế độ lấy mẫu: %s. Tổng số đồ thị được chọn: %d", sample_mode, len(selected_graphs))
+    logger.info(
+        "Chế độ lấy mẫu: %s. Tổng số đồ thị được chọn: %d", sample_mode, len(selected_graphs)
+    )
 
     # Áp dụng sharding nếu có
     if args.num_shards > 1:
         selected_graphs = selected_graphs[args.shard_idx :: args.num_shards]
-        logger.info("Phân chia shard %d/%d: chạy %d đồ thị", args.shard_idx, args.num_shards, len(selected_graphs))
+        logger.info(
+            "Phân chia shard %d/%d: chạy %d đồ thị",
+            args.shard_idx,
+            args.num_shards,
+            len(selected_graphs),
+        )
 
     # 2. Tải mô hình
     sample_g = selected_graphs[0]
@@ -277,18 +301,25 @@ def main() -> int:
     n_stab_samples = stab_cfg.get("n_samples", 100)
     n_stab_repeats = stab_cfg.get("n_repeats", 5)
 
-    pg_train_samples = int(xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500))
+    pg_train_samples = int(
+        xai_cfg.get("explainers", {}).get("pg_explainer", {}).get("train_samples", 500)
+    )
     for expl_name in explainers_to_run:
         logger.info("\n========== BẮT ĐẦU GIẢI THÍCH VỚI %s ==========", expl_name.upper())
         seed_everything(seed)
-        explainer = build_explainer(expl_name, model=model, xai_cfg=xai_cfg, device=device, seed=seed)
+        explainer = build_explainer(
+            expl_name, model=model, xai_cfg=xai_cfg, device=device, seed=seed
+        )
 
         # Nếu là PGExplainer, huấn luyện phân tầng đúng train_samples theo D8 trên tập train
         if isinstance(explainer, FootballPGExplainer):
             train_mids = set(splits.get("train", []))
             train_pool = [
-                g for g in graphs
-                if int(getattr(g, "match_id", 0)) in train_mids and g.edge_index is not None and g.edge_index.shape[1] >= args.min_edges
+                g
+                for g in graphs
+                if int(getattr(g, "match_id", 0)) in train_mids
+                and g.edge_index is not None
+                and g.edge_index.shape[1] >= args.min_edges
             ]
             train_sub_graphs = stratified_sample(
                 train_pool,
@@ -372,17 +403,23 @@ def main() -> int:
 
             # Sparsity-Fidelity curve
             if sweep_curves and num_edges > 1:
-                curve_pts = compute_sparsity_fidelity_curve(model, g, exp_res.edge_mask, device=device)
+                curve_pts = compute_sparsity_fidelity_curve(
+                    model, g, exp_res.edge_mask, device=device
+                )
                 for pt in curve_pts:
-                    all_curve_rows.append({
-                        "match_id": exp_res.match_id,
-                        "possession_id": exp_res.possession_id,
-                        "explainer": expl_name,
-                        **pt,
-                    })
+                    all_curve_rows.append(
+                        {
+                            "match_id": exp_res.match_id,
+                            "possession_id": exp_res.possession_id,
+                            "explainer": expl_name,
+                            **pt,
+                        }
+                    )
 
             if (idx + 1) % 25 == 0 or idx == len(selected_graphs) - 1:
-                logger.info("[%s] Đã giải thích %d/%d đồ thị", expl_name, idx + 1, len(selected_graphs))
+                logger.info(
+                    "[%s] Đã giải thích %d/%d đồ thị", expl_name, idx + 1, len(selected_graphs)
+                )
 
         elapsed = time.time() - t_start
         logger.info("Hoàn tất %s sau %.1f giây", expl_name, elapsed)
@@ -445,7 +482,9 @@ def main() -> int:
             import joblib
             from sklearn.ensemble import RandomForestClassifier
 
-            logger.info("Chạy SHAP trên Baseline phi đồ thị (Random Forest — đồng bộ split & mẫu XAI)...")
+            logger.info(
+                "Chạy SHAP trên Baseline phi đồ thị (Random Forest — đồng bộ split & mẫu XAI)..."
+            )
             base_cfg = load_yaml("configs/model/baseline_tabular.yaml")
             req_feat = base_cfg.get("features", None)
 
@@ -459,7 +498,9 @@ def main() -> int:
 
             if rf_model is None:
                 train_mids = set(splits.get("train", []))
-                train_graphs_shap = [g for g in graphs if int(getattr(g, "match_id", 0)) in train_mids]
+                train_graphs_shap = [
+                    g for g in graphs if int(getattr(g, "match_id", 0)) in train_mids
+                ]
                 X_tr, y_tr, _ = graphs_to_tabular_dataset(train_graphs_shap, feature_names=req_feat)
                 rf_cfg = base_cfg.get("models", {}).get("random_forest", {})
                 rf_model = RandomForestClassifier(
@@ -480,7 +521,9 @@ def main() -> int:
             shap_df.to_csv(
                 out_dir / "shap_feature_importance.csv", index=False, encoding="utf-8-sig"
             )
-            logger.info("Đã lưu SHAP baseline feature importance (%d mẫu) vào %s", len(X_eval_shap), out_dir)
+            logger.info(
+                "Đã lưu SHAP baseline feature importance (%d mẫu) vào %s", len(X_eval_shap), out_dir
+            )
         except Exception as exc:
             logger.warning("Không thể chạy SHAP baseline: %s", exc)
 
@@ -496,8 +539,20 @@ def main() -> int:
         "decision_0001_status": "Approved — Decision 0001 (possession-level shot classification)",
         "explainers": explainers_to_run,
         "n_graphs_explained": len(selected_graphs),
-        "n_pos_graphs": int(sum(1 for g in selected_graphs if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 1)),
-        "n_neg_graphs": int(sum(1 for g in selected_graphs if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 0)),
+        "n_pos_graphs": int(
+            sum(
+                1
+                for g in selected_graphs
+                if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 1
+            )
+        ),
+        "n_neg_graphs": int(
+            sum(
+                1
+                for g in selected_graphs
+                if int(getattr(g, "y", torch.tensor([0])).view(-1)[0].item()) == 0
+            )
+        ),
         "n_matches_covered": int(len(set(int(getattr(g, "match_id", 0)) for g in selected_graphs))),
         "min_edges": args.min_edges,
         "split": args.split,

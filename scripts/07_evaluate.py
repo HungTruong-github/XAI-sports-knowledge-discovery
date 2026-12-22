@@ -46,7 +46,11 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from xai_football.data.collect import get_dataset_checksum_summary  # noqa: E402
-from xai_football.evaluation.significance import align_predictions, compare_models  # noqa: E402
+from xai_football.evaluation.significance import (  # noqa: E402
+    align_predictions,
+    compare_models,
+    compare_models_thresholded,
+)
 from xai_football.utils.io import load_yaml, save_atomic_csv, save_atomic_json  # noqa: E402
 from xai_football.utils.logging import get_logger  # noqa: E402
 from xai_football.utils.paths import (  # noqa: E402
@@ -315,6 +319,7 @@ def main() -> int:
                 "complete": complete,
                 "partial_reason": base_reason or None,
                 "seeds": base["seeds"],
+                "test_df": t_df,
                 "predictions": base["predictions"],
                 "dir": base["dir"],
                 "aggregate": base["aggregate"],
@@ -391,10 +396,17 @@ def main() -> int:
     # 4. Kiểm định ý nghĩa thống kê (paired cluster bootstrap theo trận)
     # ---------------------------------------------------------------
     # Xóa bảng kiểm định cũ trước — nếu lần này bị bỏ qua thì không để lại số liệu lỗi thời
-    for stale in ("model_metric_ci.csv", "significance_tests.csv"):
+    for stale in (
+        "model_metric_ci.csv",
+        "significance_tests.csv",
+        "model_threshold_metric_ci.csv",
+        "significance_tests_threshold.csv",
+    ):
         (tables_dir / stale).unlink(missing_ok=True)
     significance_info: dict[str, Any] = {"status": "skipped"}
+    threshold_significance_info: dict[str, Any] = {"status": "skipped"}
     model_probs: dict[str, list[np.ndarray]] = {}
+    model_thresholds: dict[str, list[float]] = {}
     reference: pd.DataFrame | None = None
     missing_preds = []
     for display, info in included.items():
@@ -403,6 +415,9 @@ def main() -> int:
             missing_preds.append(display)
             continue
         prob_col = info.get("prob_col", "y_prob")
+        t_map = (
+            info["test_df"].set_index("seed")["threshold"].to_dict() if "test_df" in info else {}
+        )
         for seed in info["seeds"]:
             frame = preds[seed]
             if not {"match_id", "possession_id"}.issubset(frame.columns):
@@ -413,9 +428,12 @@ def main() -> int:
             model_probs.setdefault(display, []).append(
                 align_predictions(reference, frame, prob_col)
             )
+            if seed in t_map:
+                model_thresholds.setdefault(display, []).append(float(t_map[seed]))
         else:
             continue
         model_probs.pop(display, None)
+        model_thresholds.pop(display, None)
 
     if missing_preds:
         logger.warning(
@@ -453,6 +471,31 @@ def main() -> int:
             "models": list(model_probs),
             "models_without_predictions": missing_preds,
         }
+        if all(
+            m in model_thresholds and len(model_thresholds[m]) == len(model_probs[m])
+            for m in model_probs
+        ):
+            t_ci_df, t_pairs_df = compare_models_thresholded(
+                reference["y_true"].to_numpy(int),
+                reference["match_id"].to_numpy(),
+                model_probs,
+                model_thresholds,
+                metrics=("accuracy", "precision", "recall", "f1"),
+                n_boot=args.n_boot,
+                seed=args.boot_seed,
+            )
+            save_atomic_csv(t_ci_df, tables_dir / "model_threshold_metric_ci.csv")
+            save_atomic_csv(t_pairs_df, tables_dir / "significance_tests_threshold.csv")
+            threshold_significance_info = {
+                "status": "completed",
+                "metrics": ["accuracy", "precision", "recall", "f1"],
+                "threshold_source": "val_optimal per seed",
+                "n_boot": args.n_boot,
+                "boot_seed": args.boot_seed,
+                "n_pairs_per_metric": int(len(t_pairs_df[t_pairs_df["metric"] == "f1"])),
+                "ci_file": "model_threshold_metric_ci.csv",
+                "pairs_file": "significance_tests_threshold.csv",
+            }
 
     # ---------------------------------------------------------------
     # 5. Manifest sinh từ code
@@ -566,6 +609,7 @@ def main() -> int:
         },
         "excluded_models": excluded,
         "significance": significance_info,
+        "threshold_significance": threshold_significance_info,
         "notes": [
             "Ngưỡng phân loại (accuracy/precision/recall/F1) chọn trên validation, tối đa F1.",
             "Cột loss của GNN là Weighted BCE (pos_weight từ train) — không so sánh được với "

@@ -24,7 +24,7 @@
   "cuda_device_name": "CPU only",
   "git": {
     "branch": "paper-test",
-    "commit_sha": "78e3e37a528bc0617886bfbc732965b1c210a2cc",
+    "commit_sha": "6f1fece802893626a69204f8c09323b6478150bb",
     "clean_working_tree": false
   },
   "config_hashes": {
@@ -32,7 +32,7 @@
     "configs/data_cross_league_laliga.yaml": "6cd31040c59eaa5346d5922426bd65ec1688250b5a0f7f6f6d47d8a5caa7143d",
     "configs/data_pilot.yaml": "be2a461535237ef2f2f5c61b954d4d85923580820036ed2a797c7260a5e872df",
     "configs/graph.yaml": "90f60623892cfaea5863c04f125d4f6fa51b98763353e75c453b53744dda76b5",
-    "configs/hybrid_centrality.yaml": "c968ebf0967a4fb1481aef199024f7189ac371584ba766226276cbce244fac17",
+    "configs/hybrid_centrality.yaml": "178645e51c63330347fb16e6c21b1b74b49498ee569789f4ad7bfbfc2289bdc1",
     "configs/model/baseline_tabular.yaml": "db57fae9e0e36b03fddd671a0e8912214a82540630c3dcc92897ab3bebbf58e8",
     "configs/model/gatv2.yaml": "eefff6218b25c1643229b98d68df87d2a39a6460fb201e881f8d3fcd045036ad",
     "configs/model/gcn.yaml": "599fe80ac58e7cd51d3748f7382ec1240ddebf5d179181a1131b3854fbe343f8",
@@ -45,5 +45,5 @@
     "configs/train.yaml": "a22475773b83a12ea7c414b76b418761cdfea2588518385fe9075728c6948d10",
     "configs/xai.yaml": "6b9ea9422c9dffcb0cf1b2343babc0d9edfc29b5930e0f7683aa7f0a73759ad6"
   },
-  "requirements_lock_sha256": "8985ff320b5e903f4e0a71593f214cc9888edcabca68add06e6bca44603479fd"
+  "requirements_lock_sha256": "385d09cb87f076260b9ddb7875a6c88851f45b9f2f8419426fc7b6b84c7384ad"
 }
