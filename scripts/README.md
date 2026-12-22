@@ -12,13 +12,13 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 |---|---|---|---|---|
 | `00_audit_data.py` | 0 | Kiểm tra kho dữ liệu thô và tạo inventory | `data/raw/` | `results/tables/dataset_inventory.csv` |
 | `00_generate_environment_metadata.py` | 0 | Thu thập metadata môi trường, phiên bản và mã băm cấu hình | Môi trường hệ thống | `results/metadata/official/environment.json` |
-| `01_download_data.py` | 1 | Tải sự kiện, đội hình StatsBomb (hỗ trợ `--workers`) và sinh manifest SHA-256 | StatsBomb Open Data | `data/raw/{2,11}/27/*.json`, `data_provenance_manifest.json` |
+| `01_download_data.py` | 1 | Tải sự kiện, đội hình từ [StatsBomb Open Data](https://github.com/statsbomb/open-data) (hỗ trợ `--workers`, `--config`) và sinh manifest SHA-256 | StatsBomb Open Data | `data/raw/{2,11}/27/*.json`, `data_provenance_manifest.json` |
 | `02_descriptive_stats.py` | 2 | Thống kê mô tả dữ liệu possession đã làm sạch | `data/interim/` | `results/tables/<run>/descriptive_stats.csv` |
 | `03_preprocess.py` | 2 | Trích possession, làm sạch, gán nhãn, xuất bảng thống kê | `data/raw/` | `data/interim/official/events.parquet`, `possessions.parquet` |
 | `04_build_graphs.py` | 3 | Dựng possession graph PyG (8D node, 12D edge) và phân bố kích thước đồ thị | `data/interim/` | `data/processed/official/graphs.pt`, `graph_size_distribution.csv` |
 | `05_make_splits.py` | 4 | Chia train/val/test phân tầng theo TRẬN ĐẤU (chống rò rỉ) | `data/interim/official/` | `data/splits/*_matches.csv`, `split_protocols_overview.csv` |
 | `make_advanced_splits.py` | 4 | Tạo phân chia A/B 190/190 trận và 5-fold cross-fitting nội bộ Set A cho RQ3 | `data/interim/official/` | `data/splits/hybrid_AB_split.json`, `set_a_crossfit_5fold.json` |
-| `06_train.py` | 5 | Huấn luyện GNN multi-seed (GCN, MPNN, GATv2, GraphSAGE qua 5 seeds) | `graphs.pt`, `configs/model/*.yaml` | `models/official/<model>_best.pt` |
+| `06_train.py` | 5 | Huấn luyện GNN multi-seed (GCN, MPNN, GATv2, GraphSAGE qua 5 seeds) | `graphs.pt`, `configs/model/*.yaml` | `experiments/official/<model>/<seed>/best_model.pt`, `models/official/<model>_best.pt`, `models/paper_mpnn_5seed/<seed>/best_model.pt` |
 | `06_train_baselines.py` | 5 | Huấn luyện baseline phi đồ thị (LR, RF, ANN) | `graphs.pt`, `configs/model/baseline_tabular.yaml` | `results/tables/official/baseline_comparison.csv` |
 | `06c_baseline_feature_ablation.py` | 5 | Nghiên cứu triệt tiêu đặc trưng (ablation) cho tabular baselines | `graphs.pt` | `results/tables/official/baseline_feature_ablation.csv` |
 | `06d_crossfit_train.py` | 5/9 | Huấn luyện MPNN 5-fold cross-fitting nội bộ Set A + `full_set_a` | `set_a_crossfit_5fold.json` | `models/crossfit_set_a/fold_*/best_model.pt` |
@@ -29,6 +29,7 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 | `08_explain.py` | 7 | Giải thích mô hình bằng 6 phương pháp (GNNExplainer, PGExplainer, Edge-Gradient, Progressive-Pass, Last-Edge, Random) | Checkpoint MPNN, `graphs.pt` | `results/xai/official/mpnn/official_test/` |
 | `09_evaluate_xai.py` | 8 | Kiểm định provenance & Gate D17 cho run XAI (`official_test`) | Thư mục XAI output | `results/tables/official/xai_comparison.csv` |
 | `17_xai_reliability_and_benchmark.py` | 7/8/9 | Khảo sát XAI trên Validation (`V`), đánh giá XAI chính thức 5 MPNN checkpoints (`M5`), Robustness 5 chế độ nhiễu (`P`), Adebayo, Benchmark & Độ ổn định cầu thủ (`A`, `B`, `C`) | Checkpoints MPNN 5 seeds, `graphs.pt`, `xai.yaml` | `results/paper/{xai_dev_validation,xai_5seed_summary,xai_gate_d17_extended,xai_perturbation_reliability,xai_parameter_randomization}.csv` |
+| `18_statistical_significance_suite.py` | 1–10 | Tổng hợp bộ kiểm định ý nghĩa thống kê, KTC bootstrap cụm & hiệu chỉnh Holm–Bonferroni qua 14 nhóm phân tích | `experiments/`, `results/`, `cross_league/` | Các tệp `*significance*.csv`, `*_ci.csv`, `micro_macro_stratification*.csv` |
 | `10_crossfit_explain.py` | 9 | Trích xuất giải thích OOF nội bộ Set A và chuyển giao độc lập sang Set B | `models/crossfit_set_a/` | `results/xai/paper_clean/<explainer>/` |
 | `11_run_hybrid_experiment.py` | 9 | Thực nghiệm chính thức Hybrid Centrality A/B (50 split-halves, team-cluster CI, PageRank/Simple Hybrid, 2D sensitivity, position stratification) | `results/xai/paper_clean/`, events, lineups | `results/paper/phase0_clean/<explainer>/`, `results/tables/official/hybrid_centrality_*.csv` |
 | `12_generate_all_figures.py` | 10 | Tự động sinh 7 bộ biểu đồ chính thức (PNG 300 DPI + SVG vector) | Các bảng kết quả official | `results/figures/official/*.png`, `*.svg` |
@@ -44,10 +45,11 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
 1. **Chuẩn bị và tiền xử lý (Bước 0–4):**
    ```bash
    python scripts/00_generate_environment_metadata.py
-   python scripts/01_download_data.py
-   python scripts/03_preprocess.py
-   python scripts/04_build_graphs.py
-   python scripts/05_make_splits.py
+   python scripts/01_download_data.py --config configs/data.yaml --workers 4
+   python scripts/00_audit_data.py --config configs/data.yaml
+   python scripts/03_preprocess.py --config configs/data.yaml
+   python scripts/04_build_graphs.py --config configs/data.yaml
+   python scripts/05_make_splits.py --config configs/data.yaml
    python scripts/make_advanced_splits.py
    ```
 
@@ -81,6 +83,7 @@ Các tiện ích tài liệu và công cụ chuyển đổi định dạng (ví 
    ```bash
    python scripts/16_evaluate_cross_league_all_seeds.py
    python scripts/14_evaluate_cross_league_laliga.py --workers 10 --output-dir results/cross_league/official_5seed/script14
+   python scripts/18_statistical_significance_suite.py
    python scripts/12_generate_all_figures.py
    python scripts/15_plot_cross_league.py
    python scripts/generate_evidence_manifest.py

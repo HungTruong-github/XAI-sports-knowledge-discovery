@@ -53,11 +53,11 @@ Branch hiện tại: `paper-test`
 │   └── utils/                logging, paths, seed, serialization, provenance
 │
 ├── scripts/              # Entry points chạy từng bước pipeline từ CLI
-├── tools/                # Tiện ích bổ trợ tài liệu (md2docx.py)
-├── notebooks/            # 7 Jupyter Notebooks phân tích, kiểm toán & tái lập
-├── tests/                # 20 unit & regression test suites
-├── experiments/          # Log thô & bộ checkpoint theo seed (official/ có commit; debug/pilot bị gitignore)
-├── models/               # Trọng số chính thức & crossfit (có commit ~14,4 MB để tái lập 100%; debug/pilot bị gitignore)
+├── tools/                # Tiện ích tài liệu (`build_pipeline_summary_docx.py`, `md2docx.py`)
+├── notebooks/            # 11 Jupyter Notebooks phân tích, kiểm toán & tái lập (`00`–`10`)
+├── tests/                # 33 tệp kiểm thử đơn vị & hồi quy (`pytest`: 248 test cases)
+├── experiments/          # Log thô & 20 checkpoint theo seed (`official/` có commit; debug/pilot bị gitignore)
+├── models/               # Trọng số chính thức (`official/`, `paper_mpnn_5seed/`, `crossfit_set_a/` có commit)
 ├── results/              # Bảng số liệu, metadata và biểu đồ phục vụ báo cáo
 │   ├── figures/official/     Biểu đồ định dạng PNG + SVG
 │   ├── metadata/             Metadata & manifest official (`pipeline_audit.json`, `environment.json`)
@@ -94,7 +94,7 @@ Branch hiện tại: `paper-test`
 | **0** | Environment Audit | **Đã hoàn thành** | `results/metadata/official/environment.json`, `requirements.lock.txt`, `notebooks/00` |
 | **1** | Thu thập dữ liệu | **Đã hoàn thành** | Đủ 380/380 trận Premier League 2015/16 (`data/raw/2/27/`) và 380/380 trận La Liga 2015/16 (`data/raw/11/27/`); manifest SHA-256 tại `results/metadata/official/data_provenance_manifest.json` (`statsbombpy==1.22.0`) |
 | **2** | Tiền xử lý & Gán nhãn | **Đã hoàn thành** | 45.365 clean possessions, 261.205 đường chuyền. Nhãn `has_shot` chốt theo Quyết định 0001: 14,26% (6.471/45.365) trước cắt, **13,66%** (6.153/45.047) trên tập đồ thị sau cắt hậu-sút (`preprocessing_impact_summary.csv`) |
-| **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG (8D nút, 12D cạnh; trung vị 4 nút / 4 cạnh; $E_{\min}=2$; `25.828/45.047 = 57,34%` có $\ge 4$ cạnh), cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`), `graph_size_distribution.csv` sinh từ hậu-cắt, 9/9 PASS; kiểm chứng cấu trúc & độ nhạy `06e_graph_ablation.py` (5 seeds, 10k bootstrap: `mpnn_full = 0.5991` > `shuffled_edges = 0.5629`, `no_edge_attr = 0.5311`, `no_message_passing = 0.5240`, $p_{\text{Holm}} = 0.0042$; `coalesce_weighted` `-6.37%` & `starting_roles` `0.96%` không đổi hiệu năng) |
+| **3** | Xây dựng đồ thị | **Đã hoàn thành** | 45.047 đồ thị PyG (8D nút, 12D cạnh; trung vị 4 nút / 4 cạnh; $E_{\min}=2$; `25.828/45.047 = 57,34%` có $\ge 4$ cạnh), cắt trước cú sút đầu tiên (`truncate_at_first_shot: true`), `graph_size_distribution.csv` sinh từ hậu-cắt, 9/9 PASS; kiểm chứng cấu trúc & độ nhạy `06e_graph_ablation.py` (5 seeds, bootstrap cụm trận: `mpnn_full = 0.5991` > `shuffled_edges = 0.5629`, `no_edge_attr = 0.5311`, `no_message_passing = 0.5240`, $p_{\text{Holm}} = 0.021$; `coalesce_weighted` $p_{\text{Holm}} = 0.5387$ & `starting_roles` $p_{\text{Holm}} = 0.2789$ không đổi hiệu năng) |
 | **4** | Phân chia tập dữ liệu | **Đã hoàn thành** | Giao thức hai tầng theo TRẬN ĐẤU: (1) RQ1/RQ2 `266 / 57 / 57` (`Train/Val/Test`), và (2) RQ3 `Set A / Set B` (`190 / 190` + `set_a_crossfit_5fold.json`), `split_protocols_overview.csv`, `leakage_audit_report.json` (6/6 explainers PASS) |
 | **5** | Huấn luyện GNN & Baselines | **Đã hoàn thành** | 4 GNN × 5 seed (`266/57/57`, 200 epochs, `weighted_bce`) + 3 baseline × 5 seed (`LR`, `RF`, `ANN`). Toàn bộ 20 `.pt` & 5 `models.joblib` đồng bộ tại `experiments/official/` và `models/`. MPNN tốt nhất: Val `0.5828 ± 0.0031`, Test AUC-PR `0.5945 ± 0.0139`. Kiểm định công bằng `06f`: PyTorch MLP `[64, 32]` khớp giao thức cho `0.6155` vs sklearn `0.6117` ($p_{\text{Holm}} = 1.000$) |
 | **6** | Đánh giá, Calibration & Thống kê | **Đã hoàn thành** | RF `0.6198`, ANN `0.6117`, MPNN `0.5945` (paired cluster bootstrap 10k vòng, $p_{\text{Holm}}=0.0588$ vs RF; $0.0528$ vs ANN; F1 phân ngưỡng $p_{\text{Holm}} \ge 0.1720$). Hiệu chỉnh calibration `06f` (`ECE`, Brier decomposition, Platt scaling fit trên Val, $p_{\text{Holm}} = 0.003$): giảm Brier xuống `0.078–0.095` mà giữ nguyên AUC-PR. Đủ **14 nhóm kiểm định ý nghĩa thống kê & KTC 95% Holm–Bonferroni** xuyên suốt Bước 1–10 (`scripts/18_statistical_significance_suite.py`). Xem `results/tables/official/{model_comparison,significance_tests,significance_tests_threshold,calibration_comparison,calibration_significance}.csv` |
@@ -118,62 +118,146 @@ Tất cả các quyết định nghiên cứu được hoàn thiện và chuẩn
 
 ---
 
-## 5. Hướng dẫn cài đặt và Tái lập Thực nghiệm
+## 5. Hướng dẫn Git Clone / Pull, Đọc code, Tải dữ liệu và Tái lập Thực nghiệm
 
-### 5.1. Thiết lập môi trường
+### 5.1. Clone / Pull mã nguồn và thiết lập môi trường
+
+Repository yêu cầu **Python `>= 3.10`** (môi trường kiểm toán chính thức chạy trên **Python `3.12.0`**, CPU). Để lấy đúng nhánh hoàn chỉnh `paper-test`:
 
 ```bash
-# Tạo và kích hoạt môi trường ảo
+# Nếu clone mới lần đầu:
+git clone -b paper-test https://github.com/HungTruong-github/XAI-sports-knowledge-discovery.git
+cd XAI-sports-knowledge-discovery
+
+# Nếu đã có repo cục bộ, đồng bộ mới nhất từ nhánh paper-test:
+git checkout paper-test
+git pull origin paper-test
+```
+
+Cài đặt môi trường ảo và gói `xai_football`:
+
+```bash
+# 1. Tạo và kích hoạt môi trường ảo
 python -m venv .venv
-.venv\Scripts\activate          # Trên Windows
+.venv\Scripts\activate          # Trên Windows (PowerShell / CMD)
 # source .venv/bin/activate     # Trên Linux / macOS
 
-# Cài đặt thư viện phụ thuộc
+# 2. Cài đặt PyTorch CPU trước (khuyến nghị) rồi cài các thư viện phụ thuộc
+python -m pip install --upgrade pip
+pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 
-# Cài đặt package xai_football ở chế độ editable
+# (Hoặc tái lập chính xác tuyệt đối bộ thư viện trên Windows CPU Python 3.12):
+# pip install -r requirements.lock.txt
+
+# 3. Cài đặt package xai_football ở chế độ editable để chạy script/notebook/test
 pip install -e .
 ```
 
-### 5.2. Chạy pipeline bằng Scripts
+### 5.2. Lộ trình đọc code & kiểm chứng nhanh ngay sau khi Clone (chưa cần tải raw data)
+
+Tất cả mã nguồn, cấu hình, danh sách chia tập (`data/splits/`), trọng số mô hình (`models/`, `experiments/official/`), bảng kết quả và biểu đồ (`results/`) **đã có sẵn trong Git**. Nếu bạn chỉ cần đọc hiểu và kiểm chứng nhanh mà chưa tải `~2,54 GB` dữ liệu thô:
+
+1. **Thứ tự đọc code khuyến nghị:**
+   - Tổng quan thiết kế & các quyết định khoa học: [`docs/Quy_trinh_XAI_Football.md`](docs/Quy_trinh_XAI_Football.md) và [`docs/decisions/README.md`](docs/decisions/README.md) (`0001`–`0006`).
+   - Toàn bộ siêu tham số & cấu hình đầu vào: [`configs/README.md`](configs/README.md) (`data.yaml`, `graph.yaml`, `split.yaml`, `train.yaml`, `xai.yaml`, `hybrid_centrality.yaml`).
+   - Mã nguồn cốt lõi theo đúng dòng chảy pipeline trong `src/xai_football/`:
+     - `data/` (tải, tiền xử lý, gán nhãn `has_shot`, chia trận chống rò rỉ) → `graphs/` (xây dựng đồ thị PyG 8D nút / 12D cạnh) → `modeling/` & `training/` (MPNN, GCN, GATv2, GraphSAGE & 3 baseline bảng) → `evaluation/` (AUC-PR/ROC, Brier, Calibration, cluster bootstrap) → `xai/` (6 explainers, Gate D17, Adebayo, Perturbation) → `centrality/` (Hybrid Centrality Set A/B).
+   - Điểm vào CLI & notebook minh họa: [`scripts/README.md`](scripts/README.md) và [`notebooks/README.md`](notebooks/README.md).
+   - Báo cáo & bài báo tổng hợp: [`baocao.docx`](baocao.docx), [`docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md`](docs/reproducibility/PIPELINE_COMPLETION_AUDIT.md) và [`paper/main.tex`](paper/main.tex).
+
+2. **Chạy kiểm thử tự động ngay sau khi clone (chưa cần tải dữ liệu thô):**
+   ```bash
+   # Chạy toàn bộ unit tests không phụ thuộc bộ đồ thị La Liga cục bộ
+   pytest -ra tests/ --ignore=tests/test_cross_league.py
+
+   # Kiểm tra đối khớp con số trong bài báo paper/main.tex với results/
+   python paper/check_manuscript.py
+
+   # Kiểm toán độc lập chế độ portable (lưu ý: Bước 1-3 báo BLOCKED cho đến khi tải raw data)
+   python scripts/audit_pipeline.py --mode portable
+   ```
+
+### 5.3. Link tải dữ liệu nguồn & Hướng dẫn tải dữ liệu gốc (StatsBomb Open Data)
+
+Theo chính sách [`.gitignore`](.gitignore), dữ liệu JSON thô (`data/raw/`), dữ liệu trung gian (`data/interim/`) và tensor đồ thị (`data/processed/graphs.pt`) **không được commit lên Git** do dung lượng lớn (`~2,54 GB` riêng phần JSON gốc). Dữ liệu gốc được cung cấp công khai bởi **StatsBomb Open Data**:
+
+- **Trang chủ kho dữ liệu StatsBomb Open Data (GitHub):** [https://github.com/statsbomb/open-data](https://github.com/statsbomb/open-data)
+- **Danh mục tệp trận đấu trên GitHub:**
+  - **Premier League 2015/16** (`competition_id = 2`, `season_id = 27`, `380` trận / `760` tệp JSON, `~1,28 GB`): [https://github.com/statsbomb/open-data/tree/master/data/matches/2](https://github.com/statsbomb/open-data/tree/master/data/matches/2)
+  - **La Liga 2015/16** (`competition_id = 11`, `season_id = 27`, `380` trận / `760` tệp JSON, `~1,26 GB`): [https://github.com/statsbomb/open-data/tree/master/data/matches/11](https://github.com/statsbomb/open-data/tree/master/data/matches/11)
+  - Dữ liệu sự kiện (`events/`) và đội hình (`lineups/`): [https://github.com/statsbomb/open-data/tree/master/data/events](https://github.com/statsbomb/open-data/tree/master/data/events) · [https://github.com/statsbomb/open-data/tree/master/data/lineups](https://github.com/statsbomb/open-data/tree/master/data/lineups)
+
+**Cách tải tự động và chuẩn cấu trúc thư mục qua CLI (khuyến nghị, tự động xác thực SHA-256 thông qua `statsbombpy==1.22.0`):**
 
 ```bash
-# Bước 1: Kiểm toán dữ liệu thô
-python scripts/00_audit_data.py
+# Xem danh sách các giải đấu khả dụng trong StatsBomb Open Data
+python scripts/01_download_data.py --list-competitions
 
-# Bước 2: Tiền xử lý và gán nhãn
+# Tải đủ 380 trận Premier League 2015/16 -> lưu vào data/raw/2/27/ (~1,28 GB)
+python scripts/01_download_data.py --config configs/data.yaml --workers 4
+
+# Tải đủ 380 trận La Liga 2015/16 (cho Bước 10 chuyển miền) -> lưu vào data/raw/11/27/ (~1,26 GB)
+python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4
+
+# (Tùy chọn) Chỉ tải thử 5 trận đầu để smoke test kết nối
+python scripts/01_download_data.py --config configs/data.yaml --limit-matches 5
+
+# Đối chiếu checksum SHA-256 của dữ liệu đã tải với data_provenance_manifest.json
+python scripts/01_download_data.py --config configs/data.yaml --provenance-only
+```
+
+### 5.4. Chạy lại toàn bộ pipeline từ đầu (Bước 0 đến Bước 10)
+
+> [!NOTE]
+> Với bước giải thích XAI đa nhiễu (`17_xai_reliability_and_benchmark.py`) và chạy lại XAI trên La Liga (`14_evaluate_cross_league_laliga.py`), phép tối ưu `GNNExplainer` trên `1.222` / `1.200` đồ thị × `5` seeds tiêu tốn nhiều giờ CPU — nên dùng `--workers 8` (hoặc `--workers 10` tùy số nhân CPU). Nếu chỉ muốn kiểm chứng lại đánh giá trên trọng số đã lưu trong `models/` và `experiments/official/`, có thể bỏ qua bước `06_train.py` và dùng thẳng từ bước `07_evaluate.py` trở đi.
+
+```bash
+# Bước 0-1: Kiểm toán môi trường và dữ liệu thô đã tải
+python scripts/00_generate_environment_metadata.py
+python scripts/00_audit_data.py --config configs/data.yaml
+
+# Bước 2-3: Tiền xử lý, gán nhãn & dựng đồ thị possession EPL 2015/16
 python scripts/03_preprocess.py --config configs/data.yaml
-
-# Bước 3: Xây dựng đồ thị possession
 python scripts/04_build_graphs.py --config configs/data.yaml
 
-# Bước 4: Chia tập dữ liệu theo trận (266/57/57 và giao thức Set A/B cho RQ3)
+# Bước 4: Chia tập theo trận đấu (266/57/57 và giao thức Set A/B 190/190 cho RQ3)
 python scripts/05_make_splits.py --config configs/data.yaml
 python scripts/make_advanced_splits.py
 
-# Bước 5: Huấn luyện mô hình
-# (a) Smoke test kiểm tra nhanh (1 epoch, subset nhỏ, thư mục cách ly official_smoke):
-python scripts/06_train.py --model-config configs/model/mpnn.yaml --smoke-test
-
-# (b) Huấn luyện single-seed (debug / kiểm tra nhanh):
-python scripts/06_train.py --model-config configs/model/mpnn.yaml --seed 42
-
-# (c) Huấn luyện multi-seed đầy đủ (5 seeds theo cấu hình configs/train.yaml):
+# Bước 5: Huấn luyện mô hình GNN & Baselines (tùy chọn --smoke-test để chạy thử 1 epoch)
 python scripts/06_train.py --model-config configs/model/mpnn.yaml --seeds 42,123,456,789,1024
-
-# (d) Huấn luyện baseline phi đồ thị (Logistic Regression, Random Forest, ANN):
+python scripts/06_train.py --model-config configs/model/gcn.yaml --seeds 42,123,456,789,1024
+python scripts/06_train.py --model-config configs/model/gatv2.yaml --seeds 42,123,456,789,1024
+python scripts/06_train.py --model-config configs/model/graphsage.yaml --seeds 42,123,456,789,1024
 python scripts/06_train_baselines.py --config configs/data.yaml
+python scripts/06c_baseline_feature_ablation.py --config configs/data.yaml
+python scripts/06e_graph_ablation.py --config configs/data.yaml
+python scripts/06f_training_audit_and_calibration.py --config configs/data.yaml
 
-# Bước 6: Đánh giá mô hình và đối sánh (tự động phân luồng: partial -> partial_model_comparison.csv)
+# Bước 6-7: Đánh giá benchmark 7 mô hình & so sánh Readout Pooling
 python scripts/07_evaluate.py --config configs/data.yaml
+python scripts/evaluate_readouts.py
 
-# Bước 7-8: Chạy giải thích 6 phương pháp trên checkpoint chọn theo Validation (seed 456) và kiểm định độ tin cậy 5-seed
+# Bước 7-8: Giải thích XAI trên checkpoint Val tốt nhất (seed 456) & đánh giá độ tin cậy 5-seed
 python scripts/08_explain.py --model-config configs/model/mpnn.yaml --checkpoint models/paper_mpnn_5seed/456/best_model.pt --explainer all --split test
 python scripts/09_evaluate_xai.py --config configs/data.yaml --run-id official_test
 python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
+
+# Bước 9: Cross-fitting Set A/B & thực nghiệm Hybrid Centrality (6 explainers + kiểm định rò rỉ)
+python scripts/06d_crossfit_train.py --fold all --full-split-file data/splits/hybrid_AB_split.json
+python scripts/10_crossfit_explain.py --split-file data/splits/set_a_crossfit_5fold.json --model-dir models/crossfit_set_a --explainer gnn_explainer --workers 6
+python scripts/11_run_hybrid_experiment.py --explainers pg_explainer edge_gradient progressive_pass last_edge random gnn_explainer
+python scripts/audit_phase0_leakage.py
+
+# Tổng hợp toàn bộ 14 nhóm kiểm định ý nghĩa thống kê & KTC Holm-Bonferroni (Bước 1-10)
+python scripts/18_statistical_significance_suite.py
+
+# Xuất đầy đủ biểu đồ chính thức EPL
+python scripts/12_generate_all_figures.py
 ```
 
-### 5.3. Khảo sát bằng Jupyter Notebooks
+### 5.5. Khảo sát bằng Jupyter Notebooks
 
 **11 notebook chính thức** được lưu trữ trong `notebooks/`, tuân thủ chuẩn `nbformat` v4:
 - `notebooks/00_environment_and_reproducibility.ipynb`
@@ -188,21 +272,21 @@ python scripts/17_xai_reliability_and_benchmark.py --modules V M5 P --workers 8
 - `notebooks/09_crossfit_hybrid_centrality.ipynb`
 - `notebooks/10_oos_validation_and_case_studies.ipynb`
 
-### 5.4. Kiểm toán độc lập toàn diện Bước 0–10 (Pipeline 0–10)
+### 5.6. Kiểm toán độc lập toàn diện Bước 0–10 (Pipeline 0–10)
 
-Toàn bộ Pipeline Bước 0–10 đã được rà soát, đồng bộ và kiểm toán độc lập bằng công cụ tự động:
+Toàn bộ Pipeline Bước 0–10 được rà soát, đồng bộ và kiểm toán độc lập bằng công cụ tự động:
 
 ```bash
 # Sinh manifest bằng chứng thống nhất Bước 0–10
 python scripts/generate_evidence_manifest.py
 
-# Chạy kiểm toán độc lập toàn diện (yêu cầu strict exit code)
+# Chạy kiểm toán độc lập toàn diện (yêu cầu đã có đủ dữ liệu thô & graphs.pt ở mục 5.3-5.4)
 python scripts/audit_pipeline.py --strict
 
-# Kiểm toán ở chế độ portable (dành cho reviewer checkout clone mới từ GitHub)
+# Chạy kiểm toán chế độ portable (khi không giữ data/raw/, data/interim/, graphs.pt)
 python scripts/audit_pipeline.py --mode portable
 
-# Kiểm tra bộ test tích hợp và unit tests
+# Chạy toàn bộ 33 test files (248 test cases; cần đã dựng graphs La Liga cho test_cross_league.py)
 pytest -ra tests/
 ```
 
@@ -213,13 +297,13 @@ pytest -ra tests/
 
 Toàn bộ biểu đồ định dạng PNG (300 DPI) và SVG được tự động kết xuất vào `results/figures/official/`.
 
-### 5.5. Kiểm thử ngoài trên La Liga 2015/16
+### 5.7. Kiểm thử ngoài trên La Liga 2015/16
 
 Mô hình huấn luyện trên Premier League được giữ nguyên (không huấn luyện lại, không chọn lại ngưỡng)
 và chạy trên toàn bộ 380 trận La Liga 2015/16.
 
 ```bash
-# Dữ liệu La Liga: tải, tiền xử lý, dựng đồ thị (cùng mã nguồn và cấu hình với Premier League)
+# Dữ liệu La Liga: tải (hoặc dùng dữ liệu đã tải ở 5.3), tiền xử lý, dựng đồ thị
 python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4
 python scripts/03_preprocess.py --config configs/data_cross_league_laliga.yaml
 python scripts/04_build_graphs.py --config configs/data_cross_league_laliga.yaml

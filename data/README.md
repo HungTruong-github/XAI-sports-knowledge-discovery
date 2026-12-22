@@ -10,10 +10,23 @@ tiếp `raw/` — mọi biến đổi phải đi qua code trong `src/xai_footbal
 ## Các thư mục
 
 ### `raw/`
-Dữ liệu thô tải từ StatsBomb Open Data, **giữ nguyên không chỉnh sửa**.
+Dữ liệu thô tải từ **StatsBomb Open Data** ([https://github.com/statsbomb/open-data](https://github.com/statsbomb/open-data)), **giữ nguyên không chỉnh sửa**:
+
+- Premier League 2015/16 (`competition_id=2`, `season_id=27`, 380 trận / 760 tệp JSON, `~1,28 GB`): [https://github.com/statsbomb/open-data/tree/master/data/matches/2](https://github.com/statsbomb/open-data/tree/master/data/matches/2)
+- La Liga 2015/16 (`competition_id=11`, `season_id=27`, 380 trận / 760 tệp JSON, `~1,26 GB`): [https://github.com/statsbomb/open-data/tree/master/data/matches/11](https://github.com/statsbomb/open-data/tree/master/data/matches/11)
+- Sự kiện & đội hình gốc: [data/events](https://github.com/statsbomb/open-data/tree/master/data/events) · [data/lineups](https://github.com/statsbomb/open-data/tree/master/data/lineups)
 
 ```
 raw/{competition_id}/{season_id}/{match_id}.json
+raw/{competition_id}/{season_id}/{match_id}.lineups.json
+```
+
+**Lệnh tải tự động về đúng cấu trúc thư mục:**
+
+```bash
+python scripts/01_download_data.py --config configs/data.yaml --workers 4
+python scripts/01_download_data.py --config configs/data_cross_league_laliga.yaml --workers 4
+python scripts/01_download_data.py --config configs/data.yaml --provenance-only   # kiểm tra SHA-256
 ```
 
 Lưu nguyên JSON gốc để truy vết lại và không phải gọi lại API nhiều lần

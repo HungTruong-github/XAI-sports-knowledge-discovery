@@ -22,7 +22,7 @@ results/
 ├── xai/
 │   ├── official/mpnn/official_test/ # Giải thích XAI chính thức trên MPNN seed 456 (1.222 đồ thị Test EPL)
 │   └── paper_clean/              # Giải thích sạch rò rỉ Set A/B cho đủ 6/6 explainers
-└── reproducibility/              # Số liệu từng seed (all_models_*_all_seeds.csv), predictions nén & evidence_manifest.json (98 artifacts)
+└── reproducibility/              # Số liệu từng seed (all_models_*_all_seeds.csv), predictions nén & evidence_manifest.json (148 artifacts)
 ```
 
 ---
@@ -34,7 +34,7 @@ results/
 2. **Cách ly các lần chạy thử nghiệm (`pilot`, `smoke`, `partial`):**
    - Các lần chạy `--smoke-test`, `--allow-partial` hoặc cấu hình `configs/data_pilot.yaml` không bao giờ ghi đè lên `results/tables/official/model_comparison.csv` hay `xai_comparison.csv`.
 3. **Khóa mã băm SHA-256 thống nhất Bước 0–10:**
-   - Toàn bộ bảng kết quả và manifest được đối chiếu tự động bởi `scripts/audit_pipeline.py --strict` (`55/55` tiêu chí kiểm toán) và liệt kê tại `results/reproducibility/evidence_manifest.json`.
+   - Toàn bộ bảng kết quả và manifest được đối chiếu tự động bởi `scripts/audit_pipeline.py --strict` (`55` hạng mục kiểm toán PASS) và liệt kê đủ `148` artifact tại `results/reproducibility/evidence_manifest.json`.
 4. **Ghi file an toàn nguyên tử (`save_atomic_csv`, `save_atomic_json`):**
    - Toàn bộ script xuất dữ liệu qua tệp tạm rồi thay thế nguyên tử bằng `os.replace`, tránh hỏng bảng khi gián đoạn.
 
@@ -46,7 +46,7 @@ results/
 |---|---|---|---|
 | `tables/official/model_comparison.csv` | `266/57/57` EPL 2015/16 | 7 mô hình × 5 seeds (`42,123,456,789,1024`), `6.646` đồ thị Test | RF `0.6198`, ANN `0.6117`, MPNN **`0.5945 ± 0.0139`** |
 | `tables/official/significance_tests.csv` | Paired match-cluster bootstrap (`10.000` vòng) | 21 cặp × 3 độ đo (Holm–Bonferroni) | MPNN dẫn đầu nhóm GNN ($p_{\text{Holm}} < 0.01$); khác biệt vs RF/ANN có $p_{\text{Holm}} \ge 0.0528$ |
-| `tables/official/graph_ablation_comparison.csv` | `scripts/06e_graph_ablation.py` (50 epochs) | 6 biến thể cấu trúc × 5 seeds | `mpnn_full` `0.5991` > `shuffled_edges` `0.5629` > `no_edge_attr` `0.5311` > `no_mp` `0.5240` |
+| `tables/official/graph_ablation_comparison.csv` | `scripts/06e_graph_ablation.py` (50 epochs) | 6 biến thể cấu trúc × 5 seeds | `mpnn_full` `0.5991` > `shuffled_edges` `0.5629` > `no_edge_attr` `0.5311` > `no_mp` `0.5240` ($p_{\text{Holm}} = 0.021$) |
 | `paper/xai_gate_d17_extended.csv` | `scripts/17_xai_reliability_and_benchmark.py` | 6 explainers × 5 MPNN checkpoints × `1.222` đồ thị Test | 4/5 phương pháp PASS Gate D17 5/5 (`gnn_explainer` `+0.1468`, `pg_explainer` `+0.1967` nhưng suy biến `59.62%`); `progressive_pass` FAIL (`-0.0201`) |
 | `tables/official/hybrid_centrality_comparison.csv` & `paper/hybrid_by_explainer_comparison.csv` | Giao thức Set A/B `190/190` sạch rò rỉ | `5.700/5.700` đồ thị, `N = 314` Set B (`gnn_explainer`, $\alpha^* = 0.75$) | `GNNExplainer` $\Delta R^2_{\text{OOS}} = +0.0083$ (`[-0.0417, +0.0438]`, NS); đối chứng lịch sử rò rỉ `+0.0786` đã bác bỏ |
 | `cross_league/official_5seed/script14/` | Zero-shot EPL → La Liga 2015/16 (`380` trận, `46.480` đồ thị) | 20 checkpoints RQ1; 6 explainers × 5 MPNN × `1.200g` RQ2; `11.400g` + Half A/B RQ3 | MPNN `0.5901`; thứ tự Gate D17 & kết luận âm tính cấp cầu thủ tái lập hoàn toàn |

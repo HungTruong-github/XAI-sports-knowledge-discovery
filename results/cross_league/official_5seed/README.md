@@ -8,7 +8,7 @@ trận La Liga là dữ liệu test.
 |---|---|
 | `source_verification.csv` | 20 checkpoint chạy lại trên test EPL, so với dự đoán và chỉ số đã lưu (20/20 PASS) |
 | `per_seed_metrics.csv` | Chỉ số từng seed trên test EPL và trên La Liga |
-| `model_transfer_summary.csv` | Trung bình 5 seed, KTC 95% (bootstrap theo trận, 1000 lần), hiệu số La Liga − EPL |
+| `model_transfer_summary.csv` | Trung bình 5 seed, KTC 95% (bootstrap theo trận, 2000 lần trong `laliga_model_metric_ci.csv`), hiệu số La Liga − EPL |
 | `per_team_metrics.csv` | AUC-PR / AUC-ROC theo từng đội La Liga |
 | `curves.json` | Đường PR, ROC, hiệu chỉnh (xác suất trung bình 5 seed) |
 | `predictions_laliga.parquet` | Xác suất của 20 mô hình cho 46.480 pha kiểm soát bóng |
@@ -19,10 +19,10 @@ trận La Liga là dữ liệu test.
 
 | Mô hình | AUC-PR test EPL | AUC-PR La Liga [KTC 95%] | Hiệu số [KTC 95%] | AUC-ROC EPL → La Liga |
 |---|---|---|---|---|
-| MPNN | 0.5945 | 0.5901 [0.5784, 0.6023] | −0.0044 [−0.0394, +0.0322] | 0.8725 → 0.8819 |
-| GraphSAGE | 0.5159 | 0.5230 [0.5098, 0.5376] | +0.0071 [−0.0295, +0.0465] | 0.8503 → 0.8658 |
-| GATv2 | 0.4600 | 0.4795 [0.4668, 0.4933] | +0.0195 [−0.0201, +0.0595] | 0.8395 → 0.8557 |
-| GCN | 0.4526 | 0.4625 [0.4491, 0.4767] | +0.0099 [−0.0285, +0.0500] | 0.8310 → 0.8491 |
+| MPNN | 0.5945 | 0.5901 [0.5778, 0.6023] | −0.0044 [−0.0410, +0.0315] | 0.8725 → 0.8819 |
+| GraphSAGE | 0.5159 | 0.5230 [0.5094, 0.5378] | +0.0071 [−0.0307, +0.0461] | 0.8503 → 0.8658 |
+| GATv2 | 0.4600 | 0.4795 [0.4666, 0.4933] | +0.0195 [−0.0197, +0.0596] | 0.8395 → 0.8557 |
+| GCN | 0.4526 | 0.4625 [0.4489, 0.4767] | +0.0099 [−0.0288, +0.0496] | 0.8310 → 0.8491 |
 
 Không mô hình nào có hiệu số AUC-PR khác 0 có ý nghĩa thống kê.
 
